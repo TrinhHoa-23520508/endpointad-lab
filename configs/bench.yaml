@@ -1,0 +1,30 @@
+# Cấu hình xây benchmark: python -m pipeline.data build --config configs/bench.yaml
+# Kiểm theo configs/schema/bench.schema.json (sai → CONFIG_INVALID). Cần biến môi trường ANON_KEY.
+# Hướng dẫn tải dữ liệu: local-docs/DATA_GUIDE.md
+version: 1
+seed: 42
+raw_dir: data/raw            # data/raw/<source>/ : beth, lmd2023, evtx_attack, atlasv2
+out_dir: data/processed      # ghi nguyên tử; lỗi giữa chừng giữ nguyên đầu ra cũ
+checksums: data/raw/CHECKSUMS.txt   # "sha256  đường_dẫn_tương_đối"; không có tệp → bỏ qua kiểm, chỉ tính hash
+
+track_w:
+  source: lmd2023            # TBD-01: lmd2023 | atlasv2 (atlasv2 chưa cài loader)
+  files: ["**/*.csv"]        # glob trong data/raw/lmd2023/ (scripts/fetch_datasets.py chỉ đặt 1 tệp Labelled ở đây)
+  # LMD-2023 thật: mọi tấn công nằm trong 2 ngày cuối → chronological và time_blocks 10 đều SPLIT_INFEASIBLE.
+  # interleaved_blocks = dự phòng thứ 3, LỆCH FR-DAT-007, chờ MAN-REV-006 (ghi vào split_report/datasheet).
+  # Đặt "none" để chạy đúng SRS nghiêm ngặt.
+  split_fallback: interleaved_blocks
+  split_blocks: 100
+  split: {train: 0.6, val: 0.2, test: 0.2}   # FR-DAT-007 chronological; dự phòng time_blocks tự động
+
+track_l:
+  source: beth
+  anchor_utc: "2021-01-01T00:00:00Z"   # BETH timestamp là giây tương đối → mốc ghi trong datasheet
+
+inject:                      # FR-DAT-009 (TBD-03 chưa chốt – danh sách trong evtx_technique_map.csv là bản nháp)
+  technique_map: configs/evtx_technique_map.csv
+  repeats: 3
+  seen_techniques: [T1210, T1550.002, T1550.003]   # có trong LMD-2023 → INJECTION_TECHNIQUE_SEEN
+  hosts: []                  # rỗng = mọi host có trong test
+
+attack_rules: configs/attack_rules.yaml

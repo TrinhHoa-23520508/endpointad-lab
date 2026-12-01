@@ -1,0 +1,92 @@
+# Luật ATT&CK BẢN NHÁP – chưa duyệt (MAN-REV). FR-XAI-002 bậc 3: độ tin cậy LOW, sau nguồn cấy (HIGH) và nhãn LMD (MEDIUM).
+# Định dạng (thống nhất với pipeline-models):
+#   rules: [{id, technique_id, approved: bool, reviewed_by: null,
+#            match: {<field>: [values] | <field>_contains: [substr] | <field>_regex: "re"}}]
+# Các điều kiện trong match: AND; các giá trị trong một danh sách: OR; không phân biệt hoa thường.
+# approved: false cho mọi luật – chỉ con người duyệt (MAN-REV). Trình so khớp tham chiếu: pipeline.data.attack_rules.
+version: 1
+rules:
+  - id: lsass_access
+    technique_id: T1003.001
+    approved: false
+    reviewed_by: null
+    match:
+      event_code: ["10"]
+      target_contains: ["lsass.exe"]
+      process_name_regex: '^(?!(svchost|msmpeng|csrss|wininit|lsm)\.exe$)'
+  - id: lsass_dump_cmdline
+    technique_id: T1003.001
+    approved: false
+    reviewed_by: null
+    match:
+      command_line_regex: '(comsvcs\.dll.*minidump|-ma\s+lsass|sekurlsa::)'
+  - id: rundll32_comsvcs
+    technique_id: T1218.011
+    approved: false
+    reviewed_by: null
+    match:
+      process_name: ["rundll32.exe"]
+      command_line_regex: '(comsvcs\.dll|javascript:|\\users\\|\\temp\\|\\downloads\\)'
+  - id: powershell_encoded_or_download
+    technique_id: T1059.001
+    approved: false
+    reviewed_by: null
+    match:
+      process_name: ["powershell.exe", "pwsh.exe"]
+      command_line_regex: '(-enc(odedcommand)?\s|downloadstring|downloadfile|iex\s*\()'
+  - id: run_key_write
+    technique_id: T1547.001
+    approved: false
+    reviewed_by: null
+    match:
+      event_code: ["12", "13"]
+      target_regex: '\\currentversion\\run(once)?\\'
+      process_name_regex: '^(?!onedrive\.exe$)'
+  - id: startup_folder_file
+    technique_id: T1547.001
+    approved: false
+    reviewed_by: null
+    match:
+      event_code: ["11"]
+      target_contains: ['\start menu\programs\startup\']
+  - id: reg_add
+    technique_id: T1112
+    approved: false
+    reviewed_by: null
+    match:
+      process_name: ["reg.exe"]
+      command_line_regex: 'reg(\.exe)?\s+add'
+  - id: admin_share_access
+    technique_id: T1021.002
+    approved: false
+    reviewed_by: null
+    match:
+      command_line_regex: '\\\\[^\\]+\\(admin|c)\$'
+  - id: psexec_service
+    technique_id: T1569.002
+    approved: false
+    reviewed_by: null
+    match:
+      event_code: ["1"]
+      process_name: ["psexesvc.exe", "psexec.exe", "psexec64.exe"]
+  - id: remote_service_create
+    technique_id: T1569.002
+    approved: false
+    reviewed_by: null
+    match:
+      process_name: ["sc.exe"]
+      command_line_regex: '\\\\\S+\s+(create|start)\s'
+  - id: wmic_process_create
+    technique_id: T1047
+    approved: false
+    reviewed_by: null
+    match:
+      process_name: ["wmic.exe"]
+      command_line_contains: ["process call create"]
+  - id: schtasks_create
+    technique_id: T1053.005
+    approved: false
+    reviewed_by: null
+    match:
+      process_name: ["schtasks.exe"]
+      command_line_contains: ["/create"]

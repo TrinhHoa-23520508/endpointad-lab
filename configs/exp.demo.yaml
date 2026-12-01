@@ -1,0 +1,42 @@
+# Hồ sơ demo (pipeline.demo): cùng siêu tham số mô hình cổ điển, ít epoch cho mô hình chuỗi để chạy nhanh trên CPU.
+# Chạy: python -m pipeline.demo --out artifacts
+data_dir: data/processed-demo    # pipeline.demo sinh synth vào đây
+work_dir: data/work-demo         # run demo trung gian
+seeds: [13, 42, 2026]             # FR-MDL-007; dự phòng: [42]
+online_seed: 42
+synthetic: true
+git_commit: demo000               # run_id yyyyMMdd-HHmm-demo000
+
+features:                         # FR-MDL-001 (fit chỉ trên train)
+  tfidf_max_features: 500         # TF-IDF n-gram ký tự 3–5 của command_line
+  tfidf_ngram_min: 3
+  tfidf_ngram_max: 5
+  top_event_codes: 30             # one-hot event_code phổ biến nhất (còn lại = OTHER)
+  top_processes: 200              # log key = (event_code, process_name top-200 | OTHER)
+  beth_flags: false               # cờ BETH (pid/ppid/uid/mnt); bật chỉ khi API chuyển beth_* sang /predict
+
+calibration:                      # FR-MDL-004
+  n_quantiles: 1001
+  p1_min_val_positives: 30
+  p2_quantile: 0.99
+
+ensemble:                         # FR-MDL-005
+  grid: [0.0, 0.25, 0.5, 0.75, 1.0]
+
+models:                           # FR-MDL-002/003; enabled: false → N/A DISABLED_IN_CONFIG
+  iforest: {n_estimators: 200, max_samples: 256}
+  pca: {variance: 0.95}
+  rf: {n_estimators: 300, min_samples_leaf: 2}
+  xgb: {n_estimators: 400, max_depth: 6, learning_rate: 0.1, subsample: 0.8}
+  deeplog: {h: 10, g: 9, embedding: 32, hidden: 64, layers: 2, batch_size: 1024, lr: 0.001,
+            max_epochs: 3, patience: 2, timeout_minutes: 5}
+  lstm_sup: {window: 50, embedding: 32, hidden: 64, batch_size: 256, lr: 0.001,
+             max_epochs: 3, patience: 2, neg_stride: 4, timeout_minutes: 5}
+
+xai:                              # FR-XAI-001..004
+  shap_top_k: 5
+  additivity_sample: 100
+  llm_top_alerts: 50
+  alert_gap_seconds: 60
+  attack_rules: configs/attack_rules.yaml
+  include_draft_rules: true       # demo: dùng luật nháp chưa duyệt (ghi vào manifest.deviations)

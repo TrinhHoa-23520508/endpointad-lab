@@ -1,0 +1,37 @@
+# secrets
+.env
+*.key
+
+# data & artifacts (không commit – SRS/Planning)
+data/*
+!data/raw/
+data/raw/*
+!data/raw/CHECKSUMS.txt
+artifacts/
+*.parquet
+*.evtx
+*.joblib
+*.pt
+*.tar.gz
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# java
+api/target/
+
+# node
+web/node_modules/
+web/dist/
+web/coverage/
+
+# misc
+.DS_Store
+.idea/
+.vscode/
+*.log

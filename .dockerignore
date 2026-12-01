@@ -1,0 +1,17 @@
+.git
+.venv
+.claude
+data
+artifacts
+local-docs
+docs
+web/node_modules
+web/dist
+api/target
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+*.parquet
+*.joblib
+*.pt
+.env

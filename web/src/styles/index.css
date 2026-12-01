@@ -1,0 +1,76 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --bg: 244 246 250;
+  --surface: 255 255 255;
+  --elevated: 248 250 252;
+  --border: 214 219 228;
+  --fg: 17 24 39;
+  --muted: 75 85 99;
+  --primary: 29 78 216;
+  --primary-fg: 255 255 255;
+  --danger: 185 28 28;
+  --success: 21 128 61;
+  --warning: 161 98 7;
+  --sev-critical: 220 38 38;
+  --sev-high: 234 88 12;
+  --sev-medium: 202 138 4;
+  --sev-low: 37 99 235;
+  --sev-critical-text: 153 27 27;
+  --sev-high-text: 154 52 18;
+  --sev-medium-text: 113 63 18;
+  --sev-low-text: 30 64 175;
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: 10 14 23;
+  --surface: 17 23 35;
+  --elevated: 24 32 48;
+  --border: 42 53 74;
+  --fg: 226 232 240;
+  --muted: 148 163 184;
+  --primary: 56 189 248;
+  --primary-fg: 8 20 33;
+  --danger: 248 113 113;
+  --success: 74 222 128;
+  --warning: 250 204 21;
+  --sev-critical: 239 68 68;
+  --sev-high: 249 115 22;
+  --sev-medium: 234 179 8;
+  --sev-low: 59 130 246;
+  --sev-critical-text: 252 165 165;
+  --sev-high-text: 253 186 116;
+  --sev-medium-text: 253 224 71;
+  --sev-low-text: 147 197 253;
+}
+
+html, body, #root { height: 100%; }
+body {
+  @apply bg-bg text-fg antialiased;
+  font-size: 14px;
+}
+
+*:focus-visible {
+  outline: 2px solid rgb(var(--primary));
+  outline-offset: 2px;
+}
+
+.scrollbar-thin::-webkit-scrollbar { width: 8px; height: 8px; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: rgb(var(--border)); border-radius: 4px; }
+
+.prose-md h1 { @apply text-xl font-semibold mt-4 mb-2; }
+.prose-md h2 { @apply text-lg font-semibold mt-4 mb-2; }
+.prose-md h3 { @apply text-base font-semibold mt-3 mb-1; }
+.prose-md p { @apply my-2 leading-relaxed; }
+.prose-md ul { @apply list-disc pl-6 my-2; }
+.prose-md ol { @apply list-decimal pl-6 my-2; }
+.prose-md code { @apply font-mono text-xs bg-elevated px-1 py-0.5 rounded; }
+.prose-md pre { @apply bg-elevated p-3 rounded overflow-auto; }
+.prose-md table { @apply w-full text-sm border-collapse my-3; }
+.prose-md th, .prose-md td { @apply border border-border px-2 py-1 text-left; }
+.prose-md a { @apply text-primary underline; }
+.prose-md blockquote { @apply border-l-4 border-border pl-3 text-muted; }

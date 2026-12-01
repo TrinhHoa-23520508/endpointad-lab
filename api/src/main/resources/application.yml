@@ -1,0 +1,78 @@
+server:
+  port: ${API_PORT:8081}
+  shutdown: graceful
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
+
+spring:
+  application:
+    name: endpointad-api
+  autoconfigure:
+    # JWT stateless: không cần user mặc định (tránh log "Using generated security password")
+    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${POSTGRES_DB:endpointad}
+    username: ${POSTGRES_USER:endpointad}
+    password: ${POSTGRES_PASSWORD:endpointad}
+    hikari:
+      maximum-pool-size: 20
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+      hibernate.jdbc.batch_size: 500
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 51MB
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    time-zone: UTC
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+endpointad:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret-change-me-0123456789}
+    access-ttl-minutes: 60
+    refresh-ttl-hours: 24
+    cookie-secure: ${COOKIE_SECURE:false}
+  ingest:
+    token: ${INGEST_TOKEN:dev-ingest-token-change-me-0123456789}
+  seed:
+    admin-password: ${SEED_ADMIN_PASSWORD:Admin12345}
+    analyst-password: ${SEED_ANALYST_PASSWORD:Analyst12345}
+    viewer-password: ${SEED_VIEWER_PASSWORD:Viewer12345}
+  ml:
+    url: ${ML_SERVICE_URL:http://localhost:8000}
+    timeout-ms: ${ML_TIMEOUT_MS:200}
+    batch-timeout-ms: ${ML_BATCH_TIMEOUT_MS:10000}
+    max-batch: ${ML_MAX_BATCH:100}
+    explain-timeout-seconds: 25
+  artifacts:
+    dir: ${ARTIFACT_DIR:../artifacts}
+  uploads:
+    dir: ${UPLOAD_DIR:${java.io.tmpdir}/endpointad-uploads}
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173,http://localhost:8080}

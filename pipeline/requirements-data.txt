@@ -1,0 +1,2 @@
+# Phụ thuộc riêng của pipeline.data (ngoài pandas/pyarrow/numpy/scikit-learn/pyyaml/jsonschema trong requirements.txt)
+python-evtx==0.8.1

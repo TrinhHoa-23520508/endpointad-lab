@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "configs/bench.yaml – cấu hình python -m pipeline.data build",
+  "type": "object",
+  "required": ["version", "seed", "raw_dir", "out_dir", "track_w", "track_l", "inject"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"const": 1},
+    "seed": {"enum": [13, 42, 2026]},
+    "raw_dir": {"type": "string", "minLength": 1},
+    "out_dir": {"type": "string", "minLength": 1},
+    "checksums": {"type": ["string", "null"]},
+    "track_w": {
+      "type": "object",
+      "required": ["source"],
+      "additionalProperties": false,
+      "properties": {
+        "source": {"enum": ["lmd2023", "atlasv2"]},
+        "files": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+        "split_fallback": {"enum": ["none", "interleaved_blocks"]},
+        "split_blocks": {"type": "integer", "minimum": 10, "maximum": 1000},
+        "split": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["train", "val", "test"],
+          "properties": {
+            "train": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
+            "val": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
+            "test": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1}
+          }
+        }
+      }
+    },
+    "track_l": {
+      "type": "object",
+      "required": ["source"],
+      "additionalProperties": false,
+      "properties": {
+        "source": {"const": "beth"},
+        "anchor_utc": {"type": "string"}
+      }
+    },
+    "inject": {
+      "type": "object",
+      "required": ["technique_map"],
+      "additionalProperties": false,
+      "properties": {
+        "technique_map": {"type": "string"},
+        "repeats": {"type": "integer", "minimum": 1, "maximum": 10},
+        "seen_techniques": {"type": "array", "items": {"type": "string", "pattern": "^T\\d{4}(\\.\\d{3})?$"}},
+        "hosts": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "attack_rules": {"type": "string"}
+  }
+}
