@@ -13,4 +13,4 @@ Lệnh nhanh (Windows: `scripts\ead.ps1 <lệnh>`; Linux: `make <lệnh>`): `set
 Dữ liệu thật + huấn luyện cho thành viên: `local-docs/TEAM_SETUP_TRAINING_GUIDE.md` (notebook Colab `pipeline/notebooks/EndpointAD_full_pipeline.ipynb`; dữ liệu/artifact dùng chung ở Google Drive `endpoint_data/`; mã ở GitHub `TrinhHoa-23520508/endpointad-lab`).
 Python dùng `.venv` (3.12 dev; image ml cũng 3.12 để khớp phiên bản pickle huấn luyện – lệch SRS 3.11, xem `docs/team/COORDINATION.md`). Cổng: web 8080, api 8081, ml 8000 (nội bộ).
 
-Không làm bước MAN-* (giấy phép, khóa thật, ký duyệt, chốt TBD, tag `results-v1`). Không commit/push nếu người dùng không yêu cầu. Cuối phiên cập nhật `local-docs/PRODUCT_STATUS.md`.
+Không làm bước MAN-* (giấy phép, khóa thật, ký duyệt, chốt TBD, tag `results-v1`). Không commit/push nếu người dùng không yêu cầu. **Không thêm dòng `Co-Authored-By` (Claude hay AI nào) vào commit message, không thêm dòng "Generated with Claude Code" vào PR** – tác giả commit chỉ là người dùng. Cuối phiên cập nhật `local-docs/PRODUCT_STATUS.md`.
