@@ -77,9 +77,8 @@ Mở http://localhost:8080, đăng nhập `admin` / mật khẩu `SEED_ADMIN_PAS
 
 ## 2. Cách A (khuyến nghị): một notebook làm hết trên Google Colab
 
-1. Mở https://colab.research.google.com → *File → Open notebook → GitHub* → dán link repo → chọn
-   `pipeline/notebooks/EndpointAD_full_pipeline.ipynb`
-   (repo private: *File → Upload notebook* với tệp tải từ GitHub).
+1. Mở notebook trên Colab bằng một cú nhấp: <https://colab.research.google.com/github/TrinhHoa-23520508/endpointad-lab/blob/main/pipeline/notebooks/EndpointAD_full_pipeline.ipynb>
+   (repo public nên không cần `GITHUB_TOKEN`). *File → Save a copy in Drive* nếu muốn lưu chỉnh sửa.
 2. Bấm biểu tượng 🔑 **Secrets** ở thanh trái, thêm (và bật *Notebook access* cho từng secret):
 
    | Secret | Bắt buộc |

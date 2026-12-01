@@ -18,7 +18,7 @@ Swagger: http://localhost:8081/swagger-ui.html
 ## Dữ liệu thật và huấn luyện
 
 - **Bắt đầu ở đây (thành viên nhóm):** `local-docs/TEAM_SETUP_TRAINING_GUIDE.md` – chỉ cần nhập khóa bí mật rồi chạy
-  notebook Colab `pipeline/notebooks/EndpointAD_full_pipeline.ipynb` (tải dữ liệu thật → huấn luyện → chọn mô hình tốt nhất
+  notebook Colab `pipeline/notebooks/EndpointAD_full_pipeline.ipynb` ([mở trên Colab](https://colab.research.google.com/github/TrinhHoa-23520508/endpointad-lab/blob/main/pipeline/notebooks/EndpointAD_full_pipeline.ipynb)) (tải dữ liệu thật → huấn luyện → chọn mô hình tốt nhất
   → xuất artifact lên Google Drive `endpoint_data/`), sau đó `scripts\ead.ps1 import <run_id>.tar.gz`.
 - Lệnh máy local: `scripts\ead.ps1 fetch-data | build-data | train | report <run_id> | import <tệp>`
 - Tải và gộp dữ liệu: `local-docs/DATA_GUIDE.md`
