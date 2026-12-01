@@ -1,118 +1,123 @@
-# Runbook vận hành và trình diễn – EndpointAD Lab
+# Operations and demo runbook – EndpointAD Lab
 
-Nguồn: SRS (FR-ING, FR-RPL, NFR-REL/AVL/SEC/OBS, Phụ lục I), Planning (MAN-EXP-006/007, MAN-SYS-004/005, MAN-DOC-004/005, Phụ lục C). Lệnh đánh dấu **(dự kiến)** phụ thuộc mã chưa có – cập nhật khi cài xong.
+Sources: SRS (FR-ING, FR-RPL, NFR-REL/AVL/SEC/OBS, Appendix I), Planning (MAN-EXP-006/007, MAN-SYS-004/005, MAN-DOC-004/005, Appendix C). Commands marked **(planned)** depend on code that does not exist yet – update them once implemented.
 
-## 1. Khởi động / dừng
-
-```bash
-docker compose up -d --build          # khởi động (NFR-AVL-001)
-docker compose ps                     # db, ml, api, web phải healthy
-docker compose logs -f api ml         # log JSON có traceId (NFR-OBS-001)
-docker compose down                   # dừng (giữ volume DB)
-```
-
-Sức khỏe: `GET /actuator/health` (api) = UP; `GET /health` (ml, trong mạng Docker); dashboard hiển thị trạng thái kết nối WebSocket và dịch vụ ML/LLM.
-
-## 2. Nạp artifact (FR-ING-001, UC-05)
-
-1. Đặt thư mục `artifacts/<run_id>/` (và `<run_id>.tar.gz` + SHA-256) vào thư mục được gắn `/artifacts`.
-2. Chạy `python tools/validate_artifact.py artifacts/<run_id>` → PASS.
-3. Đăng nhập ADMIN → `/admin` → Nạp artifact → chọn `run_id` (gọi `POST /api/v1/admin/imports`).
-4. Theo dõi trạng thái job; thành công → artifact `active=true`, ML Service tải lại mô hình.
-5. Kiểm: `python tools/check_dashboard_consistency.py` (dự kiến) khớp 100% trang So sánh (NFR-DAT-002).
-
-Lỗi: `IMPORT_DUPLICATE` (409) → đã nạp, dùng "Kích hoạt" (`POST /admin/imports/{id}/activate`); `IMPORT_VERSION_MISMATCH` (422) → xuất lại artifact bằng pipeline đúng hợp đồng 1.0; lỗi giữa chừng → đã rollback, artifact cũ vẫn active.
-
-Kết quả đóng băng: chỉ trưởng nhóm tạo tag `results-v1` sau `make reproduce` + `validate_artifact.py` (MAN-EXP-006). Phát hiện lỗi sau đóng băng → tạo `results-v2` kèm ghi chú, **không sửa đè**.
-
-## 3. Luồng demo chính (CN.07.1; chọn kịch bản ở MAN-EXP-007, `docs/demo_script.md`)
-
-1. Đăng nhập ANALYST. Mở sẵn tab: Tổng quan, Phát lại, So sánh mô hình, ATT&CK.
-2. **Phát lại**: `/replay` → kịch bản T1, tốc độ 10× hoặc 100×, chế độ ONLINE → Play. Seek tới phần trăm đã chọn có cảnh báo Critical rõ.
-3. **Chèn tấn công**: chọn kịch bản trong thư viện (ví dụ T1003.001), chọn host → "Chèn tấn công". Kỳ vọng cảnh báo mới chứa technique trong ≤ 5 giây ở 10× nếu được phát hiện; nếu không, sự kiện hiện "bỏ sót" (trình bày trung thực: một ca phát hiện, một ca bỏ sót).
-4. **Điều tra**: Tổng quan → cảnh báo Critical (≤ 3 bấm) → drawer: log gốc, điểm từng mô hình, SHAP top-5, technique + link MITRE, diễn giải LLM (cache, đã được đọc kiểm MAN-EXP-004) + huy hiệu bám sát → Xác nhận/Đóng.
-5. **So sánh mô hình**: bảng mean ± std, ROC/PR, kéo thanh ngưỡng.
-6. **ATT&CK**: heatmap; chế độ Phát hiện/Bỏ sót cho T3 (cờ rò rỉ nếu có).
-7. **Bắn log trực tiếp** (UC-09): chạy Log Sender (dự kiến):
+## 1. Start / stop
 
 ```bash
-python tools/log_sender.py --url http://localhost:<api-port>/api/v1/ingest \
-  --token "$INGEST_TOKEN" --track W --file samples/<tệp mẫu>.json --rate 20
+docker compose up -d --build          # start (NFR-AVL-001)
+docker compose ps                     # db, ml, api, web must be healthy
+docker compose logs -f api ml         # JSON logs with traceId (NFR-OBS-001)
+docker compose down                   # stop (keeps the DB volume)
 ```
 
-Lô ≤ 500 sự kiện, ≤ 2 MiB; gửi lại cùng lô không tạo trùng.
+Health: `GET /actuator/health` (api) = UP; `GET /health` (ml, inside the Docker network); the dashboard shows the WebSocket connection state and the ML/LLM service status.
 
-Giới hạn phát lại: 1 phiên chạy/người, 2/hệ thống; phiên STOPPED/FINISHED không điều khiển được nữa (tạo phiên mới); chèn tấn công chỉ track W; chỉ phát split test.
+## 2. Importing an artifact (FR-ING-001, UC-05)
 
-## 4. Diễn tập sự cố (NFR-REL-001, MAN-DOC-005)
+Fastest: `python scripts/import_artifact.py <run_id>.tar.gz` (or `scripts\ead.ps1 import <file>`) – checks SHA-256, extracts into `artifacts/`, runs `validate_artifact` + `verify_metrics`, imports and activates through the API.
 
-| Tình huống | Thao tác | Kỳ vọng |
+Manual:
+1. Put the folder `artifacts/<run_id>/` (and `<run_id>.tar.gz` + SHA-256) into the folder mounted at `/artifacts`.
+2. Run `python tools/validate_artifact.py artifacts/<run_id>` → PASS.
+3. Log in as ADMIN → `/admin` → Import artifact → choose `run_id` (calls `POST /api/v1/admin/imports`).
+4. Follow the job status; on success the artifact is `active=true` and the ML Service reloads its models.
+5. Check: `python tools/check_dashboard_consistency.py` (planned) matches the Model comparison page 100% (NFR-DAT-002).
+
+Errors: `IMPORT_DUPLICATE` (409) → already imported, use "Activate" (`POST /admin/imports/{id}/activate`); `IMPORT_VERSION_MISMATCH` (422) → re-export the artifact with a pipeline that follows contract 1.0; failure midway → rolled back, the old artifact stays active.
+
+Frozen results: only the team lead creates the `results-v1` tag after `make reproduce` + `validate_artifact.py` (MAN-EXP-006). A bug found after freezing → create `results-v2` with a note, **never overwrite**.
+
+## 3. Main demo flow (CN.07.1; scenario chosen in MAN-EXP-007, `docs/demo_script.md`)
+
+1. Log in as ANALYST. Pre-open tabs: Overview, Replay, Model comparison, ATT&CK.
+2. **Replay**: `/replay` → scenario T1, speed 10× or 100×, ONLINE mode → Play. Seek to the chosen percentage that has a clear Critical alert.
+3. **Attack injection**: pick a scenario from the library (e.g. T1003.001), pick a host → "Inject attack". Expect a new alert containing the technique within ≤ 5 seconds at 10× if detected; otherwise the event shows as "missed" (present honestly: one detected case, one missed case).
+4. **Investigation**: Overview → Critical alert (≤ 3 clicks) → drawer: raw log, per-model scores, SHAP top-5, technique + MITRE link, LLM explanation (cached, reviewed in MAN-EXP-004) + faithfulness badge → Acknowledge/Close.
+5. **Model comparison**: mean ± std table, ROC/PR, threshold slider.
+6. **ATT&CK**: heatmap; Detected/Missed mode for T3 (leakage flag if any).
+7. **Live log shooting** (UC-09): run the Log Sender:
+
+```bash
+python tools/log_sender.py --url http://localhost:8081/api/v1/ingest \
+  --token "$INGEST_TOKEN" --track W --generate 300 --rate 20
+# or: scripts\ead.ps1 send-logs
+```
+
+Batches ≤ 500 events, ≤ 2 MiB; resending the same batch creates no duplicates.
+
+Replay limits: 1 running session per user, 2 per system; STOPPED/FINISHED sessions can no longer be controlled (create a new one); attack injection only on track W; only the test split is replayed.
+
+## 4. Failure drills (NFR-REL-001, MAN-DOC-005)
+
+| Situation | Action | Expected |
 |---|---|---|
-| ML Service chết | Trong lúc phát lại: `docker compose stop ml` | Không trang nào lỗi; cảnh báo tiếp tục với nguồn điểm `PRECOMPUTED`; biểu tượng dịch vụ báo lỗi |
-| ML Service phục hồi | `docker compose start ml` | Nguồn điểm trở về `ONLINE` trong ≤ 30 giây |
-| Không có điểm tính sẵn | Ingest sự kiện LIVE khi ml dừng | `UNSCORED`, thử lại đúng 1 lần sau 5 giây; không tạo cảnh báo; UI hiện "chưa chấm điểm" |
-| Mất Internet / LLM lỗi | Ngắt mạng | Mọi chức năng chạy; diễn giải top-50 vẫn hiện từ cache; yêu cầu mới → `LLM_UNAVAILABLE`, vẫn hiện SHAP |
-| Hết hạn mức LLM | – | `LLM_QUOTA_EXCEEDED` (429), tôn trọng Retry-After; dùng cache; đổi sang `LLM_FALLBACK_PROVIDER` nếu đã cấu hình |
-| Mất WebSocket | Tắt/bật mạng trình duyệt | Client tự kết nối lại (1–2–4–8…≤ 30 giây) và tải lại REST |
-| Hệ thống lỗi khi demo | – | Dùng máy thứ hai đã chạy được; phát video dự phòng (MAN-DOC-004) |
+| ML Service down | During replay: `docker compose stop ml` | No page errors; alerts continue with score source `PRECOMPUTED`; the service icon shows an error |
+| ML Service recovers | `docker compose start ml` | Score source returns to `ONLINE` within ≤ 30 seconds |
+| No precomputed score | Ingest LIVE events while ml is stopped | `UNSCORED`, retried exactly once after 5 seconds; no alert created; UI shows "not scored" |
+| Internet loss / LLM error | Disconnect the network | Everything works; top-50 explanations still shown from cache; new requests → `LLM_UNAVAILABLE`, SHAP still shown |
+| LLM quota exhausted | – | `LLM_QUOTA_EXCEEDED` (429), Retry-After respected; cache used; switch to `LLM_FALLBACK_PROVIDER` if configured |
+| WebSocket lost | Toggle the browser network | The client reconnects automatically (1–2–4–8…≤ 30 seconds) and reloads REST data |
+| System fails during the demo | – | Use a second machine that already works; play the backup video (MAN-DOC-004) |
 
-## 5. Checklist 60 phút trước trình diễn (Planning Phụ lục C.1)
+## 5. Checklist 60 minutes before the demo (Planning Appendix C.1)
 
-- [ ] Máy demo cắm sạc; tắt thông báo, cập nhật tự động, ứng dụng chat.
-- [ ] `docker compose ps`: db, ml, api, web healthy; artifact `results-v1` đang active.
-- [ ] Đăng nhập sẵn ANALYST; tab mở sẵn: Tổng quan, Phát lại, So sánh mô hình, ATT&CK.
-- [ ] Thử một lời gọi diễn giải LLM; lỗi mạng → xác nhận cảnh báo demo có diễn giải cache.
-- [ ] Kiểm máy chiếu: độ phân giải, chế độ sáng/tối dễ nhìn (khó nhìn → chế độ sáng).
-- [ ] Video dự phòng mở sẵn; USB có video và PDF.
-- [ ] `log_sender.py` sẵn sàng với tệp mẫu và token ingest.
+- [ ] Demo machine plugged in; notifications, auto-updates and chat apps off.
+- [ ] `docker compose ps`: db, ml, api, web healthy; artifact `results-v1` active.
+- [ ] ANALYST logged in; tabs open: Overview, Replay, Model comparison, ATT&CK.
+- [ ] Try one LLM explanation call; on network error → confirm the demo alert has a cached explanation.
+- [ ] Check the projector: resolution, light/dark mode readable (hard to read → light mode).
+- [ ] Backup video open; USB stick with the video and PDF.
+- [ ] `log_sender.py` ready with sample data and the ingest token.
 
-## 6. Kiểm tra trước phát hành / nộp (MAN-SYS-005 – con người ký)
+## 6. Pre-release / submission check (MAN-SYS-005 – signed by a human)
 
 ```bash
 gitleaks detect --source . --verbose
-git ls-files | grep -E '\.(env|parquet|evtx|pt|joblib)$' || echo "OK: sạch"
-grep -rI "<một phần khóa LLM>" web/dist/ && echo "LỘ KHÓA" || echo "OK"
+git ls-files | grep -E '\.(env|parquet|evtx|pt|joblib)$' || echo "OK: clean"
+grep -rI "<part of the LLM key>" web/dist/ && echo "KEY LEAKED" || echo "OK"
 ```
 
-- Không `.env`, `*.csv` dữ liệu thô, `*.evtx`, `*.parquet`, `*.pt` trong Git.
-- Ảnh chụp/slide không lộ token, khóa, đường dẫn cá nhân.
-- Phát hiện lộ: thu hồi khóa ngay, tạo lại giá trị (MAN-ACC-004), xóa khỏi lịch sử, ghi sự cố.
+- No `.env`, raw-data `*.csv`, `*.evtx`, `*.parquet`, `*.pt` in Git.
+- Screenshots/slides do not reveal tokens, keys or personal paths.
+- Leak detected: revoke the key immediately, regenerate values (MAN-ACC-004), remove it from history, log the incident.
 
-## 7. Tái lập thực nghiệm (NFR-REP-001) (dự kiến)
+## 7. Reproducing experiments (NFR-REP-001)
 
 ```bash
-make reproduce                                  # dữ liệu thô → benchmark → mô hình → artifact → hình/bảng
+make reproduce                                  # raw data → benchmark → models → artifact
 python tools/verify_metrics.py artifacts/<run_id>
 python tools/make_figures.py artifacts/<run_id>
+python tools/model_report.py artifacts/<run_id>
 ```
 
-Kỳ vọng chạy trên máy khác: metric mô hình cổ điển trùng 4 chữ số; học sâu lệch ≤ 0,01 F1. `manifest.json` ghi commit, SHA-256 dữ liệu, phiên bản thư viện, cấu hình, seed.
+Expected on another machine: classic-model metrics match to 4 digits; deep learning differs by ≤ 0.01 F1. `manifest.json` records the commit, data SHA-256, library versions, config and seeds.
 
-## 8. Lưu giữ dữ liệu (SRS 4.5) – tác vụ dọn tự động
+## 8. Data retention (SRS 4.5) – automatic clean-up jobs
 
-| Dữ liệu | Giữ |
+| Data | Kept for |
 |---|---|
-| Sự kiện LIVE | 7 ngày |
-| Dữ liệu upload | 7 ngày hoặc tới khi người tạo/ADMIN xóa |
-| Phiên phát lại | Tự hủy 2 giờ sau khi dừng |
-| AuditLog | 30 ngày |
-| Log vận hành | 7 ngày |
-| Artifact | Suốt đồ án (bất biến) |
+| LIVE events | 7 days |
+| Upload data | 7 days or until the creator/ADMIN deletes it |
+| Replay sessions | Auto-removed 2 hours after stopping |
+| AuditLog | 30 days |
+| Operational logs | 7 days |
+| Artifacts | Whole project (immutable) |
 
-## 9. Xử lý sự cố theo mã lỗi
+## 9. Troubleshooting by error code
 
-| Mã / triệu chứng | Nguyên nhân thường gặp | Xử lý |
+| Code / symptom | Common cause | Fix |
 |---|---|---|
-| `DATA_SOURCE_MISSING` | Thiếu tệp hoặc checksum lệch `data/raw/CHECKSUMS.txt` | Tải lại theo `SETUP.md` §4; đối chiếu checksum với thành viên khác |
-| `DATA_SCHEMA_MISMATCH` | Cột nguồn khác dự kiến | Xem cột thiếu được in; kiểm phiên bản dataset |
-| `CONFIG_INVALID` | YAML sai schema / thiếu `ANON_KEY` | Sửa `configs/*.yaml` hoặc `.env` |
-| `SPLIT_INFEASIBLE` | Không đủ dương ở mỗi split | Dừng; trưởng nhóm quyết (MAN-REV-006: số khối khác hoặc P2) |
-| `INJECTION_TECHNIQUE_SEEN` | Technique T3 trùng train/val | Loại khỏi danh sách, cập nhật TBD-03 |
-| `FEATURE_FORBIDDEN` | Cấu hình đặc trưng chứa trường cấm | Sửa danh sách đặc trưng |
-| `ARTIFACT_INCOMPLETE` | Thiếu tệp DR-03 | Chạy lại bước thiếu rồi export |
-| `MODEL_NOT_AVAILABLE` | Track không có mô hình trong registry | Nạp artifact đúng track |
-| `ML_SERVICE_UNAVAILABLE` / nguồn điểm toàn PRECOMPUTED | ml chậm > 200 ms hoặc chết | `docker compose logs ml`; `tools/bench_predict.py` kiểm p95 |
-| `AUTH_LOCKED` | Sai mật khẩu 5 lần/10 phút | Chờ 5 phút hoặc ADMIN mở khóa |
-| `REPLAY_INVALID_STATE` | Lệnh sai trạng thái / quá số phiên | Dừng phiên cũ hoặc tạo phiên mới |
-| Dashboard lệch `metrics.json` | Nạp sai artifact / làm tròn | `check_dashboard_consistency.py`; kiểm `run_id` active |
-| Ingest 413 | Lô > 500 hoặc > 2 MiB | Chia nhỏ lô |
+| `DATA_SOURCE_MISSING` | Missing file or checksum mismatch with `data/raw/CHECKSUMS.txt` | Re-download per `SETUP.md` §4; compare checksums with other members |
+| `DATA_SCHEMA_MISMATCH` | Source columns differ from expectations | Look at the printed missing columns; check the dataset version |
+| `CONFIG_INVALID` | YAML does not match the schema / missing `ANON_KEY` | Fix `configs/*.yaml` or `.env` |
+| `SPLIT_INFEASIBLE` | Not enough positives in each split | Use `split_fallback: interleaved_blocks` (default) or let the team lead decide (MAN-REV-006) |
+| `INJECTION_TECHNIQUE_SEEN` | A T3 technique also occurs in train/val | Remove it from the list, update TBD-03 |
+| `FEATURE_FORBIDDEN` | The feature config contains a forbidden field | Fix the feature list |
+| `ARTIFACT_INCOMPLETE` | DR-03 files missing | Rerun the missing step, then export |
+| `MODEL_NOT_AVAILABLE` | Track has no model in the registry | Import an artifact for the right track |
+| `ML_SERVICE_UNAVAILABLE` / all scores PRECOMPUTED | ml slower than 200 ms or down | `docker compose logs ml`; `ml-service/bench_predict.py` to check p95 |
+| `AUTH_LOCKED` | 5 wrong passwords in 10 minutes | Wait 5 minutes or ADMIN unlocks |
+| `REPLAY_INVALID_STATE` | Command in the wrong state / too many sessions | Stop the old session or create a new one |
+| Dashboard differs from `metrics.json` | Wrong artifact imported / rounding | `check_dashboard_consistency.py`; check the active `run_id` |
+| Ingest 413 | Batch > 500 or > 2 MiB | Split the batch |

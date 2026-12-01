@@ -1,34 +1,34 @@
-# 02. Design pattern: dùng đúng chỗ
+# 02. Design patterns: use them in the right place
 
-## Nguyên tắc chọn pattern
+## Choosing a pattern
 
-Pattern là phản ứng với một áp lực thiết kế cụ thể. Trước khi áp dụng, trả lời ba câu:
+A pattern is a response to a specific design pressure. Before applying one, answer three questions:
 
-1. Vấn đề cụ thể là gì (nhiều nhánh theo loại, trạng thái có quy tắc chuyển, nguồn thay thế được, dự phòng khi lỗi)?
-2. Cách đơn giản nhất không dùng pattern sai ở đâu?
-3. Test nào chứng minh pattern làm việc thay đổi dễ hơn?
+1. What is the concrete problem (many branches by type, states with transition rules, replaceable sources, fallback on failure)?
+2. Where does the simplest pattern-free approach go wrong?
+3. Which test proves the pattern makes change easier?
 
-Không trả lời được cả ba thì không dùng.
+If you cannot answer all three, do not use it.
 
-## Pattern đã chốt cho dự án
+## Patterns fixed for the project
 
-| Pattern | Nơi dùng | Căn cứ SRS | Khi nào không |
+| Pattern | Where | SRS basis | When not |
 |---|---|---|---|
-| State (enum + bảng chuyển) | `Alert`, `UploadJob`, `ReplaySession` | Mục 3.16 | Cờ hai trạng thái đơn giản |
-| Strategy / Registry | Detector trong pipeline (`iforest`, `pca`, `rf`, `xgb`, `deeplog`, `lstm_sup`); scorer trong ML Service theo `model_registry.json` | FR-MDL-002/003, NFR-MNT-001 | Chỉ một biến thể, không kế hoạch thêm |
-| Chain of responsibility (ưu tiên nguồn) | Ánh xạ ATT&CK: nhãn cấy HIGH → nhãn gốc LMD MEDIUM → luật đã duyệt LOW → UNKNOWN | FR-XAI-002 | – |
-| Fallback (strategy có thứ tự) | Nguồn điểm: ML Service `ONLINE` → điểm tính sẵn `PRECOMPUTED` → `UNSCORED` + thử lại 1 lần sau 5 giây | FR-ING-004, NFR-REL-001 | – |
-| Adapter | Provider LLM `gemini` / `groq` / `openrouter` chọn bằng `LLM_PROVIDER`, có `LLM_FALLBACK_PROVIDER` | FR-XAI-003, A4, TBD-02 | – |
-| Pipeline step (command) | Mỗi bước CLI (`ingest`, `normalize`, `window`, `split`, `dedup`, `inject`, `leakage-check`, `datasheet`, `features`, `train`, `calibrate`, `ensemble`, `evaluate`, `ablation`, `explain`, `attack-map`, `llm-precompute`, `export`) là một hàm có đầu vào/đầu ra tệp rõ | Mục 3.2–3.4 | – |
-| Repository | Spring Data JPA trong `api` | – | Tính toán thuần |
-| Application event + publisher có giới hạn tần suất | Đẩy `/topic/events` (≤ 4 lần/giây), `/topic/alerts`, `/topic/replay/{id}`, `/topic/uploads/{id}` | FR-ING-006 | Gọi đồng bộ trong cùng service |
-| Worker hàng đợi đơn | Xử lý `UploadJob` (tối đa 1 job RUNNING), nạp artifact | FR-UPL-002, FR-ING-001 | – |
+| State (enum + transition table) | `Alert`, `UploadJob`, `ReplaySession` | Section 3.16 | Simple two-state flags |
+| Strategy / Registry | Pipeline detectors (`iforest`, `pca`, `rf`, `xgb`, `deeplog`, `lstm_sup`); ML Service scorers per `model_registry.json` | FR-MDL-002/003, NFR-MNT-001 | Only one variant and no plan to add more |
+| Chain of responsibility (source priority) | ATT&CK mapping: injected label HIGH → original LMD label MEDIUM → reviewed rule LOW → UNKNOWN | FR-XAI-002 | – |
+| Fallback (ordered strategy) | Score source: ML Service `ONLINE` → precomputed score `PRECOMPUTED` → `UNSCORED` + one retry after 5 seconds | FR-ING-004, NFR-REL-001 | – |
+| Adapter | LLM providers `gemini` / `groq` / `openrouter` chosen by `LLM_PROVIDER`, with `LLM_FALLBACK_PROVIDER` | FR-XAI-003, A4, TBD-02 | – |
+| Pipeline step (command) | Each CLI step (`ingest`, `normalize`, `window`, `split`, `dedup`, `inject`, `leakage-check`, `datasheet`, `features`, `train`, `calibrate`, `ensemble`, `evaluate`, `ablation`, `explain`, `attack-map`, `llm-precompute`, `export`) is a function with clear file inputs/outputs | Sections 3.2–3.4 | – |
+| Repository | Data access in `api` (JdbcTemplate) | – | Pure computation |
+| Application event + rate-limited publisher | Pushing `/topic/events` (≤ 4 times/second), `/topic/alerts`, `/topic/replay/{id}`, `/topic/uploads/{id}` | FR-ING-006 | Synchronous calls within one service |
+| Single-queue worker | Processing `UploadJob` (at most 1 RUNNING job), artifact import | FR-UPL-002, FR-ING-001 | – |
 
-Pattern khác (Builder, Factory, Decorator...) chỉ thêm khi gặp áp lực rõ và ghi lý do trong mô tả PR, không ghi vào comment.
+Other patterns (Builder, Factory, Decorator...) are only added under clear pressure, with the reason stated in the PR description, not in a comment.
 
-## State: Alert làm mẫu
+## State: Alert as the example
 
-Bảng chuyển nằm trong miền, service chỉ gọi hành vi. Yêu cầu chuyển tới đúng trạng thái hiện tại là idempotent (NFR-REL-002); chuyển không có trong bảng bị từ chối, không ghi dữ liệu.
+The transition table lives in the domain; the service only calls behaviour. A request to transition into the current state is idempotent (NFR-REL-002); transitions not in the table are rejected without writing data.
 
 ```java
 public enum AlertStatus {
@@ -67,15 +67,15 @@ public StatusChange changeStatus(AlertStatus target, Note note) {
 }
 ```
 
-`StatusChange` được application service dùng để ghi `AuditLog` và phát `/topic/alerts` trong cùng giao dịch/sau commit.
+The application service uses `StatusChange` to write the `AuditLog` and publish `/topic/alerts` in the same transaction/after commit.
 
-Tương tự cho `UploadJobState` (VALIDATING → QUEUED/REJECTED → RUNNING → COMPLETED/FAILED; xóa khi không RUNNING) và `ReplayState` (READY → PLAYING ⇄ PAUSED → FINISHED/STOPPED). Bảng đầy đủ ở `local-docs/SRS_DIGEST.md` §6.
+The same applies to `UploadJobState` (VALIDATING → QUEUED/REJECTED → RUNNING → COMPLETED/FAILED; deletable when not RUNNING) and `ReplayState` (READY → PLAYING ⇄ PAUSED → FINISHED/STOPPED). Full tables in `local-docs/SRS_DIGEST.md` §6.
 
-Test bắt buộc: `@ParameterizedTest` bảng (từ, lệnh, kết quả) phủ mọi cạnh hợp lệ, mọi lệnh từ trạng thái cuối bị từ chối, lệnh lặp idempotent.
+Mandatory tests: a `@ParameterizedTest` table (from, command, result) covering every valid edge, every command from a terminal state rejected, repeated commands idempotent.
 
-## Strategy / Registry: detector trong pipeline
+## Strategy / Registry: pipeline detectors
 
-Thêm mô hình mới chỉ cần thêm một lớp và đăng ký bằng `model_id` trong cấu hình; nơi dùng không đổi (NFR-MNT-001).
+Adding a new model only requires adding a class and registering it by `model_id` in the config; call sites do not change (NFR-MNT-001).
 
 ```python
 class Detector(Protocol):
@@ -97,11 +97,11 @@ DETECTORS: Mapping[str, Callable[[ModelConfig], Detector]] = {
 }
 ```
 
-`is_applicable` trả về `Applicability.not_applicable("NO_POSITIVE_IN_TRAIN")` cho mô hình có giám sát trên T2; vòng lặp ghi N/A và tiếp tục mô hình khác.
+`is_applicable` returns `Applicability.not_applicable("NO_POSITIVE_IN_TRAIN")` for supervised models on T2; the loop records N/A and continues with the other models.
 
-Ở ML Service, scorer được dựng từ `model_registry.json` của artifact hoạt động; frontend đọc danh sách mô hình qua `GET /api/v1/models`.
+In the ML Service, scorers are built from the active artifact's `model_registry.json`; the frontend reads the model list via `GET /api/v1/models`.
 
-## Fallback: nguồn điểm trực tuyến
+## Fallback: online score source
 
 ```java
 public ScoredBatch score(Track track, List<Event> events) {
@@ -114,13 +114,13 @@ public ScoredBatch score(Track track, List<Event> events) {
 }
 ```
 
-Sự kiện `UNSCORED` được lên lịch thử lại đúng một lần sau 5 giây (qua scheduler + `Clock`, không `Thread.sleep`). Không tạo cảnh báo cho `UNSCORED`.
+`UNSCORED` events are scheduled for exactly one retry after 5 seconds (via a scheduler + `Clock`, not `Thread.sleep`). No alerts are created for `UNSCORED`.
 
-## Chain: ánh xạ ATT&CK theo ưu tiên nguồn
+## Chain: ATT&CK mapping by source priority
 
-Mỗi nguồn là một hàm/lớp nhỏ trả 0..n `AttackCandidate`; bộ ánh xạ ghép theo thứ tự ưu tiên, giữ tối đa 3 ứng viên, loại technique không có trong `configs/attack_catalog.json` (ghi cảnh báo). Luật heuristic đọc từ `configs/attack_rules.yaml` đã được người duyệt (MAN-REV-002), không viết cứng trong code.
+Each source is a small function/class returning 0..n `AttackCandidate`s; the mapper combines them in priority order, keeps at most 3 candidates, and drops techniques not in the attack catalog (with a warning). Heuristic rules are read from `configs/attack_rules.yaml` reviewed by a human (MAN-REV-002), never hard-coded.
 
-## Adapter: provider LLM
+## Adapter: LLM providers
 
 ```python
 class LlmProvider(Protocol):
@@ -128,18 +128,18 @@ class LlmProvider(Protocol):
     def generate(self, prompt: Prompt, timeout_s: float) -> LlmRawResponse: ...
 ```
 
-Một lớp cho mỗi provider; lựa chọn từ biến môi trường. Lớp `ExplanationService` (không phụ thuộc provider) chịu trách nhiệm: dựng prompt có `prompt_version`, chỉ gửi trường đã ẩn danh, kiểm JSON schema đầu ra, tính faithfulness, cache theo `(alert_id, prompt_version, llm_model)`. Tên mô hình lấy từ `LLM_MODEL`, không viết cứng (tên mô hình thay đổi thường xuyên).
+One class per provider; chosen from environment variables. A provider-independent `ExplanationService` is responsible for: building the prompt with a `prompt_version`, sending only anonymized fields, validating the output JSON schema, computing faithfulness, caching by `(alert_id, prompt_version, llm_model)`. The model name comes from `LLM_MODEL`, never hard-coded (model names change often).
 
 ## Repository (api)
 
-- Spring Data `JpaRepository` trong tầng infrastructure/persistence; phương thức theo nghĩa nghiệp vụ (`findOpenAlertForHostWithin(hostId, since)`), không chuỗi `findByAAndBAndC` dài.
-- Truy vấn tổng hợp cho dashboard (overview, timeline, heatmap) dùng truy vấn native/JPQL có tham số và index phù hợp; test với PostgreSQL thật.
+- Data access in the infrastructure/persistence layer; methods named by business meaning (`findOpenAlertForHostWithin(hostId, since)`), not long `findByAAndBAndC` chains.
+- Aggregate queries for the dashboard (overview, timeline, heatmap) use parameterized SQL with suitable indexes; tested against a real PostgreSQL.
 
-## Dấu hiệu dùng pattern quá tay
+## Signs of pattern overuse
 
-- Interface đúng một cài đặt và không ở ranh giới (ML client, LLM provider, clock, kho artifact).
-- Factory chỉ gọi `new` một lớp.
-- Lớp `AbstractBase*`, hậu tố `Impl` không lý do.
-- Hơn ba tầng gián tiếp cho một việc đơn giản (ví dụ tính precision).
+- An interface with exactly one implementation that is not at a boundary (ML client, LLM provider, clock, artifact store).
+- A factory that only calls `new` on one class.
+- `AbstractBase*` classes, `Impl` suffixes without a reason.
+- More than three levels of indirection for a simple task (e.g. computing precision).
 
-Gặp các dấu hiệu này khi review: đơn giản hóa về code trực tiếp, giữ test để chứng minh hành vi không đổi.
+When you see these in review: simplify to direct code, and keep the tests to prove behaviour is unchanged.

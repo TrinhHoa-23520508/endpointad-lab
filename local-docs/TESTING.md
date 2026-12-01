@@ -1,134 +1,134 @@
-# Chiến lược kiểm thử – EndpointAD Lab
+# Testing strategy – EndpointAD Lab
 
-Nguồn: SRS (tiêu chí chấp nhận từng FR, Chương 6, Phụ lục D, E, I), Planning Phụ lục B. Quy tắc viết test chi tiết: `.claude/clean-code-skill/references/05-testing-workflow.md`.
+Sources: SRS (acceptance criteria per FR, chapter 6, Appendices D, E, I), Planning Appendix B. Detailed test-writing rules: `.claude/clean-code-skill/references/05-testing-workflow.md`.
 
-## 1. Nguyên tắc
+## 1. Principles
 
-- Mỗi FR được nghiệm thu khi **luồng chính, ngoại lệ, quyền và dữ liệu sau thao tác** đạt tiêu chí chấp nhận (Phụ lục I.1). Tiêu chí chấp nhận = test tự động bắt buộc đầu tiên.
-- Phương pháp xác minh SRS: hầu hết FR "Test"; FR-SET-002 "Demo"; NFR theo bảng §5.
-- Test viết cùng code; không dùng dữ liệu thô thật trong test (fixture tổng hợp); không gọi Kaggle/LLM thật.
-- Test Case ID: `TC-<FR>-NN` (ví dụ `TC-ING-005-01`). SRS Phụ lục E ghi "Chưa thiết kế" – cột "Test" dưới đây được điền dần khi viết test (kèm đường dẫn tệp test).
-- Kết quả thực nghiệm (metric mô hình) là **dữ liệu đầu ra**, không thay bằng chứng nghiệm thu chức năng.
+- An FR is accepted when the **main flow, exceptions, permissions and post-operation data** meet the acceptance criteria (Appendix I.1). Acceptance criteria = the first mandatory automated test.
+- SRS verification method: most FRs "Test"; FR-SET-002 "Demo"; NFRs per the table in §5.
+- Tests are written together with code; no real raw data in tests (synthetic fixtures); no real Kaggle/LLM calls.
+- Test Case ID: `TC-<FR>-NN` (e.g. `TC-ING-005-01`). SRS Appendix E says "Not designed yet" – the "Test" column below is filled in as tests are written (with the test file path).
+- Experimental results (model metrics) are **output data**, not evidence of functional acceptance.
 
-## 2. Tầng test và công cụ
+## 2. Test layers and tools
 
-| Khối | Công cụ | Chạy |
+| Component | Tools | Run |
 |---|---|---|
 | pipeline, tools | pytest, numpy.testing, pytest-cov | `pytest pipeline tools` |
 | ml-service | pytest, FastAPI TestClient | `pytest ml-service` |
-| api | JUnit 5, AssertJ, spring-security-test, Testcontainers `postgres:16`, WireMock/MockWebServer cho ML | `./mvnw verify` |
-| web | Vitest, React Testing Library, MSW; Playwright (khuyến nghị) | `npm run test` |
-| Hệ thống | k6/JMeter, `tools/bench_predict.py`, fault injection Docker, `check_dashboard_consistency.py` | Theo mốc, trước G4 |
-| Gộp | `make check` (lint + mọi test + 4 kiểm thử toàn vẹn) | Trước khi báo xong; xanh trước G4 |
+| api | JUnit 5, AssertJ, spring-security-test, Testcontainers `postgres:16`, WireMock/MockWebServer for ML | `./mvnw verify` |
+| web | Vitest, React Testing Library, MSW; Playwright (recommended) | `npm run test` |
+| System | k6/JMeter, `ml-service/bench_predict.py`, Docker fault injection, `check_dashboard_consistency.py` | At milestones, before G4 |
+| Combined | `make check` (lint + all tests + 4 integrity tests) | Before reporting done; green before G4 |
 
-## 3. Kiểm thử toàn vẹn bắt buộc (NFR-REP-002 – 4/4 xanh)
+## 3. Mandatory integrity tests (NFR-REP-002 – 4/4 green)
 
-| Test | Khẳng định | BR |
+| Test | Asserts | BR |
 |---|---|---|
-| `test_no_forbidden_features` | Danh sách đặc trưng không chứa label, label_source, source_dataset, event_uid, EventRecordID, ProcessId, ProcessGuid, host_id, … (Mục 4.6) | BR-03 |
-| `test_calibrate_does_not_read_test` | τ và trọng số ensemble không đổi khi thay dữ liệu test; hàm chỉ nhận validation | BR-04 |
-| `test_split_disjoint` | Thời gian train/val/test không giao (LMD); host test BETH không có trong train; không cửa sổ trộn split | BR-05 |
-| `test_injected_only_in_test` | `label_source=injected` chỉ ở test; technique cấy không có trong train/val | BR-06 |
+| `test_no_forbidden_features` | The feature list contains no label, label_source, source_dataset, event_uid, EventRecordID, ProcessId, ProcessGuid, host_id, … (Section 4.6) | BR-03 |
+| `test_calibrate_does_not_read_test` | τ and ensemble weights do not change when test data changes; the function only receives validation | BR-04 |
+| `test_split_disjoint` | train/val/test time ranges do not overlap (LMD, chronological policy); BETH test hosts are not in train; no window mixes splits | BR-05 |
+| `test_injected_only_in_test` | `label_source=injected` only in test; injected techniques do not appear in train/val | BR-06 |
 
-## 4. Ma trận test theo FR (tiêu chí chấp nhận rút gọn)
+## 4. Test matrix per FR (condensed acceptance criteria)
 
-| FR | Ưu tiên | Khẳng định chính (Thì…) | Test |
+| FR | Priority | Main assertion (Then…) | Test |
 |---|---|---|---|
-| AUT-001 | H | Đăng nhập đúng → gọi được `/auth/me`; sai → không mở phiên, thông báo chung; lần sai thứ 5/10 phút → `AUTH_LOCKED` 5 phút | |
-| AUT-002 | H | Sau đăng xuất, token cũ bị 401; access hết hạn → `AUTH_TOKEN_EXPIRED`; đăng xuất lặp idempotent; UI về `/login` khi 401 | |
-| AUT-003 | H | VIEWER `PATCH /alerts/{id}/status` → 403; ANALYST `POST /admin/users` → 403; INGEST chỉ `POST /ingest`; 403 có audit; ma trận Bảng 72 đạt 100% | |
-| AUT-004 | M | Tài khoản mới đăng nhập với vai trò gán; bị khóa không đăng nhập được; mỗi thao tác 1 audit; trùng tên `INPUT_INVALID`; tự khóa/xóa ADMIN cuối `ACCESS_DENIED`; seed 3 tài khoản khi DB rỗng | |
-| DAT-001 | H | Số dòng đọc = số dòng từng tệp; in phân phối `evil` theo split; không dòng nào đổi split; thiếu tệp/cột → mã lỗi | |
-| DAT-002 | H | Số sự kiện theo lớp khớp công bố ±1% hoặc giải thích trong datasheet; ánh xạ nhãn Normal→0, EoRS/EoHT→1; `label_class` giữ nguyên | |
-| DAT-003 | H | Mọi bản ghi có `attack_technique`; không còn kênh Security; danh sách tệp bị bỏ qua được in | |
-| DAT-004 | H | Tỷ lệ loại ≤ 0,5%/nguồn hoặc giải thích; `event_uid` không trùng; chạy 2 lần cùng hash tệp | |
-| DAT-005 | M | Không còn tên máy/người dùng gốc; cùng đầu vào + khóa → cùng giá trị; thiếu `ANON_KEY` → `CONFIG_INVALID` | |
-| DAT-006 | H | Không cửa sổ chứa sự kiện của hai split; mọi sự kiện thuộc ≥ 1 cửa sổ; host < 50 sự kiện → `is_short` + `<PAD>` | |
-| DAT-007 | H | Thời gian train/val/test không giao (LMD); host test BETH không trong train; báo cáo nêu chính sách; < 1% dương → time_blocks; `SPLIT_INFEASIBLE` | |
-| DAT-008 | H | Tỷ lệ trùng được báo cáo; kết quả có biến thể full và dedup | |
-| DAT-009 | H | Không sự kiện cấy nào trong train/val; mọi sự kiện cấy có technique; cùng seed cùng T3; technique đã thấy → `INJECTION_TECHNIQUE_SEEN` | |
-| DAT-010 | H | Kết luận theo ngưỡng (≤ 0,75 PASS; ≤ 0,90 WARN; > 0,90 FAIL); dashboard Benchmark hiển thị đúng | |
-| DAT-011 | M | Mọi số trong datasheet sinh tự động; thiếu báo cáo → "N/A" | |
-| MDL-001 | H | Danh sách đặc trưng ghi vào manifest; không trường cấm (test tự động); fit chỉ trên train | |
-| MDL-002 | H | Mỗi mô hình có artifact + thời gian huấn luyện; RF/XGB T2 = N/A `NO_POSITIVE_IN_TRAIN` hiển thị trên dashboard | |
-| MDL-003 | H | Điểm DeepLog cửa sổ = tỷ lệ key ngoài top-g; điểm sự kiện = max cửa sổ chứa nó; > 30 phút → `TIMEOUT` | |
-| MDL-004 | H | Calibrate không đọc test (review + test); manifest ghi P1/P2; ECDF 1.001 điểm; T3 dùng τ T1 | |
-| MDL-005 | H | Trọng số + τens lưu; điểm ensemble tính lại sai số < 1e-6; mô hình N/A bị loại; mọi w = 0 → đều | |
-| MDL-006 | H | Mọi metric tính lại từ `predictions.parquet` bằng `verify_metrics.py` sai số < 1e-6; mẫu số 0 → N/A | |
-| MDL-007 | H | Bảng so sánh hiển thị mean ± std và `n_seeds`; seed lỗi → tổng hợp phần còn lại | |
-| MDL-008 | M | Bảng ablation đủ biến thể (từng mô hình, ensemble đều, tối ưu, leave-one-out) cho T1 và T3 | |
-| MDL-009 | H | `validate_artifact.py` PASS; ML Service khởi động chỉ với thư mục artifact; thiếu tệp → `ARTIFACT_INCOMPLETE` | |
-| XAI-001 | H | Tổng SHAP + base = đầu ra mô hình sai số < 1e-3 (mẫu 100); tên đặc trưng tiếng Việt; không có → `explanation_status=N/A` | |
-| XAI-002 | H | Sự kiện cấy luôn mang technique HIGH đúng bảng; mọi technique có link MITRE; luật lsass (Event ID 10) → T1003.001 LOW; ≤ 3 ứng viên | |
-| XAI-003 | M | Top-50 hiển thị không gọi mạng; ≤ 10 lần gọi mới/phút/người; khóa không ở trình duyệt; lỗi/timeout 20 giây → mã lỗi + vẫn SHAP; sai schema không lưu | |
-| XAI-004 | M | Huy hiệu bám sát hiển thị; < 0,6 → nhãn cảnh báo; cited rỗng → 0; báo cáo có trung bình/phân bố top-50 | |
-| ING-001 | H | Sau nạp, trang So sánh = `metrics.json`; nạp lại không trùng (`IMPORT_DUPLICATE`); sai phiên bản 422; lỗi giữa chừng rollback, giữ active cũ | |
-| ING-002 | H | 500 sự kiện hợp lệ → 202 `accepted=500`; gửi lại không trùng; > 500/2 MiB → 413; sai schema → `rejected[]`; token sai 401 | |
-| ING-003 | H | Điểm trực tuyến mô hình bảng = điểm tính sẵn sai số < 1e-6; mô hình chuỗi chỉ tham gia khi đủ bộ đệm; `MODEL_NOT_AVAILABLE` | |
-| ING-004 | H | Dừng ml khi phát lại → cảnh báo tiếp tục `PRECOMPUTED`; bật lại → `ONLINE` ≤ 30 giây; không có điểm → `UNSCORED`, thử lại 1 lần sau 5 giây | |
-| ING-005 | H | Cùng host cách 30 giây → 1 cảnh báo; 90 giây → 2; mức độ khớp công thức mặc định; nâng tối thiểu HIGH theo tactic; UNSCORED không tạo cảnh báo | |
-| ING-006 | H | Cảnh báo mới hiện trên Tổng quan và Cảnh báo ≤ 2 giây (p95); `/topic/events` ≤ 4 lần/giây; reconnect backoff | |
-| RPL-001 | H | 100× ≥ 100 sự kiện/giây; Pause ≤ 1 giây; Seek 50% đúng vị trí; lệnh sai `REPLAY_INVALID_STATE`; giới hạn 1/người, 2/hệ thống | |
-| RPL-002 | H | Chèn T1003.001 ở 10× → cảnh báo chứa technique ≤ 5 giây nếu phát hiện, không thì "bỏ sót"; `injected_live`; track L → `REPLAY_INJECT_UNSUPPORTED` | |
-| RPL-003 | H | 100% event_uid đã phát thuộc split test; yêu cầu split khác → `REPLAY_SOURCE_FORBIDDEN` | |
-| OVR-001 | H | Giá trị thẻ khớp đếm trực tiếp DB; Precision/Recall khớp `metrics.json` ensemble; N/A có chú thích | |
-| OVR-002 | H | Kéo chọn đoạn → KPI và top-N cập nhật; ≤ 500 bucket | |
-| OVR-003 | M | Bấm technique T1003.001 → Cảnh báo lọc theo technique đó | |
-| ALT-001 | H | Lọc "Critical + T1003.001" chỉ trả cảnh báo thỏa cả hai; 1 triệu sự kiện đạt NFR-PERF-001; bộ lọc trên URL; lọc sai giữ bộ lọc cũ | |
-| ALT-002 | H | Tổng quan → chi tiết Critical ≤ 3 bấm; mọi phần tử hiển thị hoặc N/A có lý do; `NOT_FOUND` | |
-| ALT-003 | M | NEW→ACK→RESOLVED thành công; RESOLVED→NEW bị từ chối; mỗi chuyển 1 audit; FALSE_POSITIVE cần ghi chú; VIEWER 403 | |
-| ALT-004 | M | Số dòng = số cảnh báo của bộ lọc; mở đúng tiếng Việt trong Excel (BOM); thoát `=+-@`; > 100.000 → `EXPORT_TOO_LARGE` | |
-| HST-001 | M | Điểm rủi ro = round(100 × max ensemble); bấm host mở timeline | |
-| HST-002 | M | Mọi sự kiện bất thường trong khoảng xuất hiện trên biểu đồ kể cả khi lấy mẫu (≤ 5.000 điểm) | |
-| CMP-001 | H | Mọi ô khớp `metrics.json` 4 chữ số; N/A kèm lý do; nêu P1/P2 | |
-| CMP-002 | H | AUC chú giải khớp `metrics.json`; tắt mô hình → đường biến mất | |
-| CMP-003 | M | Tại ngưỡng = τ (làm tròn lưới) giá trị khớp ma trận của CMP-002 | |
-| ATK-001 | M | Bấm ô T1059.001 → Cảnh báo lọc, số dòng = số trong ô; rỗng có giải thích | |
-| ATK-002 | M | Recall theo technique khớp `metrics.json` khóa `per_technique`; màu xanh/vàng/đỏ đúng ngưỡng; cờ rò rỉ | |
-| UPL-001 | M | `samples/upload_valid.csv` được nhận; thiếu cột `ts` bị từ chối nêu tên cột; > 50 MiB/200.000 dòng → 413; > 20% lỗi → REJECTED | |
-| UPL-002 | M | 200.000 dòng ≤ 5 phút; tiến độ ≤ mỗi 2 giây; ML lỗi 3 lần → FAILED, giữ dữ liệu đã chấm | |
-| UPL-003 | M | Sau xóa, truy vấn sự kiện kịch bản job = 0 dòng; xóa job RUNNING → `JOB_INVALID_STATE`; tự xóa sau 7 ngày | |
-| BEN-001 | M | Số liệu khớp `bench_stats.json`; thiếu → N/A | |
-| BEN-002 | M | Kết luận và AUC khớp `leakage_report.json` | |
-| SET-001 | M | Đổi b3 = 0,6 → cảnh báo mới m = 0,65 là Critical; cảnh báo cũ không đổi; vi phạm ràng buộc `INPUT_INVALID`; audit | |
-| SET-002 | L | (Demo) Tải lại giữ lựa chọn; tương phản đạt NFR-USB-002 ở cả hai chế độ | |
+| AUT-001 | H | Correct login → `/auth/me` works; wrong → no session, generic message; 5th failure within 10 minutes → `AUTH_LOCKED` for 5 minutes | |
+| AUT-002 | H | After logout the old token gets 401; expired access → `AUTH_TOKEN_EXPIRED`; repeated logout is idempotent; UI goes to `/login` on 401 | |
+| AUT-003 | H | VIEWER `PATCH /alerts/{id}/status` → 403; ANALYST `POST /admin/users` → 403; INGEST only `POST /ingest`; 403 is audited; Table 72 matrix 100% | |
+| AUT-004 | M | New account logs in with the assigned role; locked account cannot log in; each operation 1 audit; duplicate name `INPUT_INVALID`; locking/deleting the last ADMIN `ACCESS_DENIED`; 3 seed accounts when the DB is empty | |
+| DAT-001 | H | Rows read = rows per file; `evil` distribution per split printed; no row changes split; missing file/column → error code | |
+| DAT-002 | H | Event counts per class match the published ones ±1% or are explained in the datasheet; label mapping Normal→0, EoRS/EoHT→1; `label_class` kept | |
+| DAT-003 | H | Every record has `attack_technique`; no Security channel left; list of skipped files printed | |
+| DAT-004 | H | Drop rate ≤ 0.5% per source or explained; `event_uid` unique; 2 runs give the same file hashes | |
+| DAT-005 | M | No original host/user names left; same input + key → same value; missing `ANON_KEY` → `CONFIG_INVALID` | |
+| DAT-006 | H | No window contains events from two splits; every event in ≥ 1 window; host < 50 events → `is_short` + `<PAD>` | |
+| DAT-007 | H | train/val/test times do not overlap (LMD); BETH test hosts not in train; the report states the policy; < 1% positives → time_blocks (→ interleaved_blocks if enabled); `SPLIT_INFEASIBLE` | |
+| DAT-008 | H | Duplicate rate reported; results have full and dedup variants | |
+| DAT-009 | H | No injected event in train/val; every injected event has a technique; same seed same T3; seen technique → `INJECTION_TECHNIQUE_SEEN` | |
+| DAT-010 | H | Verdict by threshold (≤ 0.75 PASS; ≤ 0.90 WARN; > 0.90 FAIL); the Benchmark dashboard shows it correctly | |
+| DAT-011 | M | Every number in the datasheet generated automatically; missing report → "N/A" | |
+| MDL-001 | H | Feature list written to the manifest; no forbidden fields (automated test); fit on train only | |
+| MDL-002 | H | Each model has an artifact + training time; RF/XGB T2 = N/A `NO_POSITIVE_IN_TRAIN` shown on the dashboard | |
+| MDL-003 | H | DeepLog window score = share of keys outside top-g; event score = causal score from past keys; > 30 minutes → `TIMEOUT` | |
+| MDL-004 | H | Calibration never reads test (review + test); manifest records P1/P2; ECDF 1,001 points; T3 uses T1's τ | |
+| MDL-005 | H | Weights + τens saved; recomputed ensemble scores error < 1e-6; N/A models excluded; all w = 0 → uniform | |
+| MDL-006 | H | Every metric recomputed from `predictions.parquet` by `verify_metrics.py` with error < 1e-6; zero denominator → N/A | |
+| MDL-007 | H | The comparison table shows mean ± std and `n_seeds`; a failed seed → aggregate over the rest | |
+| MDL-008 | M | The ablation table has all variants (each model, uniform ensemble, optimal, leave-one-out) for T1 and T3 | |
+| MDL-009 | H | `validate_artifact.py` PASS; the ML Service starts with only the artifact folder; missing file → `ARTIFACT_INCOMPLETE` | |
+| XAI-001 | H | Sum of SHAP + base = model output, error < 1e-3 (sample of 100); Vietnamese feature names; none → `explanation_status=N/A` | |
+| XAI-002 | H | Injected events always carry the HIGH technique from the table; every technique has a MITRE link; lsass rule (Event ID 10) → T1003.001 LOW; ≤ 3 candidates | |
+| XAI-003 | M | Top-50 shown without network calls; ≤ 10 new calls/minute/user; key never in the browser; error/timeout 20 seconds → error code + SHAP still shown; invalid schema not stored | |
+| XAI-004 | M | Faithfulness badge shown; < 0.6 → warning label; empty citations → 0; the report has the mean/distribution over the top-50 | |
+| ING-001 | H | After import, the Comparison page = `metrics.json`; re-import does not duplicate (`IMPORT_DUPLICATE`); wrong version 422; failure midway rolls back, keeps the old active one | |
+| ING-002 | H | 500 valid events → 202 `accepted=500`; resending does not duplicate; > 500/2 MiB → 413; wrong schema → `rejected[]`; wrong token 401 | |
+| ING-003 | H | Online scores of tabular models = precomputed scores, error < 1e-6; sequence models only take part with a full buffer; `MODEL_NOT_AVAILABLE` | |
+| ING-004 | H | Stopping ml during replay → alerts continue `PRECOMPUTED`; restart → `ONLINE` ≤ 30 seconds; no score → `UNSCORED`, retried once after 5 seconds | |
+| ING-005 | H | Same host 30 seconds apart → 1 alert; 90 seconds → 2; severity matches the default formula; raised to at least HIGH by tactic; UNSCORED creates no alert | |
+| ING-006 | H | New alert appears on Overview and Alerts within ≤ 2 seconds (p95); `/topic/events` ≤ 4 times/second; reconnect backoff | |
+| RPL-001 | H | 100× ≥ 100 events/second; Pause ≤ 1 second; Seek 50% to the right position; wrong command `REPLAY_INVALID_STATE`; limit 1/user, 2/system | |
+| RPL-002 | H | Injecting T1003.001 at 10× → alert with the technique within ≤ 5 seconds if detected, otherwise "missed"; `injected_live`; track L → `REPLAY_INJECT_UNSUPPORTED` | |
+| RPL-003 | H | 100% of replayed event_uids belong to the test split; requesting another split → `REPLAY_SOURCE_FORBIDDEN` | |
+| OVR-001 | H | Card values match direct DB counts; Precision/Recall match the `metrics.json` ensemble; N/A has an explanation | |
+| OVR-002 | H | Brushing a range → KPIs and top-N update; ≤ 500 buckets | |
+| OVR-003 | M | Clicking technique T1003.001 → Alerts filtered by that technique | |
+| ALT-001 | H | Filter "Critical + T1003.001" returns only alerts matching both; 1 million events meets NFR-PERF-001; filters in the URL; an invalid filter keeps the previous one | |
+| ALT-002 | H | Overview → Critical details in ≤ 3 clicks; every element shown or N/A with a reason; `NOT_FOUND` | |
+| ALT-003 | M | NEW→ACK→RESOLVED succeeds; RESOLVED→NEW rejected; each transition 1 audit; FALSE_POSITIVE needs a note; VIEWER 403 | |
+| ALT-004 | M | Row count = alerts matching the filter; opens with correct Vietnamese in Excel (BOM); escapes `=+-@`; > 100,000 → `EXPORT_TOO_LARGE` | |
+| HST-001 | M | Risk score = round(100 × max ensemble); clicking a host opens its timeline | |
+| HST-002 | M | Every anomalous event in the range appears on the chart even when sampled (≤ 5,000 points) | |
+| CMP-001 | H | Every cell matches `metrics.json` to 4 digits; N/A with a reason; states P1/P2 | |
+| CMP-002 | H | AUC in the legend matches `metrics.json`; hiding a model removes its curve | |
+| CMP-003 | M | At threshold = τ (rounded to the grid) the values match the CMP-002 matrix | |
+| ATK-001 | M | Clicking the T1059.001 cell → Alerts filtered, row count = count in the cell; empty with explanation | |
+| ATK-002 | M | Per-technique recall matches the `per_technique` key of `metrics.json`; green/yellow/red at the right thresholds; leakage flag | |
+| UPL-001 | M | `samples/upload_valid.csv` accepted; missing `ts` column rejected naming the column; > 50 MiB/200,000 rows → 413; > 20% errors → REJECTED | |
+| UPL-002 | M | 200,000 rows ≤ 5 minutes; progress at least every 2 seconds; ML fails 3 times → FAILED, already scored data kept | |
+| UPL-003 | M | After deletion, querying events of the job scenario = 0 rows; deleting a RUNNING job → `JOB_INVALID_STATE`; auto-deleted after 7 days | |
+| BEN-001 | M | Numbers match `bench_stats.json`; missing → N/A | |
+| BEN-002 | M | Verdict and AUC match `leakage_report.json` | |
+| SET-001 | M | Setting b3 = 0.6 → a new alert with m = 0.65 is Critical; old alerts unchanged; constraint violation `INPUT_INVALID`; audited | |
+| SET-002 | L | (Demo) Reload keeps the choice; contrast meets NFR-USB-002 in both modes | |
 
-## 5. Kiểm chứng NFR
+## 5. NFR verification
 
-| NFR | Phương pháp | Cách đo / tiêu chí |
+| NFR | Method | Measurement / criterion |
 |---|---|---|
-| PERF-001 | Load test k6/JMeter | DB ≤ 3 triệu sự kiện, 5 người đồng thời; p95 ≤ 1,5 giây cho `/overview`, `/timeline`, `/alerts` (50), `/metrics` |
-| PERF-002 | `tools/bench_predict.py` | Lô 50 sự kiện p95 ≤ 200 ms |
-| PERF-003 | Demo + đo log | 100×, 10 phút, ≥ 100 sự kiện/giây, không mất sự kiện, UI ≥ 30 fps |
-| PERF-004 | Test | 200.000 dòng ≤ 5 phút |
-| SEC-001 | Test | BCrypt ≥ 10; khóa JWT ≥ 256 bit từ env; không endpoint nghiệp vụ nào truy cập được khi thiếu token; ma trận quyền 100% |
-| SEC-002 | Inspection + công cụ quét | gitleaks 0 phát hiện; tìm khóa trong `web/dist/` = 0 |
-| SEC-003 | Test | Bộ đầu vào xấu (SQL, HTML/script, ô `=`) không thực thi, không 500 |
-| REL-001 | Fault injection | Tắt ml: không trang lỗi; bật lại phục hồi ≤ 30 giây |
-| REL-002 | Test | Nạp artifact, ingest, chuyển trạng thái gửi lặp không tạo trùng |
-| AVL-001 | Demo (MAN-SYS-004) | Máy sạch: `docker compose up -d` sẵn sàng ≤ 10 phút (gồm build) / ≤ 2 phút |
-| USB-001 | Usability (MAN-SYS-002) | 3/3 người ngoài nhóm giao diện: Tổng quan → Critical + hiểu lý do ≤ 60 giây, ≤ 3 bấm |
-| USB-002 | Inspection | Tương phản ≥ 4,5:1 cả hai chế độ; mức độ không chỉ màu; bàn phím |
-| MNT-001 | Test | Thêm mô hình giả `lof` vào registry → hiện trên trang So sánh, không sửa FE |
-| MNT-002 | Inspection | Cấu trúc thư mục, linter, unit test metric/ECDF/mức độ/máy trạng thái; `make check` xanh |
-| PRT-001 | Demo | Chạy trên ≥ 2 HĐH của thành viên |
-| CMP-001 | Test (MAN-SYS-003) | 11 trang × Chrome/Edge/Firefox × 1366×768 và 1920×1080, không lỗi chặn |
-| REP-001 | Analysis | `make reproduce` trên máy khác: cổ điển trùng 4 chữ số, học sâu lệch ≤ 0,01 F1 |
-| REP-002 | Test | 4/4 kiểm thử toàn vẹn (§3) |
-| DAT-001 | Inspection | `git ls-files` không có dữ liệu thô; datasheet ghi giấy phép, trích dẫn |
-| DAT-002 | Test | `tools/check_dashboard_consistency.py` khớp 100% ô trang So sánh |
-| OBS-001 | Inspection | Log JSON có traceId; truy vết một ingest qua api và ml |
+| PERF-001 | Load test k6/JMeter | DB ≤ 3 million events, 5 concurrent users; p95 ≤ 1.5 seconds for `/overview`, `/timeline`, `/alerts` (50), `/metrics` |
+| PERF-002 | `ml-service/bench_predict.py` | Batch of 50 events p95 ≤ 200 ms |
+| PERF-003 | Demo + log measurement | 100×, 10 minutes, ≥ 100 events/second, no lost events, UI ≥ 30 fps |
+| PERF-004 | Test | 200,000 rows ≤ 5 minutes |
+| SEC-001 | Test | BCrypt ≥ 10; JWT key ≥ 256 bits from env; no business endpoint reachable without a token; permission matrix 100% |
+| SEC-002 | Inspection + scanning tools | gitleaks 0 findings; searching for keys in `web/dist/` = 0 |
+| SEC-003 | Test | Malicious inputs (SQL, HTML/script, `=` cells) are not executed, no 500 |
+| REL-001 | Fault injection | Stop ml: no page errors; restart recovers within ≤ 30 seconds |
+| REL-002 | Test | Artifact import, ingest and status changes sent twice create no duplicates |
+| AVL-001 | Demo (MAN-SYS-004) | Clean machine: `docker compose up -d` ready within ≤ 10 minutes (with build) / ≤ 2 minutes |
+| USB-001 | Usability (MAN-SYS-002) | 3/3 people outside the UI team: Overview → Critical + understand why in ≤ 60 seconds, ≤ 3 clicks |
+| USB-002 | Inspection | Contrast ≥ 4.5:1 in both modes; severity not conveyed by colour alone; keyboard support |
+| MNT-001 | Test | Adding a fake model `lof` to the registry → it appears on the Comparison page without FE changes |
+| MNT-002 | Inspection | Folder structure, linters, unit tests for metrics/ECDF/severity/state machines; `make check` green |
+| PRT-001 | Demo | Runs on ≥ 2 operating systems of team members |
+| CMP-001 | Test (MAN-SYS-003) | 11 pages × Chrome/Edge/Firefox × 1366×768 and 1920×1080, no blocking errors |
+| REP-001 | Analysis | `make reproduce` on another machine: classic models match to 4 digits, deep learning differs by ≤ 0.01 F1 |
+| REP-002 | Test | 4/4 integrity tests (§3) |
+| DAT-001 | Inspection | `git ls-files` has no raw data; the datasheet records licenses and citations |
+| DAT-002 | Test | `tools/check_dashboard_consistency.py` matches 100% of Comparison page cells |
+| OBS-001 | Inspection | JSON logs with traceId; trace one ingest through api and ml |
 
-## 6. Điều kiện nghiệm thu (Phụ lục I)
+## 6. Acceptance conditions (Appendix I)
 
-- 100% FR High (37), ≥ 80% FR Medium (≥ 16/20).
-- Đạt: toàn bộ NFR-SEC, NFR-REP-002, NFR-DAT-001, NFR-DAT-002, NFR-REL-001, NFR-AVL-001.
-- Mọi TBD đã chốt hoặc ghi rõ ảnh hưởng; cổng G0–G5 đã qua.
-- Bằng chứng mỗi mục: mã test/kịch bản demo, cấu hình, dữ liệu vào, kết quả quan sát (ảnh/log/tệp đo), Pass/Fail/Blocked, người và ngày. Ghi môi trường: phiên bản Docker, Java, Python, Node, trình duyệt, `run_id` active, LLM, `.env` (không ghi giá trị).
-- Checklist chi tiết: Planning Phụ lục B (dùng ở G3/G4).
+- 100% of High FRs (37), ≥ 80% of Medium FRs (≥ 16/20).
+- Met: all NFR-SEC, NFR-REP-002, NFR-DAT-001, NFR-DAT-002, NFR-REL-001, NFR-AVL-001.
+- Every TBD closed or its impact clearly recorded; gates G0–G5 passed.
+- Evidence per item: test ID/demo script, configuration, input data, observed result (screenshot/log/measurement file), Pass/Fail/Blocked, person and date. Record the environment: Docker, Java, Python, Node versions, browser, active `run_id`, LLM, `.env` (no values).
+- Detailed checklist: Planning Appendix B (used at G3/G4).
 
-## 7. Dữ liệu test
+## 7. Test data
 
-- Fixture tổng hợp nhỏ mô phỏng đúng cột BETH/LMD/EVTX (không sao chép dữ liệu thật) trong `tests/fixtures/` của từng khối.
-- Artifact mini tổng hợp đúng DR-03 dùng chung cho test api, ml-service và MSW của web; tạo bằng một script/fixture duy nhất.
-- `samples/upload_valid.csv`: CSV minh họa hợp lệ theo DR-02 (dữ liệu tổng hợp).
+- Small synthetic fixtures that mimic the BETH/LMD/EVTX columns (never copies of real data) in each component's `tests/fixtures/`.
+- A synthetic mini-artifact following DR-03, shared by the api, ml-service and web MSW tests; created by a single script/fixture.
+- `samples/upload_valid.csv`: a valid illustrative CSV per DR-02 (synthetic data).

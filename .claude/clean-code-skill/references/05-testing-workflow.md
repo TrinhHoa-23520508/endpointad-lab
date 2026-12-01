@@ -1,88 +1,89 @@
-# 05. Quy trình test song song và kiểm chứng
+# 05. Test-alongside workflow and verification
 
-## Nguyên tắc
+## Principle
 
-Mọi code mới đi cùng test trong cùng một thay đổi: test thất bại (red) → code tối thiểu (green) → refactor. Khi không viết test trước được (khám phá thư viện, notebook Colab), viết test ngay sau bước khám phá, trước khi chuyển phần khác. Không gom test về cuối.
+Every piece of new code ships with tests in the same change: failing test (red) → minimal code (green) → refactor. When a test cannot be written first (exploring a library, a Colab notebook), write it right after the exploration step, before moving on. Never leave tests for the end.
 
-Tiêu chí chấp nhận của mỗi FR (dạng Cho trước – Khi – Thì) là test **bắt buộc đầu tiên**. Danh sách đầy đủ theo FR ở `local-docs/TESTING.md`. Test Case ID theo quy ước `TC-<FR>-NN` (ví dụ `TC-ING-005-01`); SRS ghi "Chưa thiết kế" cho cột này, nên khi viết test hãy cập nhật ma trận trong `local-docs/TESTING.md`.
+The acceptance criterion of each FR (Given – When – Then) is the **first mandatory** test. The full list per FR is in `local-docs/TESTING.md`. Test Case IDs follow `TC-<FR>-NN` (e.g. `TC-ING-005-01`); the SRS says "Not designed yet" for this column, so update the matrix in `local-docs/TESTING.md` when writing tests.
 
-## Tháp test theo khối
+## Test pyramid per component
 
-| Khối | Tầng | Công cụ | Ghi chú |
+| Component | Layer | Tools | Notes |
 |---|---|---|---|
-| pipeline | Unit hàm thuần (ECDF, metric, ensemble, window, split, dedup, inject, anonymize) | pytest, numpy.testing | Nhiều nhất; dữ liệu tổng hợp nhỏ |
-| pipeline | Kiểm thử toàn vẹn (NFR-REP-002) | pytest | 4 test bắt buộc, chạy trong `make check` |
-| pipeline | Bước CLI end-to-end trên fixture mini | pytest + `tmp_path` | Kiểm mã lỗi, không ghi đè kết quả cũ |
-| ml-service | Unit scorer, bộ đệm chuỗi, LLM (provider giả) | pytest | Không gọi LLM thật trong test |
-| ml-service | API | FastAPI `TestClient`/httpx | Nạp artifact mini tổng hợp |
-| ml-service | Parity online = precomputed (sai số < 1e-6) | pytest | FR-ING-003 |
-| api | Unit domain (mức độ, gom cảnh báo, state machine, CSV escaping) | JUnit 5, AssertJ | `@ParameterizedTest` |
-| api | Slice web/security | `@WebMvcTest` + spring-security-test | Ma trận quyền Bảng 72 |
-| api | Tích hợp DB | `@SpringBootTest` / `@DataJpaTest` + Testcontainers `postgres:16` | Không mock repository |
-| api | Tích hợp ML Service | WireMock/MockWebServer giả `/predict` chậm/lỗi | FR-ING-004 |
-| web | Component/hook | Vitest + React Testing Library + MSW | Trạng thái tải/rỗng/lỗi, N/A |
-| web | E2E luồng demo (khuyến nghị) | Playwright | Tổng quan → chi tiết Critical ≤ 3 bấm |
-| hệ thống | Hiệu năng | k6 hoặc JMeter; `tools/bench_predict.py` | NFR-PERF-001/002, theo mốc |
-| hệ thống | Fault injection | `docker compose stop ml` khi phát lại | NFR-REL-001 |
+| pipeline | Unit tests of pure functions (ECDF, metrics, ensemble, window, split, dedup, inject, anonymize) | pytest, numpy.testing | The majority; small synthetic data |
+| pipeline | Integrity tests (NFR-REP-002) | pytest | 4 mandatory tests, run in `make check` |
+| pipeline | End-to-end CLI steps on a mini fixture | pytest + `tmp_path` | Check error codes, old results never overwritten |
+| ml-service | Unit: scorer, sequence buffer, LLM (fake provider) | pytest | Never call a real LLM in tests |
+| ml-service | API | FastAPI `TestClient`/httpx | Load a synthetic mini artifact |
+| ml-service | Parity online = precomputed (error < 1e-6) | pytest | FR-ING-003 |
+| api | Domain unit tests (severity, alert grouping, state machines, CSV escaping) | JUnit 5, AssertJ | `@ParameterizedTest` |
+| api | Web/security slices | `@WebMvcTest` + spring-security-test | Table 72 permission matrix |
+| api | DB integration | `@SpringBootTest` + Testcontainers `postgres:16` | Never mock repositories |
+| api | ML Service integration | WireMock/MockWebServer faking a slow/failing `/predict` | FR-ING-004 |
+| web | Components/hooks | Vitest + React Testing Library + MSW | Loading/empty/error states, N/A |
+| web | E2E demo flow (recommended) | Playwright | Overview → Critical details in ≤ 3 clicks |
+| system | Performance | k6 or JMeter; `ml-service/bench_predict.py` | NFR-PERF-001/002, at milestones |
+| system | Fault injection | `docker compose stop ml` during replay | NFR-REL-001 |
 
-## Mỗi hành vi mới cần tối thiểu
+## Minimum per new behaviour
 
-1. Một test đường chính (tiêu chí chấp nhận).
-2. Một test giá trị biên (đúng bằng ngưỡng: 500 sự kiện, 2 MiB, 30 mẫu dương, AUC 0,75/0,90, khoảng gom 60 giây, 20% dòng lỗi...).
-3. Một test lỗi/đầu vào không hợp lệ, kiểm đúng **mã lỗi SRS** và HTTP status.
-4. Logic thời gian: điều khiển `Clock`/tham số thời gian, không `sleep`.
-5. Thao tác cần idempotent (nạp artifact, ingest, chuyển trạng thái, đăng xuất): gửi hai lần, kết quả bằng một lần.
-6. Logic ngẫu nhiên: cùng seed cho cùng kết quả.
+1. One happy-path test (the acceptance criterion).
+2. One boundary-value test (exactly at the threshold: 500 events, 2 MiB, 30 positives, AUC 0.75/0.90, 60-second grouping window, 20% bad rows...).
+3. One error/invalid-input test checking the exact **SRS error code** and HTTP status.
+4. Time logic: control `Clock`/time parameters, no `sleep`.
+5. Operations that must be idempotent (artifact import, ingest, status changes, logout): send twice, the result equals sending once.
+6. Random logic: same seed gives the same result.
 
-## Test bắt buộc theo thành phần (rút từ SRS)
+## Mandatory tests per component (from the SRS)
 
-### Toàn vẹn đánh giá (NFR-REP-002 – 4/4 phải xanh)
+### Evaluation integrity (NFR-REP-002 – 4/4 must be green)
 
-- `test_no_forbidden_features`: danh sách đặc trưng không chứa `label`, `label_source`, `source_dataset`, `event_uid`, `EventRecordID`, `ProcessId`, `ProcessGuid`, `host_id` và các định danh tại Mục 4.6.
-- `test_calibrate_does_not_read_test`: hàm calibrate/ensemble chỉ nhận dữ liệu validation (kiểm bằng chữ ký + spy/fixture test bị "đầu độc" không làm đổi τ).
-- `test_split_disjoint`: khoảng thời gian train/val/test không giao nhau (LMD); host test BETH không có trong train; không cửa sổ nào trộn hai split.
-- `test_injected_only_in_test`: sự kiện `label_source=injected` chỉ ở test; technique cấy không có trong train/val.
+- `test_no_forbidden_features`: the feature list does not contain `label`, `label_source`, `source_dataset`, `event_uid`, `EventRecordID`, `ProcessId`, `ProcessGuid`, `host_id` or the identifiers in section 4.6.
+- `test_calibrate_does_not_read_test`: calibrate/ensemble functions only receive validation data (checked through the signature + a "poisoned" test fixture that does not change τ).
+- `test_split_disjoint`: train/val/test time ranges do not overlap (LMD, chronological); BETH test hosts are not in train; no window mixes two splits.
+- `test_injected_only_in_test`: events with `label_source=injected` only in test; injected techniques do not appear in train/val.
 
-### Pipeline dữ liệu và mô hình
+### Data and model pipeline
 
-- Window 50/25 theo host, `is_short` + `<PAD>` khi < 50 sự kiện; mọi sự kiện thuộc ≥ 1 cửa sổ.
-- Split: 60/20/20 theo thời gian; chuyển `time_blocks` (10 khối, 6/2/2) khi một split < 1% dương; `SPLIT_INFEASIBLE`.
-- Normalize: `event_uid` không trùng; chạy hai lần cùng hash tệp; dòng thiếu trường bắt buộc bị loại và đếm `rejected_rows`.
-- Ẩn danh: cùng khóa cùng giá trị; thiếu `ANON_KEY` → `CONFIG_INVALID`.
-- ECDF: 1.001 điểm phân vị; P1 khi validation ≥ 30 dương (tối đa F1), P2 ngược lại (phân vị 99%).
-- Ensemble: lưới w ∈ {0, 0,25, 0,5, 0,75, 1}, chuẩn hóa tổng 1; P2 → trọng số đều; mọi trọng số 0 → đều; điểm tính lại sai số < 1e-6.
-- DeepLog: điểm cửa sổ = tỷ lệ key thực tế không nằm trong top-g (g = 9); điểm sự kiện = max các cửa sổ chứa nó.
-- Metric: khớp định nghĩa Phụ lục D; N/A (không phải 0) khi mẫu số bằng 0; `tools/verify_metrics.py` tính lại từ `predictions.parquet` sai số < 1e-6.
-- SHAP: tổng đóng góp + giá trị cơ sở = đầu ra mô hình, sai số < 1e-3 trên mẫu 100 sự kiện.
-- Artifact: `tools/validate_artifact.py` PASS; thiếu tệp → `ARTIFACT_INCOMPLETE`, không tạo tệp nén.
+- Windows 50/25 per host, `is_short` + `<PAD>` when < 50 events; every event in ≥ 1 window.
+- Split: chronological 60/20/20; switch to `time_blocks` (10 blocks, 6/2/2) when a split has < 1% positives; optional `interleaved_blocks`; `SPLIT_INFEASIBLE`.
+- Normalize: unique `event_uid`; two runs give the same file hash; rows missing required fields are dropped and counted in `rejected_rows`.
+- Anonymization: same key same value; missing `ANON_KEY` → `CONFIG_INVALID`.
+- ECDF: 1,001 quantile points; P1 when validation has ≥ 30 positives (max F1), otherwise P2 (99th percentile).
+- Ensemble: grid w ∈ {0, 0.25, 0.5, 0.75, 1}, normalized to sum 1; P2 → uniform weights; all weights 0 → uniform; recomputed scores error < 1e-6.
+- Online seed selection (`online_seed: auto`): chosen on validation only; tie → 42.
+- DeepLog: window score = share of actual keys outside the top-g (g = 9); causal per-event scoring.
+- Metrics: match the Appendix D definitions; N/A (not 0) when the denominator is 0; `tools/verify_metrics.py` recomputes from `predictions.parquet` with error < 1e-6.
+- SHAP: sum of contributions + base value = model output, error < 1e-3 on a sample of 100 events.
+- Artifact: `tools/validate_artifact.py` PASS; missing files → `ARTIFACT_INCOMPLETE`, no archive created.
 
-### API nghiệp vụ
+### Business API
 
-- Xác thực: đăng nhập đúng gọi được `/auth/me`; sai không mở phiên, không nêu trường sai; lần sai thứ 5 trong 10 phút → `AUTH_LOCKED` 5 phút; token hết hạn → 401 `AUTH_TOKEN_EXPIRED`; đăng xuất lặp idempotent.
-- Ma trận quyền: một test tham số hóa duy nhất (vai trò × endpoint → 2xx/401/403); VIEWER `PATCH /alerts/{id}/status` = 403; ANALYST `POST /admin/users` = 403; token INGEST chỉ `POST /ingest`. 403 ghi audit.
-- Ingest: 500 sự kiện hợp lệ → 202 `accepted=500`; lô > 500 hoặc > 2 MiB → 413 `INPUT_INVALID`; sự kiện sai schema vào `rejected[]` với chỉ số; gửi lại cùng lô không tạo bản ghi trùng; `ts` quá 24 giờ tương lai bị từ chối.
-- Chấm điểm: ML chậm > 200 ms hoặc lỗi → `PRECOMPUTED`; không có điểm tính sẵn → `UNSCORED`, thử lại đúng 1 lần sau 5 giây; ML bật lại → `ONLINE` trong 30 giây.
-- Cảnh báo: hai bất thường cùng host cách 30 giây → một cảnh báo; 90 giây → hai; mức độ khớp công thức với cấu hình mặc định; nâng tối thiểu HIGH theo tactic; `UNSCORED` không tạo cảnh báo; đổi cài đặt không đổi mức độ cảnh báo cũ (BR-11).
-- State machine Alert/UploadJob/ReplaySession: phủ mọi cạnh, mọi lệnh từ trạng thái cuối bị từ chối với đúng mã.
-- Nạp artifact: idempotent theo SHA-256 (`IMPORT_DUPLICATE` 409), sai phiên bản → 422, lỗi giữa chừng rollback và giữ artifact cũ active.
-- Phát lại: chỉ split test (100% event_uid đã phát thuộc test); 1 phiên chạy/người, 2/hệ thống; inject vào track L → `REPLAY_INJECT_UNSUPPORTED`.
-- Upload: tệp hợp lệ được nhận; thiếu cột `ts` bị từ chối nêu tên cột; > 20% dòng lỗi → REJECTED; xóa job → 0 sự kiện của kịch bản job; xóa job RUNNING → `JOB_INVALID_STATE`.
-- CSV: số dòng = số cảnh báo; UTF-8 có BOM; ô bắt đầu `=`,`+`,`-`,`@` có tiền tố `'`; > 100.000 dòng → `EXPORT_TOO_LARGE`.
-- Bảo mật đầu vào: chuỗi SQL, HTML/script, ô `=` không gây thực thi hay 500 (NFR-SEC-003).
+- Authentication: correct login can call `/auth/me`; wrong login opens no session and does not reveal which field was wrong; 5th failure within 10 minutes → `AUTH_LOCKED` for 5 minutes; expired token → 401 `AUTH_TOKEN_EXPIRED`; repeated logout is idempotent.
+- Permission matrix: one parameterized test (role × endpoint → 2xx/401/403); VIEWER `PATCH /alerts/{id}/status` = 403; ANALYST `POST /admin/users` = 403; the INGEST token only works for `POST /ingest`. 403 is audited.
+- Ingest: 500 valid events → 202 `accepted=500`; batch > 500 or > 2 MiB → 413 `PAYLOAD_TOO_LARGE`; events with a wrong schema go to `rejected[]` with their index; resending the same batch creates no duplicates; `ts` more than 24 hours in the future is rejected.
+- Scoring: ML slower than 200 ms or failing → `PRECOMPUTED`; no precomputed score → `UNSCORED`, retried exactly once after 5 seconds; ML back up → `ONLINE` within 30 seconds.
+- Alerts: two anomalies on the same host 30 seconds apart → one alert; 90 seconds → two; severity matches the formula with the default config; escalation to at least HIGH by tactic; `UNSCORED` creates no alert; changing settings does not change the severity of existing alerts (BR-11).
+- State machines Alert/UploadJob/ReplaySession: cover every edge; every command from a terminal state is rejected with the right code.
+- Artifact import: idempotent by SHA-256 (`IMPORT_DUPLICATE` 409), wrong version → 422, failure midway rolls back and keeps the old artifact active.
+- Replay: only the test split (100% of replayed event_uids belong to test); 1 running session per user, 2 per system; injection into track L → `REPLAY_INJECT_UNSUPPORTED`.
+- Upload: valid files accepted; a missing `ts` column is rejected naming the column; > 20% bad rows → REJECTED; deleting a job → 0 events in the job's scenario; deleting a RUNNING job → `JOB_INVALID_STATE`.
+- CSV: rows = alerts; UTF-8 with BOM; cells starting with `=`,`+`,`-`,`@` get a `'` prefix; > 100,000 rows → `EXPORT_TOO_LARGE`.
+- Input security: SQL strings, HTML/script, `=` cells never execute or cause a 500 (NFR-SEC-003).
 
 ### Web
 
-- Mỗi trang: trạng thái tải, rỗng (có hướng dẫn), lỗi; giá trị N/A hiển thị kèm chú thích.
-- Mức độ hiển thị cả màu và chữ; bộ lọc phản ánh lên URL; `alertId` trong URL mở lại drawer.
-- Danh sách mô hình lấy từ API (thêm mô hình giả `lof` vào registry hiển thị mà không sửa code – NFR-MNT-001).
-- WebSocket mất kết nối: backoff 1–2–4–8 giây (tối đa 30) và tải lại qua REST.
-- Không render HTML từ dữ liệu log.
+- Every page: loading, empty (with guidance) and error states; N/A values shown with an explanation.
+- Severity shown with both colour and text; filters reflected in the URL; `alertId` in the URL reopens the drawer.
+- Model list comes from the API (adding a fake `lof` model to the registry shows up without code changes – NFR-MNT-001).
+- WebSocket disconnect: backoff 1–2–4–8 seconds (max 30) and reload via REST.
+- Never render HTML from log data.
 
-## Dữ liệu test
+## Test data
 
-- **Không** dùng hay commit dữ liệu thô BETH/LMD/EVTX trong test. Dùng fixture tổng hợp nhỏ (vài chục sự kiện) sinh trong code hoặc tệp nhỏ tự tạo trong `tests/fixtures/`, mô phỏng đúng cột của nguồn.
-- Artifact mini tổng hợp (đúng hợp đồng DR-03) dùng chung cho test api, ml-service, web (MSW).
-- Builder dữ liệu test: `anEvent().onHost("h_0000abcd").at(ts).build()`, `anAlert().withStatus(NEW).build()`.
+- **Never** use or commit raw BETH/LMD/EVTX data in tests. Use small synthetic fixtures (a few dozen events) generated in code or small hand-made files in `tests/fixtures/` mimicking the source columns.
+- A synthetic mini-artifact (following DR-03) shared by the api, ml-service and web (MSW) tests.
+- Test data builders: `anEvent().onHost("h_0000abcd").at(ts).build()`, `anAlert().withStatus(NEW).build()`.
 
 ## Testcontainers (api)
 
@@ -98,38 +99,37 @@ public class PostgresContainerConfig {
 }
 ```
 
-Image phải khớp phiên bản trong `docker-compose.yml` (PostgreSQL 16). Một cấu hình container dùng chung cho mọi test.
+The image must match the version in `docker-compose.yml` (PostgreSQL 16). One shared container config for all tests.
 
-## Quy ước viết test
+## Test-writing conventions
 
-- Tên mô tả hành vi (xem file 04). Ba khối cách nhau bằng dòng trống.
-- Một khái niệm một test; nhiều khẳng định chỉ khi cùng mô tả một kết quả.
-- Không phụ thuộc thứ tự, không chia sẻ trạng thái, không `sleep` (dùng `Clock` giả, Awaitility cho bất đồng bộ).
-- Không mock kiểu giá trị hoặc thứ đang test. Mock/fake ở ranh giới ngoài: provider LLM, ML Service (khi test api), Kaggle/GitHub (không bao giờ gọi trong test).
-- Kiểm số thực bằng sai số tường minh (`pytest.approx(abs=1e-6)`, `isCloseTo(x, within(1e-6))`).
+- Names describe behaviour (see file 04). Three blocks separated by blank lines.
+- One concept per test; multiple assertions only when they describe one outcome.
+- No order dependence, no shared state, no `sleep` (use a fake `Clock`, Awaitility for async).
+- Do not mock value types or the thing under test. Mock/fake at external boundaries: LLM provider, ML Service (when testing api), Kaggle/GitHub (never called in tests).
+- Compare floats with an explicit tolerance (`pytest.approx(abs=1e-6)`, `isCloseTo(x, within(1e-6))`).
 
-## Coverage (hướng dẫn của skill – SRS không đặt ngưỡng)
+## Coverage (skill guidance – the SRS sets no threshold)
 
-- Đo: JaCoCo (api), pytest-cov (pipeline, ml-service), Vitest coverage (web).
-- Mục tiêu đề xuất cho code mới: hàm thuần nghiệp vụ (metric, ECDF, ensemble, mức độ, gom cảnh báo, state machine, phân quyền) ≥ 90% nhánh; tầng application/service ≥ 80% dòng; tổng mỗi khối ≥ 60% dòng.
-- Coverage là chỉ báo, không phải mục tiêu: test phải có khẳng định có nghĩa. Không loại logic khỏi đo để lấy số; không hạ ngưỡng để qua kiểm tra.
+- Measure: JaCoCo (api), pytest-cov (pipeline, ml-service), Vitest coverage (web).
+- Suggested targets for new code: pure business functions (metrics, ECDF, ensemble, severity, alert grouping, state machines, authorization) ≥ 90% branches; application/service layer ≥ 80% lines; each component overall ≥ 60% lines.
+- Coverage is an indicator, not a goal: tests must make meaningful assertions. Never exclude logic from measurement to get a number; never lower thresholds to pass.
 
-## `make check` (NFR-MNT-002 – phải xanh trước cổng G4)
+## `make check` (NFR-MNT-002 – must be green before gate G4)
 
-Gộp tối thiểu: `ruff check` + `ruff format --check` + `pytest` (pipeline, ml-service, gồm 4 test toàn vẹn) → `./mvnw verify` (Spotless/Checkstyle, test, JaCoCo) → `npm run lint && npm run test` (web). Nếu `Makefile` chưa có, tạo cùng thay đổi đầu tiên cần nó.
+At minimum: `ruff check` + `ruff format --check` + `pytest` (pipeline, ml-service, including the 4 integrity tests) → `./mvnw verify` (tests, JaCoCo) → `npm run lint && npm run test` (web). Windows: `scripts\ead.ps1 check`.
 
-## Công cụ kiểm chứng (tools/)
+## Verification tools
 
-| Script | Mục đích | Yêu cầu |
+| Script | Purpose | Requirement |
 |---|---|---|
-| `tools/verify_metrics.py` | Tính lại metric độc lập từ `predictions.parquet`, sai số < 1e-6 | FR-MDL-006 |
-| `tools/validate_artifact.py` | Kiểm tồn tại, schema, nhất quán chéo artifact | FR-MDL-009 |
-| `tools/check_dashboard_consistency.py` | So khớp 100% ô trang So sánh với `metrics.json` (4 chữ số) | NFR-DAT-002 |
-| `tools/bench_predict.py` | p95 `/predict` lô 50 ≤ 200 ms | NFR-PERF-002 |
-| `tools/sample_events.py` | Lấy 20 bản ghi/nguồn (seed 42) cho rà schema | MAN-REV-001 |
-| `tools/plot_margin.py` | Histogram biên m theo kịch bản | MAN-EXP-005 |
-| `tools/make_figures.py` | Sinh hình ROC/PR từ `curves/` | Mục 4.9 |
+| `tools/verify_metrics.py` | Recompute metrics independently from `predictions.parquet`, error < 1e-6 | FR-MDL-006 |
+| `tools/validate_artifact.py` | Check existence, schema, cross-consistency of the artifact | FR-MDL-009 |
+| `tools/model_report.py` | Model comparison table + best model per scenario + "too good" warning | FR-MDL-007 |
+| `tools/check_dashboard_consistency.py` (planned) | Match 100% of Comparison page cells with `metrics.json` (4 digits) | NFR-DAT-002 |
+| `ml-service/bench_predict.py` | `/predict` p95 for batch 50 ≤ 200 ms | NFR-PERF-002 |
+| `tools/make_figures.py` | ROC/PR figures from `curves/` | Section 4.9 |
 
-## Khi bị kẹt không viết được test
+## When you are stuck and cannot write a test
 
-Thường là dấu hiệu thiết kế: tách thời gian/ngẫu nhiên ra tham số, tách tính toán khỏi I/O, giảm phụ thuộc, chia lớp. Không bỏ test.
+Usually a design signal: move time/randomness into parameters, separate computation from I/O, reduce dependencies, split classes. Never drop the test.

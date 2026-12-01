@@ -1,24 +1,24 @@
-# Kế hoạch đội agent – MVP chạy được 30/11/2026
+# Agent team plan – runnable MVP on 30/11/2026
 
-Mục tiêu MVP: `docker compose up -d --build` → đăng nhập → ADMIN nạp artifact demo → mọi trang dashboard có dữ liệu → phát lại + chèn tấn công + dự phòng PRECOMPUTED hoạt động; pipeline chạy end-to-end trên dữ liệu tổng hợp và có hướng dẫn chạy trên dữ liệu thật.
+MVP goal: `docker compose up -d --build` → log in → ADMIN imports the demo artifact → every dashboard page has data → replay + attack injection + the PRECOMPUTED fallback work; the pipeline runs end to end on synthetic data and there is a guide for running it on real data.
 
-Nguồn sự thật: `local-docs/SRS_DIGEST.md` (+ PDF SRS). Hợp đồng chốt: `docs/contracts/*.md` + `api/src/main/resources/db/migration/V1__init.sql`. Quy tắc code: `.claude/clean-code-skill/SKILL.md` + references.
+Source of truth: `local-docs/SRS_DIGEST.md` (+ the SRS PDF). Frozen contracts: `docs/contracts/*.md` + `api/src/main/resources/db/migration/V1__init.sql`. Coding rules: `.claude/clean-code-skill/SKILL.md` + references.
 
-## Sở hữu (chỉ sửa trong vùng của mình; cần đổi vùng khác → SendMessage cho chủ sở hữu)
+## Ownership (edit only inside your own area; to change another area → SendMessage to its owner)
 
-| Agent | Sở hữu | FR |
+| Agent | Owns | FR |
 |---|---|---|
 | `pipeline-data` | `pipeline/data/**`, `pipeline/common/**`, `pipeline/tests/data/**`, `configs/bench.yaml`, `configs/attack_rules.yaml`, `configs/evtx_technique_map.csv`, `configs/schema/bench.schema.json`, `local-docs/DATA_GUIDE.md` | DAT-001..010, BEN data |
 | `pipeline-models` | `pipeline/models/**`, `pipeline/xai/**`, `pipeline/demo.py`, `pipeline/tests/models/**`, `pipeline/requirements*.txt`, `configs/exp.yaml`, `tools/validate_artifact.py`, `tools/verify_metrics.py`, `tools/make_figures.py`, `tools/tests/**`, `pipeline/notebooks/**`, `local-docs/TRAINING_GUIDE.md` | MDL-001..009, XAI-001..004 (offline) |
-| `ml-service` | `ml-service/**` | ING-003 (phía ML), XAI-001..004 (trực tuyến) |
-| `api-core` | `api/` trừ các package của api-realtime; `api/Dockerfile`, `api/mvnw*`, `api/.mvn/**`, `config/SecurityConfig` | AUT-001..004, ING-001, ALT-001..004, HST, OVR, CMP, ATK, BEN, SET, audit |
-| `api-realtime` | `com.endpointad.api.{ingest,scoring,alertengine,realtime,replay,upload,explanation,system}` + test tương ứng | ING-002..006, RPL-001..003, UPL-001..003, XAI-003 (proxy) |
-| `web` | `web/**` | 11 trang dashboard |
-| lead (phiên chính) | `docker-compose.yml`, `.env.example`, `Makefile`, `scripts/**`, `tools/log_sender.py`, `docs/contracts/**`, `docs/team/**`, `local-docs/PRODUCT_STATUS.md` | Tích hợp, NFR-AVL |
+| `ml-service` | `ml-service/**` | ING-003 (ML side), XAI-001..004 (online) |
+| `api-core` | `api/` except the api-realtime packages; `api/Dockerfile`, `api/mvnw*`, `api/.mvn/**`, `config/SecurityConfig` | AUT-001..004, ING-001, ALT-001..004, HST, OVR, CMP, ATK, BEN, SET, audit |
+| `api-realtime` | `com.endpointad.api.{ingest,scoring,alertengine,realtime,replay,upload,explanation,system}` + matching tests | ING-002..006, RPL-001..003, UPL-001..003, XAI-003 (proxy) |
+| `web` | `web/**` | 11 dashboard pages |
+| lead (main session) | `docker-compose.yml`, `.env.example`, `Makefile`, `scripts/**`, `tools/log_sender.py`, `docs/contracts/**`, `docs/team/**`, `local-docs/PRODUCT_STATUS.md` | Integration, NFR-AVL |
 
-Tệp dùng chung đã có sẵn (không đổi chữ ký nếu không báo lead): `pipeline/schema.py`, `pyproject.toml`, `api/pom.xml` (thêm dependency → báo lead + api-core), `common/*`, `auth/JwtService`, `alert/AlertSummary`, `realtime/RealtimePublisher`, `V1__init.sql` (cần cột/bảng mới → tạo `V2__<agent>_*.sql` riêng, không sửa V1).
+Shared files that already exist (do not change signatures without telling the lead): `pipeline/schema.py`, `pyproject.toml`, `api/pom.xml` (adding a dependency → tell lead + api-core), `common/*`, `auth/JwtService`, `alert/AlertSummary`, `realtime/RealtimePublisher`, `V1__init.sql` (new columns/tables → create your own `V2__<agent>_*.sql`, never edit V1).
 
-## Phụ thuộc
+## Dependencies
 
 ```
 pipeline-data ──(PROCESSED_DATA_CONTRACT)──> pipeline-models ──(ARTIFACT_CONTRACT, pipeline.models.runtime.TrackScorer)──> ml-service
@@ -27,11 +27,11 @@ pipeline-data ──(PROCESSED_DATA_CONTRACT)──> pipeline-models ──(ARTI
 web ──(API_CONTRACT)──> api-core + api-realtime
 ```
 
-Làm song song bằng fixture: mỗi agent tự tạo dữ liệu giả đúng hợp đồng cho test của mình, không chờ.
+Work in parallel using fixtures: each agent builds its own fake data that follows the contract for its tests, without waiting.
 
-## Giao thức phối hợp
+## Coordination protocol
 
-- Câu hỏi/đề xuất đổi hợp đồng: SendMessage tới chủ sở hữu + lead; ghi một dòng vào `docs/team/COORDINATION.md` (ngày, từ, tới, nội dung, quyết định).
-- Không xóa/ghi đè tệp người khác. Không commit (lead commit khi người dùng yêu cầu).
-- Xong việc: báo cáo theo mẫu `local-docs/SKILL_FEATURE_WORKFLOW.md` §6 (FR, test, giả định, còn mở).
-- Không làm bước MAN-* (giấy phép, khóa thật, ký duyệt, chốt TBD, tag results-v1).
+- Questions / proposals to change a contract: SendMessage to the owner + lead; add one line to `docs/team/COORDINATION.md` (date, from, to, content, decision).
+- Never delete/overwrite other people's files. Do not commit (the lead commits when the user asks).
+- When done: report using the template in `local-docs/SKILL_FEATURE_WORKFLOW.md` §6 (FR, tests, assumptions, open items).
+- Do not perform MAN-* steps (licenses, real keys, sign-offs, closing TBDs, tagging results-v1).

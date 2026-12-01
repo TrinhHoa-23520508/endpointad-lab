@@ -1,45 +1,45 @@
-# 04. Chính sách comment
+# 04. Comments policy
 
-## Nguyên tắc
+## Principle
 
-Code phải tự giải thích bằng tên và cấu trúc. Comment là phương án cuối cùng, và mỗi comment phải trả lời "**Tại sao** code này tồn tại hoặc không thể làm cách khác?", không phải "Code này làm gì?". Áp dụng như nhau cho Java, Python, TypeScript, SQL migration, YAML cấu hình.
+Code must explain itself through names and structure. Comments are the last resort, and every comment must answer "**Why** does this code exist, or why can it not be done differently?", not "What does this code do?". Applies equally to Java, Python, TypeScript, SQL migrations and YAML config.
 
-## Được phép (hiếm)
+## Allowed (rare)
 
-| Loại | Ví dụ |
+| Type | Example |
 |---|---|
-| Tham chiếu nguồn quyết định | `// BR-04: T3 dùng lại tau của T1, không chọn lại ngưỡng` ; `# FR-DAT-007: chuyển sang time_blocks khi split có < 1% dương` |
-| Lý do không hiển nhiên | Vì sao chọn cách phản trực giác, kèm ràng buộc bên ngoài (giới hạn thư viện, hành vi Colab, quota LLM) |
-| Cảnh báo hệ quả | Thứ tự bắt buộc (fit chỉ trên train trước khi transform val/test) |
-| Công thức toán | Một dòng nêu công thức khi cài đặt vector hóa khó nhìn ra: `# m = (s - tau_ens) / (1 - tau_ens)` |
-| Tài liệu API công khai | Javadoc cho interface ở ranh giới (`MlServiceClient`), docstring cho hàm public của gói Python được khối khác gọi, mô tả OpenAPI cho endpoint. Ngắn: mục đích, tiền điều kiện, lỗi ném ra |
-| Ghi chú giấy phép/trích dẫn | Đầu file xử lý dữ liệu có điều kiện giấy phép (ví dụ GPL-3.0 của EVTX-ATTACK-SAMPLES) |
+| Reference to the source of a decision | `// BR-04: T3 reuses T1's tau, the threshold is not re-chosen` ; `# FR-DAT-007: switch to time_blocks when a split has < 1% positives` |
+| Non-obvious reason | Why a counter-intuitive approach was chosen, with the external constraint (library limit, Colab behaviour, LLM quota) |
+| Consequence warning | Mandatory ordering (fit on train only before transforming val/test) |
+| Math formula | One line stating the formula when a vectorized implementation hides it: `# m = (s - tau_ens) / (1 - tau_ens)` |
+| Public API docs | Javadoc for boundary interfaces (`MlServiceClient`), docstrings for public functions of a Python package called by other components, OpenAPI descriptions for endpoints. Short: purpose, preconditions, errors raised |
+| License/citation notes | At the top of data-processing files with license conditions (e.g. GPL-3.0 of EVTX-ATTACK-SAMPLES) |
 
-Mã yêu cầu trong comment phải đúng mã đang có trong SRS. Không dùng comment để thay cho test của tiêu chí chấp nhận.
+Requirement IDs in comments must be IDs that exist in the SRS. Never use a comment instead of a test for an acceptance criterion.
 
-## Cấm
+## Forbidden
 
-- Mô tả lại dòng code (`// tăng i`, `# loop over rows`).
-- Code bị comment ra. Xóa đi, đã có Git.
-- Comment lịch sử, tác giả, ngày sửa. Dùng commit message.
-- Banner phân đoạn (`// ===== GETTERS =====`, `# ---- helpers ----`).
-- TODO không có mã theo dõi. TODO hợp lệ: `TODO(FR-UPL-003)` hoặc `TODO(#12)` và phải được ghi vào `local-docs/PRODUCT_STATUS.md`. Không để TODO trong phần đã báo "xong".
-- Comment bù cho tên tệ. Đổi tên trước.
-- Javadoc/docstring lặp lại tên hàm (`"""Gets the name."""`).
-- Docstring bắt buộc cho mọi hàm private, getter, component nhỏ.
-- Comment chứa bí mật, đường dẫn cá nhân, dữ liệu thô.
+- Restating the line of code (`// increment i`, `# loop over rows`).
+- Commented-out code. Delete it, Git remembers.
+- History, author, edit-date comments. Use commit messages.
+- Section banners (`// ===== GETTERS =====`, `# ---- helpers ----`).
+- TODOs without a tracking ID. A valid TODO: `TODO(FR-UPL-003)` or `TODO(#12)`, and it must be recorded in `local-docs/PRODUCT_STATUS.md`. No TODOs in work reported as "done".
+- Comments compensating for a bad name. Rename first.
+- Javadoc/docstrings repeating the function name (`"""Gets the name."""`).
+- Mandatory docstrings on every private function, getter or small component.
+- Comments containing secrets, personal paths or raw data.
 
-## Cách thay comment bằng code
+## Replacing comments with code
 
-| Thay vì | Làm |
+| Instead of | Do |
 |---|---|
-| Comment giải thích khối lệnh | Tách khối thành hàm có tên mô tả |
-| Comment giải thích điều kiện | Gán vào biến/hàm có tên (`is_short_window`, `hasHighConfidenceLateralMovement`) |
-| Comment giải thích số | Hằng số có tên (`PREDICT_TIMEOUT = Duration.ofMillis(200)`) |
-| Comment giải thích hành vi | Test có tên mô tả hành vi |
+| A comment explaining a block | Extract the block into a descriptively named function |
+| A comment explaining a condition | Assign it to a named variable/function (`is_short_window`, `hasHighConfidenceLateralMovement`) |
+| A comment explaining a number | A named constant (`PREDICT_TIMEOUT = Duration.ofMillis(200)`) |
+| A comment explaining behaviour | A test named after the behaviour |
 
 ```python
-# nếu validation có đủ dương thì tối đa F1, không thì phân vị 99
+# if validation has enough positives maximize F1, otherwise use the 99th percentile
 if (y_val == 1).sum() >= 30: ...
 ```
 
@@ -49,7 +49,7 @@ if has_enough_validation_positives(y_val):
 return choose_tau_at_quantile(scores_val, TARGET_FPR_QUANTILE)
 ```
 
-## Tên test là tài liệu
+## Test names are documentation
 
 ```java
 @Test
@@ -61,11 +61,13 @@ def test_calibrate_never_receives_test_split(): ...
 ```
 
 ```ts
-it('hiển thị N/A kèm lý do khi metric không tính được', ...)
+it('shows N/A with a reason when a metric cannot be computed', ...)
 ```
 
-Không viết `// given / when / then`; ba khối cách nhau bằng dòng trống. Java có thể dùng `@DisplayName` tiếng Việt khi cần.
+Do not write `// given / when / then`; separate the three blocks with blank lines. Java may use `@DisplayName` when needed.
 
-## Kiểm tra trước khi hoàn thành
+## Check before finishing
 
-Rà từng comment trong phần thay đổi; xóa nếu thuộc danh sách cấm. Muốn giữ thì phải thuộc một loại trong bảng "Được phép". Không nêu được lý do thì xóa.
+Go through every comment in the change; delete it if it is on the forbidden list. To keep it, it must fit one of the "Allowed" types. If you cannot state a reason, delete it.
+
+Note: existing code comments and user-facing UI/error messages are in Vietnamese (the product's user language); new documentation is in English.

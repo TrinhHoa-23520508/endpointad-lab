@@ -1,514 +1,514 @@
 # SRS Digest – EndpointAD Lab
 
-Bản tóm tắt có cấu trúc của **SRS v1.0** (`SRS_EndpointAD_Lab.pdf`, baseline 24/11/2026) và **Planning v1.0** (`Planning_EndpointAD_Lab (1).pdf`). Mục đích: để phiên AI sau nắm đủ yêu cầu mà không phải đọc lại 160+ trang PDF.
+Structured summary of **SRS v1.0** (`SRS_EndpointAD_Lab.pdf`, baseline 24/11/2026) and **Planning v1.0** (`Planning_EndpointAD_Lab (1).pdf`). Purpose: let a later AI session grasp all requirements without rereading 160+ PDF pages. (The source PDFs are in Vietnamese; this digest is an English translation.)
 
-> Khi có nghi ngờ hoặc cần câu chữ nguyên văn: **PDF thắng**. Số trang PDF ghi trong ngoặc `(SRS tr. N)` để mở đúng chỗ. Nếu phát hiện digest sai lệch PDF, sửa digest ngay.
+> When in doubt, or when exact wording is needed: **the PDF wins**. PDF page numbers are given as `(SRS p. N)` to open the right place. If the digest is found to differ from the PDF, fix the digest immediately.
 
 ---
 
-## 1. Sản phẩm và mục tiêu
+## 1. Product and goals
 
-EndpointAD Lab là ứng dụng web chạy cục bộ bằng Docker Compose, phát hiện bất thường trong log endpoint (SRS tr. 1–2):
+EndpointAD Lab is a web application running locally with Docker Compose that detects anomalies in endpoint logs (SRS p. 1–2):
 
-1. **Pipeline học máy ngoại tuyến (Python)**: gộp bộ dữ liệu công khai thành benchmark chuẩn hóa *EndpointAD-Bench*, huấn luyện/đánh giá nhiều mô hình có sẵn, tạo giải thích và ánh xạ MITRE ATT&CK, xuất artifact có phiên bản.
-2. **Dịch vụ chấm điểm trực tuyến (FastAPI)** + **API nghiệp vụ (Spring Boot)**: nhận sự kiện, chấm điểm, sinh cảnh báo, đẩy thời gian thực.
-3. **Dashboard (React)** 11 trang: theo dõi, điều tra, so sánh mô hình, trình diễn.
+1. **Offline machine-learning pipeline (Python)**: combines public datasets into a normalized benchmark *EndpointAD-Bench*, trains/evaluates several off-the-shelf models, produces explanations and MITRE ATT&CK mappings, exports a versioned artifact.
+2. **Online scoring service (FastAPI)** + **business API (Spring Boot)**: receive events, score them, create alerts, push in real time.
+3. **Dashboard (React)** with 11 pages: monitoring, investigation, model comparison, demo.
 
-| Mục tiêu | Nội dung |
+| Goal | Content |
 |---|---|
-| G-01 | Demo dùng được, trọn luồng "log vào → phát hiện → giải thích → cảnh báo" |
-| G-02 | Kết quả nghiên cứu truy vết, tái lập được (benchmark gộp, 6 mô hình + ensemble, giao thức chặt) |
-| G-03 | Trung thực và an toàn: không rò rỉ train/test, không phát hành lại dữ liệu vi phạm giấy phép, không lộ khóa API |
+| G-01 | A usable demo covering the full flow "log in → detection → explanation → alert" |
+| G-02 | Traceable, reproducible research results (combined benchmark, 6 models + ensemble, strict protocol) |
+| G-03 | Honest and safe: no train/test leakage, no redistribution of license-restricted data, no leaked API keys |
 
-Nhóm **không** tự thu/sinh log thô (BR-01). Đóng góp của nhóm: cách gộp dữ liệu, giao thức đánh giá, ensemble, lớp giải thích, hệ thống trực quan.
+The team does **not** collect/generate raw logs itself (BR-01). The team's contribution: the data combination, the evaluation protocol, the ensemble, the explanation layer, the visualization system.
 
-Câu hỏi nghiên cứu: **RQ1** mô hình nào tốt nhất khi đánh giá đúng; **RQ2** ensemble khác loại có hơn từng mô hình; **RQ3** có phát hiện kỹ thuật chưa thấy; **RQ4** giải thích có bám sát.
+Research questions: **RQ1** which model is best under correct evaluation; **RQ2** does a heterogeneous ensemble beat individual models; **RQ3** can unseen techniques be detected; **RQ4** are explanations faithful.
 
-Nhu cầu (CN) truy vết: CN.01.1 danh sách cảnh báo xếp hạng/lọc; CN.01.2 tổng quan thời gian/host/mức độ; CN.02.1 phát hiện dựa hành vi; CN.02.2 đo kỹ thuật chưa thấy; CN.03.1 chuẩn hóa schema chung; CN.03.2 datasheet + script tái tạo; CN.04.1 giao thức đánh giá chặt; CN.04.2 so sánh công bằng có baseline; CN.05.1 giải thích đặc trưng; CN.05.2 diễn giải ngôn ngữ tự nhiên có kiểm soát; CN.06.1 ánh xạ ATT&CK; CN.06.2 trực quan độ phủ; CN.07.1 "bắn log" thời gian thực ổn định có dự phòng; CN.07.2 triển khai một lệnh, số liệu khớp thực nghiệm.
+Traceable needs (CN): CN.01.1 ranked/filterable alert list; CN.01.2 overview by time/host/severity; CN.02.1 behaviour-based detection; CN.02.2 measuring unseen techniques; CN.03.1 common schema normalization; CN.03.2 datasheet + reproduction scripts; CN.04.1 strict evaluation protocol; CN.04.2 fair comparison with baselines; CN.05.1 feature explanations; CN.05.2 controlled natural-language explanations; CN.06.1 ATT&CK mapping; CN.06.2 coverage visualization; CN.07.1 stable real-time "log shooting" with fallback; CN.07.2 one-command deployment, numbers matching the experiments.
 
-## 2. Phạm vi
+## 2. Scope
 
-| Trong phạm vi | Ngoài phạm vi (H.4) |
+| In scope | Out of scope (H.4) |
 |---|---|
-| Gộp BETH (Linux) + LMD-2023 (Windows Sysmon) về `endpoint_event`; cấy EVTX-ATTACK-SAMPLES vào test | Tự thu log, testbed tấn công, log từ máy thật làm dữ liệu đánh giá |
-| 6 mô hình (iforest, pca, rf, xgb, deeplog, lstm_sup) + ensemble | Huấn luyện/fine-tune LLM, LogBERT/NeuralLog, provenance graph (Kairos, MAGIC, Flash, DARPA TC/OpTC) |
-| SHAP, ánh xạ ATT&CK, diễn giải LLM top-k | LLM làm bộ phát hiện chính; tự động phản ứng/chặn |
-| Chấm điểm qua API, phát lại test thời gian thực, dashboard 11 trang | Agent cài trên máy người dùng, SIEM/EDR sản xuất, đa tenant, tương quan mạng–host |
-| 3 vai trò ADMIN/ANALYST/VIEWER, tài khoản tạo sẵn | Tự đăng ký, xác minh email, SSO, ứng dụng di động |
+| Combine BETH (Linux) + LMD-2023 (Windows Sysmon) into `endpoint_event`; inject EVTX-ATTACK-SAMPLES into test | Own log collection, attack testbeds, logs from real machines as evaluation data |
+| 6 models (iforest, pca, rf, xgb, deeplog, lstm_sup) + ensemble | Training/fine-tuning LLMs, LogBERT/NeuralLog, provenance graphs (Kairos, MAGIC, Flash, DARPA TC/OpTC) |
+| SHAP, ATT&CK mapping, top-k LLM explanations | An LLM as the main detector; automatic response/blocking |
+| Scoring via API, real-time test replay, 11-page dashboard | Agents installed on user machines, production SIEM/EDR, multi-tenancy, network–host correlation |
+| 3 roles ADMIN/ANALYST/VIEWER, pre-created accounts | Self-registration, email verification, SSO, mobile apps |
 
-Thứ tự ưu tiên khi khác biệt: quyết định đã phê duyệt trong SRS → yêu cầu của người yêu cầu → thiết kế kỹ thuật → trao đổi chưa cập nhật. Góp ý giảng viên đưa vào qua Phụ lục I.3, không áp dụng ngầm.
+Priority order on conflicts: decisions approved in the SRS → the requester's requirements → technical design → un-updated discussions. Instructor feedback enters via Appendix I.3, never implicitly.
 
-## 3. Công nghệ, môi trường, ràng buộc (SRS 2.4–2.7)
+## 3. Technology, environment, constraints (SRS 2.4–2.7)
 
-- API: **Java 21, Spring Boot 3.x** (Web, Security, Data JPA, WebSocket/STOMP, Flyway). ML Service: **Python 3.11, FastAPI**. Frontend: **React 18 + TypeScript + Vite, shadcn/ui (Tailwind), Apache ECharts**. DB: **PostgreSQL 16**. Đóng gói: **Docker Compose**.
-- Thư viện ML: scikit-learn, PyOD, XGBoost, PyTorch, SHAP, drain3, python-evtx, pandas/pyarrow. Phiên bản cố định trong `requirements.txt`, `pom.xml`, `package-lock.json` và ghi vào `manifest.json`.
-- Máy demo: ≥ 4 nhân, 16 GiB RAM, 20 GiB trống, không cần GPU. Trình duyệt Chrome/Edge/Firefox (2 bản gần nhất), ≥ 1366×768, demo 1920×1080. Deep learning có thể huấn luyện trên Colab GPU.
-- Mất Internet: mọi chức năng trừ diễn giải LLM mới vẫn chạy.
-- Ràng buộc: chỉ dữ liệu công khai; không commit dữ liệu thô; nhãn/metadata không làm đặc trưng; ngưỡng chỉ chọn trên validation; chia theo thời gian/host; số liệu dashboard từ artifact đóng băng; chấm điểm trực tuyến có dự phòng; bí mật chỉ trong `.env` phía server; toàn bộ High xong trước **22:00 30/11/2026 (G4)**.
-- Tài liệu người dùng bắt buộc: `README.md` (cài đặt, `.env`, `docker compose up`, tài khoản mặc định, nạp artifact), `pipeline/README.md`, OpenAPI tại `/swagger-ui.html` (spec `/v3/api-docs`), `datasheet.md`, trang `/about` giải thích điểm, mức độ, ngưỡng, metric, giới hạn dữ liệu cấy. Phải nói rõ: điểm bất thường là xếp hạng tương đối, không phải xác suất bị tấn công; diễn giải LLM có thể sai, luôn đối chiếu SHAP.
-- Giả định: A1 BETH tải được từ Kaggle; A2 LMD-2023 tải được từ kho tác giả, nếu không dùng ATLASv2 (TBD-01); A3 EVTX-ATTACK-SAMPLES theo GPL-3.0, chỉ phân phối script; A4 nhà cung cấp LLM có thể đổi tên mô hình/quota/API → cấu hình qua env và chạy được khi không có LLM; A5 mẫu cấy có thể để lại dấu hiệu nguồn → FR-DAT-010.
+- API: **Java 21, Spring Boot 3.x** (Web, Security, Data JPA, WebSocket/STOMP, Flyway). ML Service: **Python 3.11, FastAPI** (3.12 in use – PRODUCT_STATUS §9 #4). Frontend: **React 18 + TypeScript + Vite, shadcn/ui (Tailwind), Apache ECharts**. DB: **PostgreSQL 16**. Packaging: **Docker Compose**.
+- ML libraries: scikit-learn, PyOD, XGBoost, PyTorch, SHAP, drain3, python-evtx, pandas/pyarrow. Versions pinned in `requirements.txt`, `pom.xml`, `package-lock.json` and recorded in `manifest.json`.
+- Demo machine: ≥ 4 cores, 16 GiB RAM, 20 GiB free, no GPU needed. Browsers Chrome/Edge/Firefox (latest 2 versions), ≥ 1366×768, demo 1920×1080. Deep learning may be trained on a Colab GPU.
+- Without Internet: everything except new LLM explanations still works.
+- Constraints: public data only; never commit raw data; labels/metadata never features; thresholds chosen on validation only; split by time/host; dashboard numbers from the frozen artifact; online scoring with fallback; secrets only in the server-side `.env`; all High items done before **22:00 30/11/2026 (G4)**.
+- Mandatory user documentation: `README.md` (setup, `.env`, `docker compose up`, default accounts, artifact import), `pipeline/README.md`, OpenAPI at `/swagger-ui.html` (spec `/v3/api-docs`), `datasheet.md`, an `/about` page explaining scores, severity, thresholds, metrics, limits of injected data. Must state clearly: the anomaly score is a relative ranking, not a probability of attack; LLM explanations can be wrong, always compare with SHAP.
+- Assumptions: A1 BETH downloadable from Kaggle; A2 LMD-2023 downloadable from the authors' repo, otherwise ATLASv2 (TBD-01); A3 EVTX-ATTACK-SAMPLES under GPL-3.0, only scripts are distributed; A4 LLM providers may change model names/quotas/APIs → configured via env and the system runs without an LLM; A5 injected samples may carry source artefacts → FR-DAT-010.
 
-## 4. Tác nhân và vai trò (SRS 2.3)
+## 4. Actors and roles (SRS 2.3)
 
-| Tác nhân | Quyền |
+| Actor | Permissions |
 |---|---|
-| Khách | Chỉ trang đăng nhập và `/actuator/health` |
-| VIEWER | Chỉ đọc các trang dashboard; không cập nhật cảnh báo, không phát lại, không upload, không xuất |
-| ANALYST | Đọc mọi dữ liệu nghiệp vụ; đổi trạng thái cảnh báo; xuất CSV; yêu cầu diễn giải LLM; phát lại + chèn tấn công; upload, xem/xóa job của mình. Không quản lý tài khoản, không nạp artifact, không đổi cài đặt |
-| ADMIN | Mọi quyền ANALYST + quản lý tài khoản, nạp artifact, cài đặt, xem audit |
-| INGEST (token) | Chỉ `POST /api/v1/ingest` (Log Sender: `log_sender.py` hoặc client bất kỳ) |
-| RESEARCHER | Chạy pipeline CLI ngoài hệ thống web; mọi thao tác ghi vào `manifest.json` |
-| ML Service | Nội bộ mạng Docker; chỉ nhận yêu cầu từ API; không truy cập DB |
-| Nhà cung cấp LLM | HTTPS; mặc định Gemini API, dự phòng Groq/OpenRouter (TBD-02); chỉ nhận dữ liệu đã ẩn danh |
+| Guest | Only the login page and `/actuator/health` |
+| VIEWER | Read-only dashboard pages; cannot update alerts, replay, upload or export |
+| ANALYST | Reads all business data; changes alert status; exports CSV; requests LLM explanations; replay + attack injection; uploads, views/deletes own jobs. No account management, artifact import or settings changes |
+| ADMIN | All ANALYST permissions + account management, artifact import, settings, viewing the audit log |
+| INGEST (token) | Only `POST /api/v1/ingest` (Log Sender: `log_sender.py` or any client) |
+| RESEARCHER | Runs the pipeline CLI outside the web system; every operation recorded in `manifest.json` |
+| ML Service | Internal to the Docker network; only receives requests from the API; no DB access |
+| LLM provider | HTTPS; Gemini API by default, Groq/OpenRouter as fallback (TBD-02); only receives anonymized data |
 
-## 5. Danh mục yêu cầu chức năng (58 FR: 37 High, 20 Medium, 1 Low)
+## 5. Functional requirements catalog (58 FRs: 37 High, 20 Medium, 1 Low)
 
-Ký hiệu ưu tiên: **H** High (cốt lõi, 100% phải đạt), **M** Medium (≥ 80% phải đạt), **L** Low.
+Priority legend: **H** High (core, 100% must pass), **M** Medium (≥ 80% must pass), **L** Low.
 
-### 5.1 AUT – Xác thực và phân quyền (SRS tr. 14–19)
+### 5.1 AUT – Authentication and authorization (SRS p. 14–19)
 
-| ID | Ưu tiên | Nội dung chốt | Lỗi/ngoại lệ |
+| ID | Priority | Key content | Errors/exceptions |
 |---|---|---|---|
-| FR-AUT-001 Đăng nhập | H | So khớp băm mật khẩu; access token JWT HS256 60 phút + refresh token cookie HttpOnly 24 giờ; tên 3–32 ký tự `[a-z0-9._-]`, mật khẩu 10–128 có chữ và số | `AUTH_INVALID_CREDENTIALS` (không nêu trường sai); sai 5 lần/10 phút → khóa 5 phút `AUTH_LOCKED` 423 |
-| FR-AUT-002 Đăng xuất/hết phiên | H | Thu hồi refresh token; từ chối access token hết hạn/refresh token đã thu hồi; giao diện về `/login` khi 401 | `AUTH_TOKEN_EXPIRED` 401; đăng xuất lặp idempotent |
-| FR-AUT-003 Phân quyền | H | Kiểm tra vai trò phía server mọi endpoint theo Bảng 72 | `ACCESS_DENIED` 403 + audit; UI ẩn nút nhưng không dựa vào đó |
-| FR-AUT-004 Quản lý tài khoản | M | ADMIN tạo, gán vai trò, khóa/mở, đặt lại mật khẩu; tự tạo 3 tài khoản seed từ env khi DB chưa có user | Trùng tên `INPUT_INVALID`; tự khóa mình/xóa ADMIN cuối `ACCESS_DENIED`; mỗi thao tác có audit |
+| FR-AUT-001 Login | H | Password-hash comparison; JWT HS256 access token 60 minutes + HttpOnly refresh-token cookie 24 hours; username 3–32 characters `[a-z0-9._-]`, password 10–128 with letters and digits | `AUTH_INVALID_CREDENTIALS` (does not say which field is wrong); 5 failures/10 minutes → locked 5 minutes `AUTH_LOCKED` 423 |
+| FR-AUT-002 Logout/session expiry | H | Revoke the refresh token; reject expired access tokens/revoked refresh tokens; UI goes to `/login` on 401 | `AUTH_TOKEN_EXPIRED` 401; repeated logout idempotent |
+| FR-AUT-003 Authorization | H | Server-side role check on every endpoint per Table 72 | `ACCESS_DENIED` 403 + audit; the UI hides buttons but never relies on it |
+| FR-AUT-004 Account management | M | ADMIN creates, assigns roles, locks/unlocks, resets passwords; 3 seed accounts created from env when the DB has no users | Duplicate name `INPUT_INVALID`; locking oneself/deleting the last ADMIN `ACCESS_DENIED`; every operation audited |
 
-### 5.2 DAT – Thu nhận và chuẩn hóa dữ liệu (pipeline, `pipeline.data`; SRS tr. 19–33)
+### 5.2 DAT – Data acquisition and normalization (pipeline, `pipeline.data`; SRS p. 19–33)
 
-Mọi bước chạy lại bằng `python -m pipeline.data build --config configs/bench.yaml`, cùng seed cùng kết quả. Thiếu nguồn/sai cấu trúc → dừng có mã lỗi, không ghi đè benchmark cũ. Đầu ra Parquet ở `data/processed/`.
+Every step reruns with `python -m pipeline.data build --config configs/bench.yaml`; same seed same result. Missing source/wrong structure → stop with an error code, never overwrite the old benchmark. Parquet output in `data/processed/`.
 
-| ID | Ưu tiên | Nội dung chốt | Đầu ra / lỗi |
+| ID | Priority | Key content | Output / errors |
 |---|---|---|---|
-| FR-DAT-001 BETH | H | Đọc 3 tệp `labelled_{training,validation,testing}_data.csv` (cột: timestamp, processId, threadId, parentProcessId, userId, mountNamespace, processName, hostName, eventId, eventName, stackAddresses, argsNum, returnValue, args, sus, evil); giữ split gốc theo host | `beth_raw.parquet` (`split`, `label=evil`, `label_sus=sus`); `DATA_SOURCE_MISSING`/`DATA_SCHEMA_MISMATCH` |
-| FR-DAT-002 LMD-2023 | H | CSV gán nhãn (~1,75 triệu sự kiện, 93 cột); Normal→0, EoRS/EoHT→1, giữ `label_class`; khớp số công bố ±1% (Normal 1.611.637; EoRS 110.746; EoHT 30.507) hoặc giải thích | `lmd_raw.parquet`; nếu TBD-01 = ATLASv2: `ingest --source atlasv2 --scenario s1`, cùng hợp đồng đầu ra |
-| FR-DAT-003 EVTX | H | Chuyển `.evtx` đã chọn; chỉ kênh Sysmon có Event ID xuất hiện trong LMD-2023; gắn technique theo `configs/evtx_technique_map.csv` đã duyệt | `evtx_attack.parquet` (`attack_technique`, `attack_tactic`, `sample_file`); tệp lỗi → bỏ qua, in tên |
-| FR-DAT-004 Chuẩn hóa | H | Ánh xạ về `endpoint_event` (§9.1); UTC ms; `event_uid` = SHA-256(nguồn, tệp, vị trí dòng) | `endpoint_event.parquet` phân vùng theo `source_dataset`; thiếu trường bắt buộc → loại, đếm `rejected_rows` (≤ 0,5%/nguồn hoặc giải thích); chạy 2 lần cùng hash |
-| FR-DAT-005 Ẩn danh | M | `host_id`, `user` → HMAC-SHA-256 với `ANON_KEY`, rút 8 hex, tiền tố `h_`/`u_`; không lưu bảng ngược | Thiếu `ANON_KEY` → `CONFIG_INVALID` |
-| FR-DAT-006 Cửa sổ | H | Sắp (host_id, ts, event_uid); cửa sổ 50, bước 25 trong từng host; nhãn 1 nếu chứa ≥ 1 sự kiện nhãn 1 | `windows.parquet` (window_id, host_id, event_uids[], keys[], label, split); < 50 sự kiện → cửa sổ đệm `<PAD>`, `is_short=true`; không cửa sổ trộn split |
-| FR-DAT-007 Chia tập | H | BETH giữ split theo host; LMD theo thời gian 60/20/20; split < 1% tổng dương → khối thời gian (10 khối, 6/2/2); `split.policy ∈ {host_original, chronological, time_blocks}` | `split_report.json`; `SPLIT_INFEASIBLE` → chờ MAN-REV-006 |
-| FR-DAT-008 Khử trùng lặp | H | `dup_in_train=true` cho mẫu test trùng train; khóa sự kiện = SHA-1 trường đặc trưng chuẩn hóa (không ts, không định danh); khóa cửa sổ = SHA-1 `keys[]` | Metric có hai biến thể `full` và `dedup` |
-| FR-DAT-009 Cấy T3 | H | Chèn chuỗi FR-DAT-003 vào test LMD: dời thời gian (seed) giữ khoảng cách tương đối, thay host/user bằng host/user có trong test, `label=1`, `label_source=injected`; mặc định 3 lần/technique; cần TBD-03 | `test_T3.parquet`; technique đã có trong train/val (T1210, T1550.*) → `INJECTION_TECHNIQUE_SEEN` |
-| FR-DAT-010 Rò rỉ | H | Bộ phân loại cấy vs benign trên đặc trưng phi nội dung (mẫu null 20 trường, độ dài chuỗi, Δt tới sự kiện trước cùng host, giờ trong ngày), 5-fold CV | `leakage_report.json` (AUC mean ± std, top đặc trưng, kết luận): ≤ 0,75 PASS; 0,75–0,90 WARN; > 0,90 FAIL → giảm thiểu, chạy lại; vẫn FAIL → `leakage_flag=true` (MAN-REV-005) |
-| FR-DAT-011 Datasheet | M | `datasheet.md`, `bench_stats.json`: nguồn, giấy phép, URL, checksum, số sự kiện theo nguồn/split/nhãn/event_category, tỷ lệ trùng, chính sách chia, kết quả rò rỉ, ánh xạ ATT&CK, giới hạn | Mọi số sinh tự động; thiếu → "N/A" |
+| FR-DAT-001 BETH | H | Read the 3 files `labelled_{training,validation,testing}_data.csv` (columns: timestamp, processId, threadId, parentProcessId, userId, mountNamespace, processName, hostName, eventId, eventName, stackAddresses, argsNum, returnValue, args, sus, evil); keep the original split by host | `beth_raw.parquet` (`split`, `label=evil`, `label_sus=sus`); `DATA_SOURCE_MISSING`/`DATA_SCHEMA_MISMATCH` |
+| FR-DAT-002 LMD-2023 | H | Labelled CSV (~1.75 million events, 93 columns); Normal→0, EoRS/EoHT→1, keep `label_class`; match published counts ±1% (Normal 1,611,637; EoRS 110,746; EoHT 30,507) or explain | `lmd_raw.parquet`; if TBD-01 = ATLASv2: `ingest --source atlasv2 --scenario s1`, same output contract |
+| FR-DAT-003 EVTX | H | Convert the selected `.evtx` files; only the Sysmon channel with Event IDs that occur in LMD-2023; technique assigned from the reviewed `configs/evtx_technique_map.csv` | `evtx_attack.parquet` (`attack_technique`, `attack_tactic`, `sample_file`); broken file → skipped, name printed |
+| FR-DAT-004 Normalization | H | Map to `endpoint_event` (§9.1); UTC ms; `event_uid` = SHA-256(source, file, row position) | `endpoint_event.parquet` partitioned by `source_dataset`; missing required fields → dropped, counted in `rejected_rows` (≤ 0.5% per source or explained); two runs give the same hash |
+| FR-DAT-005 Anonymization | M | `host_id`, `user` → HMAC-SHA-256 with `ANON_KEY`, truncated to 8 hex, prefix `h_`/`u_`; no reverse table stored | Missing `ANON_KEY` → `CONFIG_INVALID` |
+| FR-DAT-006 Windows | H | Sort by (host_id, ts, event_uid); window 50, step 25 within each host; label 1 if it contains ≥ 1 label-1 event | `windows.parquet` (window_id, host_id, event_uids[], keys[], label, split); < 50 events → padded window `<PAD>`, `is_short=true`; no window mixes splits |
+| FR-DAT-007 Split | H | BETH keeps the split by host; LMD by time 60/20/20; a split with < 1% of all positives → time blocks (10 blocks, 6/2/2); `split.policy ∈ {host_original, chronological, time_blocks}` | `split_report.json`; `SPLIT_INFEASIBLE` → await MAN-REV-006 |
+| FR-DAT-008 Dedup | H | `dup_in_train=true` for test samples duplicating train; event key = SHA-1 of normalized feature fields (no ts, no identifiers); window key = SHA-1 of `keys[]` | Metrics have two variants `full` and `dedup` |
+| FR-DAT-009 T3 injection | H | Insert FR-DAT-003 chains into the LMD test set: shift time (seeded) keeping relative spacing, replace host/user with ones present in test, `label=1`, `label_source=injected`; default 3 times/technique; needs TBD-03 | `test_T3.parquet`; technique already in train/val (T1210, T1550.*) → `INJECTION_TECHNIQUE_SEEN` |
+| FR-DAT-010 Leakage | H | Injected-vs-benign classifier on non-content features (null pattern of 20 fields, string lengths, Δt to the previous event on the same host, hour of day), 5-fold CV | `leakage_report.json` (AUC mean ± std, top features, verdict): ≤ 0.75 PASS; 0.75–0.90 WARN; > 0.90 FAIL → mitigate, rerun; still FAIL → `leakage_flag=true` (MAN-REV-005) |
+| FR-DAT-011 Datasheet | M | `datasheet.md`, `bench_stats.json`: sources, licenses, URLs, checksums, event counts by source/split/label/event_category, duplicate rate, split policy, leakage result, ATT&CK mapping, limitations | Every number generated automatically; missing → "N/A" |
 
-### 5.3 MDL – Huấn luyện và đánh giá (`pipeline.models`; SRS tr. 33–45)
+### 5.3 MDL – Training and evaluation (`pipeline.models`; SRS p. 33–45)
 
-Lệnh: `python -m pipeline.models run --config configs/exp.yaml`. Mô hình lỗi/không đủ điều kiện → N/A kèm lý do, mô hình khác tiếp tục.
+Command: `python -m pipeline.models run --config configs/exp.yaml`. A failing/ineligible model → N/A with a reason, other models continue.
 
-**Ba kịch bản** (Bảng 24):
+**Three scenarios** (Table 24):
 
-| Mã | Dữ liệu | Chia tập / ngưỡng | Câu hỏi |
+| ID | Data | Split / threshold | Question |
 |---|---|---|---|
-| T1 | Track W: LMD-2023 | Theo thời gian 60/20/20 (hoặc khối); P1 | RQ1, RQ2 |
-| T2 | Track L: BETH | Split gốc theo host (test là host chưa thấy); P2; mô hình có giám sát N/A | Tổng quát hóa sang host Linux chưa thấy |
-| T3 | Track W: test T1 ∪ mẫu cấy EVTX | Dùng nguyên mô hình và ngưỡng T1 | RQ3 (heatmap Phát hiện/Bỏ sót) |
+| T1 | Track W: LMD-2023 | By time 60/20/20 (or blocks); P1 | RQ1, RQ2 |
+| T2 | Track L: BETH | Original split by host (test = unseen hosts); P2; supervised models N/A | Generalization to unseen Linux hosts |
+| T3 | Track W: T1 test ∪ injected EVTX samples | Uses T1's models and thresholds as is | RQ3 (Detected/Missed heatmap) |
 
-**Mô hình và siêu tham số mặc định** (Bảng 23):
+**Models and default hyperparameters** (Table 23):
 
-| Mô hình | Loại | Siêu tham số |
+| Model | Type | Hyperparameters |
 |---|---|---|
-| `iforest` | Không giám sát | n_estimators=200, max_samples=256, contamination='auto' |
-| `pca` | Không giám sát | 95% phương sai; điểm = sai số tái tạo bình phương; StandardScaler |
-| `rf` | Có giám sát | n_estimators=300, class_weight='balanced_subsample', min_samples_leaf=2 |
-| `xgb` | Có giám sát | n_estimators=400, max_depth=6, learning_rate=0.1, subsample=0.8, scale_pos_weight=âm/dương, tree_method='hist' |
-| `deeplog` | Bán giám sát (chỉ dữ liệu bình thường) | Embedding 32, LSTM 2 lớp 64, h=10, g=9, batch 1.024, Adam 1e-3, ≤ 10 epoch |
-| `lstm_sup` | Có giám sát (kiểu LogRobust) | Embedding 32, BiLSTM 64 + attention, cửa sổ 50, BCE pos_weight, batch 256, Adam 1e-3, ≤ 10 epoch, dừng sớm 3 epoch |
-| `ensemble` | Kết hợp | Trung bình có trọng số điểm ECDF; lưới trọng số FR-MDL-005 |
+| `iforest` | Unsupervised | n_estimators=200, max_samples=256, contamination='auto' |
+| `pca` | Unsupervised | 95% variance; score = squared reconstruction error; StandardScaler |
+| `rf` | Supervised | n_estimators=300, class_weight='balanced_subsample', min_samples_leaf=2 |
+| `xgb` | Supervised | n_estimators=400, max_depth=6, learning_rate=0.1, subsample=0.8, scale_pos_weight=neg/pos, tree_method='hist' |
+| `deeplog` | Semi-supervised (normal data only) | Embedding 32, 2-layer LSTM 64, h=10, g=9, batch 1,024, Adam 1e-3, ≤ 10 epochs |
+| `lstm_sup` | Supervised (LogRobust-style) | Embedding 32, BiLSTM 64 + attention, window 50, BCE pos_weight, batch 256, Adam 1e-3, ≤ 10 epochs, early stopping after 3 epochs |
+| `ensemble` | Combination | Weighted average of ECDF scores; weight grid per FR-MDL-005 |
 
-**Áp dụng theo kịch bản** (Bảng 106): không giám sát – T1 có, T2 có (P2), T3 dùng τ T1; có giám sát (rf, xgb, lstm_sup) – T1 có, T2 N/A `NO_POSITIVE_IN_TRAIN`, T3 có; DeepLog – train chỉ cửa sổ nhãn 0; ensemble – T1 lưới trọng số, T2 trọng số đều, T3 trọng số T1; SHAP – XGBoost (T1, T3), Isolation Forest (T2); Recall theo technique – chỉ T3; LLM – top-50 cảnh báo điểm cao nhất mỗi kịch bản.
+**Applicability by scenario** (Table 106): unsupervised – T1 yes, T2 yes (P2), T3 uses T1's τ; supervised (rf, xgb, lstm_sup) – T1 yes, T2 N/A `NO_POSITIVE_IN_TRAIN`, T3 yes; DeepLog – trained only on label-0 windows; ensemble – T1 weight grid, T2 uniform weights, T3 T1's weights; SHAP – XGBoost (T1, T3), Isolation Forest (T2); per-technique Recall – T3 only; LLM – top-50 highest-scoring alerts per scenario.
 
-| ID | Ưu tiên | Nội dung chốt | Kiểm chứng / lỗi |
+| ID | Priority | Key content | Verification / errors |
 |---|---|---|---|
-| FR-MDL-001 Đặc trưng | H | Chỉ fit trên train: (a) đặc trưng bảng; (b) TF-IDF n-gram ký tự 3–5 của `command_line`, 500 chiều; (c) độ hiếm cặp cha→con và `process_name` (log tần suất train); (d) log key = (`event_code`, `process_name` top-200 train, ngược lại `OTHER`) | `feature_pipeline.joblib`; danh sách đặc trưng vào `manifest.json`; trường cấm → `FEATURE_FORBIDDEN` |
-| FR-MDL-002 Cổ điển | H | iforest, pca (chỉ train), rf, xgb (nhãn train) | `.joblib`, thời gian huấn luyện; T2 rf/xgb N/A `NO_POSITIVE_IN_TRAIN` |
-| FR-MDL-003 Chuỗi | H | DeepLog (dự đoán key kế, h=10, top-g=9, chỉ cửa sổ train nhãn 0); lstm_sup (BiLSTM + attention, cửa sổ 50); dừng sớm theo AUC-PR val, ≤ 10 epoch | `.pt`, từ điển key; điểm DeepLog cửa sổ = tỷ lệ key thực tế ngoài top-g; điểm sự kiện = max các cửa sổ chứa nó; > 30 phút/seed → `TIMEOUT`, dùng checkpoint tốt nhất |
-| FR-MDL-004 ECDF + ngưỡng | H | ECDF điểm validation (bảng 1.001 phân vị) → [0,1]; P1 (val ≥ 30 dương): τ tối đa F1; P2: τ = phân vị 99% (FPR 1%) | τ + chính sách mỗi (kịch bản, mô hình, seed); T3 dùng τ T1; calibrate không đọc test |
-| FR-MDL-005 Ensemble | H | Trung bình có trọng số điểm chuẩn hóa mô hình khả dụng; P1: lưới w ∈ {0; 0,25; 0,5; 0,75; 1} (tổng 1) tối đa AUC-PR val; P2: trọng số đều | Mô hình N/A loại khỏi lưới; mọi w = 0 → đều; điểm tính lại sai số < 1e-6 |
-| FR-MDL-006 Metric | H | Mỗi (kịch bản, mô hình, seed, full/dedup): Precision, Recall, F1, FPR, Specificity, AUC-ROC, AUC-PR, Precision@100, thời gian train, suy luận/1.000 mẫu; T3 thêm Recall theo technique; ROC, PR, ma trận nhầm lẫn tại 101 ngưỡng 0,00–1,00 | `metrics.json`, `curves/*.csv`, `confusion_grid.csv`; mẫu số 0 → N/A; `tools/verify_metrics.py` sai số < 1e-6 |
-| FR-MDL-007 Nhiều seed | H | Seed {13, 42, 2026}; mean ± std; trực tuyến dùng seed 42 | Khóa `aggregate`; seed lỗi → tổng hợp phần còn lại, ghi `n_seeds` |
-| FR-MDL-008 Ablation | M | Từng mô hình, ensemble đều, ensemble tối ưu, leave-one-out, trên T1 và T3 | `ablation.json` |
-| FR-MDL-009 Artifact | H | `artifacts/<run_id>/` theo DR-03 + `manifest.json` + `model_registry.json` | `<run_id>.tar.gz` + SHA-256; thiếu tệp → `ARTIFACT_INCOMPLETE`; `validate_artifact.py` PASS; ML Service khởi động chỉ với thư mục artifact |
+| FR-MDL-001 Features | H | Fit on train only: (a) tabular features; (b) TF-IDF character 3–5-grams of `command_line`, 500 dimensions; (c) rarity of parent→child pairs and `process_name` (log train frequency); (d) log key = (`event_code`, `process_name` in the train top-200, otherwise `OTHER`) | `feature_pipeline.joblib`; feature list in `manifest.json`; forbidden field → `FEATURE_FORBIDDEN` |
+| FR-MDL-002 Classic | H | iforest, pca (train only), rf, xgb (train labels) | `.joblib`, training time; T2 rf/xgb N/A `NO_POSITIVE_IN_TRAIN` |
+| FR-MDL-003 Sequence | H | DeepLog (next-key prediction, h=10, top-g=9, only label-0 train windows); lstm_sup (BiLSTM + attention, window 50); early stopping on val AUC-PR, ≤ 10 epochs | `.pt`, key vocabulary; DeepLog window score = share of actual keys outside the top-g; event score = max over the windows containing it (implemented causally, PRODUCT_STATUS §9 #6); > 30 minutes/seed → `TIMEOUT`, best checkpoint used |
+| FR-MDL-004 ECDF + threshold | H | ECDF of validation scores (table of 1,001 quantiles) → [0,1]; P1 (val ≥ 30 positives): τ maximizing F1; P2: τ = 99th percentile (FPR 1%) | τ + policy for each (scenario, model, seed); T3 uses T1's τ; calibration never reads test |
+| FR-MDL-005 Ensemble | H | Weighted average of the normalized scores of available models; P1: grid w ∈ {0; 0.25; 0.5; 0.75; 1} (sum 1) maximizing val AUC-PR; P2: uniform weights | N/A models removed from the grid; all w = 0 → uniform; recomputed scores error < 1e-6 |
+| FR-MDL-006 Metrics | H | For each (scenario, model, seed, full/dedup): Precision, Recall, F1, FPR, Specificity, AUC-ROC, AUC-PR, Precision@100, training time, inference per 1,000 samples; T3 adds per-technique Recall; ROC, PR, confusion matrices at 101 thresholds 0.00–1.00 | `metrics.json`, `curves/*.csv`, `confusion_grid.csv`; zero denominator → N/A; `tools/verify_metrics.py` error < 1e-6 |
+| FR-MDL-007 Multiple seeds | H | Seeds {13, 42, 2026}; mean ± std; online uses seed 42 (auto selection by validation available, PRODUCT_STATUS §9 #12) | `aggregate` key; failing seed → aggregate the rest, record `n_seeds` |
+| FR-MDL-008 Ablation | M | Each model, uniform ensemble, optimal ensemble, leave-one-out, on T1 and T3 | `ablation.json` |
+| FR-MDL-009 Artifact | H | `artifacts/<run_id>/` per DR-03 + `manifest.json` + `model_registry.json` | `<run_id>.tar.gz` + SHA-256; missing files → `ARTIFACT_INCOMPLETE`; `validate_artifact.py` PASS; the ML Service starts with only the artifact folder |
 
-### 5.4 XAI – Giải thích và ATT&CK (SRS tr. 45–51)
+### 5.4 XAI – Explanations and ATT&CK (SRS p. 45–51)
 
-| ID | Ưu tiên | Nội dung chốt | Kiểm chứng / lỗi |
+| ID | Priority | Key content | Verification / errors |
 |---|---|---|---|
-| FR-XAI-001 SHAP top-5 | H | TreeSHAP XGBoost (T1, T3), Isolation Forest (T2); top-5 theo \|đóng góp\| (tên đọc được, giá trị, đóng góp có dấu) cho sự kiện vượt τens | `shap_topk.parquet` / JSON 5 phần tử; tổng SHAP + base = đầu ra, sai số < 1e-3 (mẫu 100); tên tiếng Việt từ `feature_labels.vi.json`; không có → `explanation_status=N/A` |
-| FR-XAI-002 ATT&CK | H | ≤ 3 technique ứng viên theo ưu tiên: (1) nhãn cấy HIGH; (2) nhãn gốc LMD (EoRS→T1210; EoHT→T1550.002, T1550.003) MEDIUM; (3) `configs/attack_rules.yaml` đã duyệt LOW; không khớp → UNKNOWN | `attack_candidates[]` (technique_id, name, tactic, confidence, source); technique ngoài catalog → loại + cảnh báo; luôn có link attack.mitre.org; ví dụ luật: Event ID 10 truy cập lsass.exe → T1003.001 LOW |
-| FR-XAI-003 LLM | M | Diễn giải tiếng Việt; prompt có phiên bản; đầu vào chỉ trường đã ẩn danh, top-5 SHAP, technique, điểm; JSON `{summary, reasons[], suggested_actions[], cited_features[]}`; precompute top-50/kịch bản, theo yêu cầu cho cảnh báo khác; cache `(alert_id, prompt_version, llm_model)` | Lỗi/quota/> 20 giây → `LLM_UNAVAILABLE`/`LLM_QUOTA_EXCEEDED`, vẫn hiện SHAP, thử lại tự động ≤ 1; sai schema → `LLM_OUTPUT_INVALID` không lưu; top-50 hiển thị không gọi mạng; ≤ 10 lần gọi mới/phút/người; khóa không lộ ra trình duyệt. Quy tắc trường: input ≤ 4.000 token, summary ≤ 120 từ, temperature 0,2 |
-| FR-XAI-004 Bám sát | M | faithfulness = \|cited ∩ top-5 SHAP\| / \|cited\|; < 0,6 → nhãn "Diễn giải có thể không bám sát" | cited rỗng → 0 + nhãn; báo cáo trung bình và phân bố trên top-50 |
+| FR-XAI-001 SHAP top-5 | H | TreeSHAP XGBoost (T1, T3), Isolation Forest (T2); top-5 by \|contribution\| (readable name, value, signed contribution) for events above τens | `shap_topk.parquet` / JSON with 5 elements; sum of SHAP + base = output, error < 1e-3 (sample of 100); Vietnamese names from `feature_labels.vi.json`; none → `explanation_status=N/A` |
+| FR-XAI-002 ATT&CK | H | ≤ 3 candidate techniques by priority: (1) injected label HIGH; (2) original LMD label (EoRS→T1210; EoHT→T1550.002, T1550.003) MEDIUM; (3) reviewed `configs/attack_rules.yaml` LOW; no match → UNKNOWN | `attack_candidates[]` (technique_id, name, tactic, confidence, source); technique outside the catalog → dropped + warning; always a link to attack.mitre.org; example rule: Event ID 10 accessing lsass.exe → T1003.001 LOW |
+| FR-XAI-003 LLM | M | Vietnamese explanations; versioned prompt; input only anonymized fields, top-5 SHAP, technique, scores; JSON `{summary, reasons[], suggested_actions[], cited_features[]}`; precompute top-50 per scenario, on demand for other alerts; cache `(alert_id, prompt_version, llm_model)` | Error/quota/> 20 seconds → `LLM_UNAVAILABLE`/`LLM_QUOTA_EXCEEDED`, SHAP still shown, ≤ 1 automatic retry; invalid schema → `LLM_OUTPUT_INVALID`, not stored; top-50 shown without network calls; ≤ 10 new calls/minute/user; key never exposed to the browser. Field rules: input ≤ 4,000 tokens, summary ≤ 120 words, temperature 0.2 |
+| FR-XAI-004 Faithfulness | M | faithfulness = \|cited ∩ top-5 SHAP\| / \|cited\|; < 0.6 → "explanation may not be faithful" label | Empty citations → 0 + label; report the mean and distribution over the top-50 |
 
-### 5.5 ING – Tiếp nhận và chấm điểm (toàn bộ High; SRS tr. 51–58)
+### 5.5 ING – Ingestion and scoring (all High; SRS p. 51–58)
 
-| ID | Nội dung chốt | Kiểm chứng / lỗi |
+| ID | Key content | Verification / errors |
 |---|---|---|
-| FR-ING-001 Nạp artifact | ADMIN nạp thư mục artifact hợp lệ bằng job `POST /api/v1/admin/imports`; idempotent theo SHA-256; chỉ đặt active khi nạp thành công toàn bộ | `ArtifactImport` (trạng thái, số bản ghi theo bảng); trùng `IMPORT_DUPLICATE` 409; phiên bản khác 1.0 `IMPORT_VERSION_MISMATCH` 422; lỗi giữa chừng rollback, giữ artifact cũ; sau nạp, trang So sánh = `metrics.json` |
-| FR-ING-002 Ingest | `POST /api/v1/ingest`, header `X-Ingest-Token`, body `{track, events[]}`, lô 1–500 sự kiện, ≤ 2 MiB; kiểm từng sự kiện; lưu hợp lệ với `scenario=LIVE`; `ts` không quá 24 giờ tương lai | 202 `{accepted, rejected[], event_uids[]}`; token sai 401; quá lô/kích thước `INPUT_INVALID` 413; sự kiện sai → `rejected[]` (chỉ số + lý do); `event_uid` đã có → bỏ qua (idempotent) |
-| FR-ING-003 Chấm điểm | Gửi lô tới ML `POST /predict`; trả điểm chuẩn hóa từng mô hình, ensemble, nhãn theo τens, top-5 SHAP; dùng đúng biến đổi/ECDF/trọng số/ngưỡng artifact active; mô hình chuỗi: bộ đệm 50 key theo host, DeepLog cần ≥ 10, lstm_sup cần 50, chưa đủ → loại khỏi ensemble và chuẩn hóa lại trọng số | Track không mô hình `MODEL_NOT_AVAILABLE` 422; điểm trực tuyến mô hình bảng = `predictions.parquet` sai số < 1e-6 |
-| FR-ING-004 Dự phòng | ML không phản hồi trong **200 ms**/lô hoặc lỗi → điểm tính sẵn theo `event_uid`, `score_source=PRECOMPUTED`; không có → `score_status=UNSCORED`, thử lại đúng 1 lần sau 5 giây | Tắt container ml khi phát lại: dashboard vẫn có cảnh báo PRECOMPUTED; bật lại → ONLINE trong 30 giây |
-| FR-ING-005 Mức độ + gom | Bất thường khi s ≥ τens; m = (s − τens)/(1 − τens); Low (m < 0,25), Medium (< 0,5), High (< 0,75), Critical (≥ 0,75); nâng tối thiểu High khi có technique HIGH thuộc tactic Credential Access hoặc Lateral Movement; bất thường liên tiếp cùng host cách ≤ 60 giây gom một cảnh báo | `Alert` (host_id, first_ts, last_ts, event_count, max_score, severity, techniques[], status=NEW); UNSCORED không tạo cảnh báo; 30 giây → 1 cảnh báo, 90 giây → 2 |
-| FR-ING-006 Thời gian thực | STOMP: `/topic/events` (≤ 4 lần/giây), `/topic/alerts`, `/topic/replay/{sessionId}` cho người đã xác thực | Mất kết nối: client backoff 1–2–4–8 giây (≤ 30) + tải lại REST; cảnh báo mới hiện trong **2 giây** (p95) |
+| FR-ING-001 Artifact import | ADMIN imports a valid artifact folder via the job `POST /api/v1/admin/imports`; idempotent by SHA-256; set active only after a fully successful import | `ArtifactImport` (status, record counts per table); duplicate `IMPORT_DUPLICATE` 409; version other than 1.0 `IMPORT_VERSION_MISMATCH` 422; failure midway rolls back, keeps the old artifact; after import, the Comparison page = `metrics.json` |
+| FR-ING-002 Ingest | `POST /api/v1/ingest`, header `X-Ingest-Token`, body `{track, events[]}`, batches of 1–500 events, ≤ 2 MiB; each event validated; valid ones stored with `scenario=LIVE`; `ts` at most 24 hours in the future | 202 `{accepted, rejected[], event_uids[]}`; wrong token 401; oversized batch `INPUT_INVALID` 413 (implemented as `PAYLOAD_TOO_LARGE`, §9 #7); bad events → `rejected[]` (index + reason); existing `event_uid` → skipped (idempotent) |
+| FR-ING-003 Scoring | Send batches to ML `POST /predict`; return per-model normalized scores, ensemble, label by τens, top-5 SHAP; use exactly the active artifact's transforms/ECDF/weights/thresholds; sequence models: buffer of 50 keys per host, DeepLog needs ≥ 10, lstm_sup needs 50, not enough → excluded from the ensemble with renormalized weights | Track without models `MODEL_NOT_AVAILABLE` 422; online scores of tabular models = `predictions.parquet` with error < 1e-6 |
+| FR-ING-004 Fallback | ML does not answer within **200 ms**/batch or fails → precomputed score by `event_uid`, `score_source=PRECOMPUTED`; none → `score_status=UNSCORED`, retried exactly once after 5 seconds | Stop the ml container during replay: the dashboard still has PRECOMPUTED alerts; restart → ONLINE within 30 seconds |
+| FR-ING-005 Severity + grouping | Anomalous when s ≥ τens; m = (s − τens)/(1 − τens); Low (m < 0.25), Medium (< 0.5), High (< 0.75), Critical (≥ 0.75); raised to at least High when there is a HIGH technique in the Credential Access or Lateral Movement tactic; consecutive anomalies on the same host ≤ 60 seconds apart are grouped into one alert | `Alert` (host_id, first_ts, last_ts, event_count, max_score, severity, techniques[], status=NEW); UNSCORED creates no alert; 30 seconds → 1 alert, 90 seconds → 2 |
+| FR-ING-006 Real time | STOMP: `/topic/events` (≤ 4 times/second), `/topic/alerts`, `/topic/replay/{sessionId}` for authenticated users | Disconnect: client backoff 1–2–4–8 seconds (≤ 30) + REST reload; new alerts appear within **2 seconds** (p95) |
 
-### 5.6 RPL – Phát lại và chèn tấn công (toàn bộ High; SRS tr. 58–62)
+### 5.6 RPL – Replay and attack injection (all High; SRS p. 58–62)
 
-| ID | Nội dung chốt | Kiểm chứng / lỗi |
+| ID | Key content | Verification / errors |
 |---|---|---|
-| FR-RPL-001 Phiên phát lại | ANALYST tạo phiên kịch bản T1/T2/T3, tốc độ {1, 10, 50, 100}×, chế độ {ONLINE, PRECOMPUTED}; Play, Pause, Stop, Seek (%), đổi tốc độ; phát theo Δt/tốc độ vào luồng FR-ING-003..006 | 100× ≥ 100 sự kiện/giây; Pause ≤ 1 giây; Seek 50% → sự kiện gần nhất; lệnh sai `REPLAY_INVALID_STATE` 409; tối đa 1 phiên chạy/người, 2/hệ thống |
-| FR-RPL-002 Chèn tấn công | Chọn kịch bản trong thư viện tấn công (`attack_library.json`, chuỗi cấy T3, mỗi chuỗi một technique), chèn vào phiên track W đang PLAYING/PAUSED, dời thời gian về thời điểm mô phỏng hiện tại, thay host bằng host người dùng chọn | `label_source=injected_live`; cảnh báo nhãn "Tấn công được chèn"; T1003.001 ở 10× → cảnh báo trong 5 giây nếu phát hiện, không thì hiện "bỏ sót" trên dòng thời gian; track L → `REPLAY_INJECT_UNSUPPORTED` 422 |
-| FR-RPL-003 Giới hạn nguồn | Chỉ phát sự kiện `split=test` của artifact active | Split khác → `REPLAY_SOURCE_FORBIDDEN` 403; 100% event_uid đã phát thuộc test |
+| FR-RPL-001 Replay session | ANALYST creates a session for scenario T1/T2/T3, speed {1, 10, 50, 100}×, mode {ONLINE, PRECOMPUTED}; Play, Pause, Stop, Seek (%), change speed; emits by Δt/speed into the FR-ING-003..006 flow | 100× ≥ 100 events/second; Pause ≤ 1 second; Seek 50% → nearest event; wrong command `REPLAY_INVALID_STATE` 409; at most 1 running session per user, 2 per system |
+| FR-RPL-002 Attack injection | Pick a scenario from the attack library (`attack_library.json`, T3 injection chains, one technique each), inject into a PLAYING/PAUSED track-W session, shift time to the current simulated time, replace the host with the one the user chose | `label_source=injected_live`; alert labelled "Injected attack"; T1003.001 at 10× → alert within 5 seconds if detected, otherwise "missed" on the timeline; track L → `REPLAY_INJECT_UNSUPPORTED` 422 |
+| FR-RPL-003 Source restriction | Only replay `split=test` events of the active artifact | Other split → `REPLAY_SOURCE_FORBIDDEN` 403; 100% of replayed event_uids belong to test |
 
-### 5.7 Dashboard (SRS tr. 62–87)
+### 5.7 Dashboard (SRS p. 62–87)
 
-| ID | Ưu tiên | Nội dung chốt | Kiểm chứng |
+| ID | Priority | Key content | Verification |
 |---|---|---|---|
-| FR-OVR-001 KPI | H | Tổng sự kiện, số + % bất thường, số cảnh báo theo trạng thái, số host; kịch bản có nhãn: Precision, Recall ensemble tại τens | Khớp đếm DB; P/R khớp `metrics.json`; N/A có chú thích; rỗng có hướng dẫn |
-| FR-OVR-002 Timeline | H | Sự kiện và bất thường theo bucket 1 phút/5 phút/1 giờ/1 ngày (≤ 500 điểm, tự tăng bucket); brush/zoom; đánh dấu Critical | Kéo chọn cập nhật KPI và top-N |
-| FR-OVR-003 Phân bố/top-N | M | Donut theo mức độ, top-5 host theo điểm rủi ro, top-5 technique, 10 cảnh báo mới nhất | Bấm T1003.001 mở Cảnh báo đã lọc |
-| FR-ALT-001 Danh sách | H | Phân trang 20/50/100; sắp theo thời gian/điểm; lọc kịch bản, thời gian, host, mức độ, trạng thái, technique, mô hình đóng góp lớn nhất, nguồn điểm; tìm toàn văn `process_name`/`command_line`; cột: thời gian, host, mức độ (màu + chữ), điểm, số sự kiện, technique, trạng thái, nguồn điểm; bộ lọc trên URL | "Critical + T1003.001" chỉ trả cảnh báo thỏa cả hai; 1 triệu sự kiện đạt NFR-PERF-001; lọc sai `INPUT_INVALID` giữ bộ lọc cũ |
-| FR-ALT-002 Chi tiết | H | Drawer: sự kiện thành phần (trường chuẩn hóa + `raw_message`), điểm từng mô hình + ensemble, SHAP top-5, technique + tin cậy + link MITRE, diễn giải LLM + huy hiệu bám sát, 10 sự kiện trước/sau cùng host, nhãn thật nếu có; URL có `alertId` | Tổng quan → Critical ≤ 3 bấm; phần tử thiếu → N/A có lý do; `NOT_FOUND` |
-| FR-ALT-003 Phân loại | M | ANALYST/ADMIN chuyển trạng thái theo §6.1, ghi chú ≤ 500 ký tự, hàng loạt ≤ 100; audit người/thời điểm/cũ/mới; phát `/topic/alerts` | NEW→ACK→RESOLVED ok; RESOLVED→NEW bị từ chối `ALERT_INVALID_STATE`; VIEWER 403 |
-| FR-ALT-004 Xuất CSV | M | Theo bộ lọc hiện tại, UTF-8 có BOM, ≤ 100.000 dòng; ô bắt đầu `=`,`+`,`-`,`@` thêm tiền tố `'`; tên `alerts_<scenario>_<yyyyMMddHHmm>.csv`; cột theo §9.5 | Số dòng = số cảnh báo; mở đúng tiếng Việt trong Excel; vượt → `EXPORT_TOO_LARGE` 413 |
-| FR-HST-001 Danh sách host | M | Host (đã ẩn danh), HĐH, số sự kiện, số cảnh báo mở, mức độ cao nhất, lần thấy gần nhất, điểm rủi ro = round(100 × max điểm ensemble trong khoảng); sắp mọi cột | Điểm khớp công thức; bấm host mở timeline |
-| FR-HST-002 Timeline host | M | Scatter điểm ensemble theo thời gian, màu theo mức độ + danh sách cảnh báo của host; ≤ 5.000 điểm, lấy mẫu giữ mọi điểm bất thường | `NOT_FOUND` |
-| FR-CMP-001 Bảng metric | H | Hàng = mô hình, cột = Precision, Recall, F1, FPR, AUC-ROC, AUC-PR, P@100, thời gian train, suy luận/1.000; mean ± std + n_seeds; tô đậm tốt nhất; N/A có lý do; nêu P1/P2; chọn kịch bản + biến thể full/dedup | Khớp `metrics.json` 4 chữ số |
-| FR-CMP-002 ROC/PR/CM | H | ROC, PR chồng, bật/tắt mô hình, AUC trong chú giải; ma trận nhầm lẫn mỗi mô hình tại τ | AUC khớp `metrics.json` |
-| FR-CMP-003 Thanh trượt | M | 0,00–1,00 bước 0,01; cập nhật CM, P, R, F1, FPR từ `confusion_grid.csv` không gọi mô hình; vạch τ | Tại τ (làm tròn lưới) khớp CM của FR-CMP-002 |
-| FR-ATK-001 Heatmap đếm | M | Cột tactic theo Enterprise Matrix; ô technique có ≥ 1 cảnh báo (tin cậy ≥ MEDIUM); màu thang log; tooltip mã, tên, tactic, số | Bấm T1059.001 mở Cảnh báo lọc, số dòng = số trong ô; rỗng có giải thích |
-| FR-ATK-002 Phát hiện/Bỏ sót T3 | M | Mỗi technique cấy: Recall ensemble; xanh ≥ 0,5, vàng 0 < R < 0,5, đỏ 0; cờ khi `leakage_flag=true`; số phát hiện/tổng | Khớp `metrics.json` khóa `per_technique` |
-| FR-UPL-001 Tải lên | M | CSV UTF-8 (BOM hoặc không), phẩy, ≤ 50 MiB, ≤ 200.000 dòng, đủ cột bắt buộc (§9.3); track W/L hoặc tự nhận theo `os_family`; lỗi theo dòng (≤ 100 dòng đầu) | `UPLOAD_TOO_LARGE` 413; `UPLOAD_SCHEMA_INVALID` 422; > 20% dòng lỗi → REJECTED, ngược lại bỏ dòng lỗi; `samples/upload_valid.csv` được nhận; thiếu `ts` bị từ chối nêu tên cột |
-| FR-UPL-002 Phân tích bất đồng bộ | M | Chấm theo lô 5.000 dòng qua ML; tiến độ ≥ mỗi 2 giây; tạo cảnh báo theo FR-ING-005; kết quả kịch bản `UPLOAD-<jobId>` | ML lỗi 3 lần liên tiếp → FAILED, giữ phần đã chấm; 200.000 dòng ≤ 5 phút |
-| FR-UPL-003 Xem/dọn | M | Liệt kê job của người dùng, mở kết quả trên Tổng quan/Cảnh báo; tự xóa sau 7 ngày hoặc khi người tạo/ADMIN xóa | Xóa job RUNNING `JOB_INVALID_STATE` 409; sau xóa truy vấn kịch bản job = 0 dòng |
-| FR-BEN-001 Thống kê | M | Mỗi nguồn: giấy phép, URL, số sự kiện, tỷ lệ dương, phân bố event_category, số host; mỗi kịch bản: kích thước, tỷ lệ dương train/val/test, khoảng thời gian, tỷ lệ trùng | Khớp `bench_stats.json`; thiếu → N/A |
-| FR-BEN-002 Datasheet/rò rỉ | M | Render `datasheet.md`; kết luận PASS/WARN/FAIL, AUC ± std, top đặc trưng; bảng tệp mẫu → technique | Khớp `leakage_report.json` |
-| FR-SET-001 Ngưỡng mức độ | M | ADMIN chỉnh b1/b2/b3 (mặc định 0,25/0,5/0,75; 0 < b1 < b2 < b3 < 1) và khoảng gom (mặc định 60 giây, 10–600) | Áp cho cảnh báo tạo sau khi lưu; đổi b3 = 0,6 → cảnh báo mới m = 0,65 là Critical, cảnh báo cũ không đổi; vi phạm `INPUT_INVALID`; audit |
-| FR-SET-002 Sáng/tối | L | Sáng/tối/theo HĐH, lưu trong trình duyệt; biểu đồ đổi bảng màu | Tải lại giữ lựa chọn; tương phản đạt NFR-USB-002; xác minh Demo |
+| FR-OVR-001 KPIs | H | Total events, count + % anomalous, alerts by status, number of hosts; labelled scenarios: ensemble Precision, Recall at τens | Match direct DB counts; P/R match `metrics.json`; N/A explained; empty with guidance |
+| FR-OVR-002 Timeline | H | Events and anomalies per bucket 1 minute/5 minutes/1 hour/1 day (≤ 500 points, bucket grows automatically); brush/zoom; Critical markers | Brushing updates KPIs and top-N |
+| FR-OVR-003 Distribution/top-N | M | Severity donut, top-5 hosts by risk score, top-5 techniques, 10 latest alerts | Clicking T1003.001 opens the filtered Alerts page |
+| FR-ALT-001 List | H | Paging 20/50/100; sort by time/score; filters scenario, time, host, severity, status, technique, top-contributing model, score source; full-text search in `process_name`/`command_line`; columns: time, host, severity (colour + text), score, event count, techniques, status, score source; filters in the URL | "Critical + T1003.001" returns only alerts matching both; 1 million events meets NFR-PERF-001; invalid filter `INPUT_INVALID` keeps the previous filter |
+| FR-ALT-002 Details | H | Drawer: member events (normalized fields + `raw_message`), per-model scores + ensemble, SHAP top-5, techniques + confidence + MITRE link, LLM explanation + faithfulness badge, 10 events before/after on the same host, true label if any; URL has `alertId` | Overview → Critical in ≤ 3 clicks; missing elements → N/A with a reason; `NOT_FOUND` |
+| FR-ALT-003 Triage | M | ANALYST/ADMIN change status per §6.1, note ≤ 500 characters, batch ≤ 100; audit of who/when/old/new; publish `/topic/alerts` | NEW→ACK→RESOLVED ok; RESOLVED→NEW rejected `ALERT_INVALID_STATE`; VIEWER 403 |
+| FR-ALT-004 CSV export | M | Current filter, UTF-8 with BOM, ≤ 100,000 rows; cells starting with `=`,`+`,`-`,`@` get a `'` prefix; name `alerts_<scenario>_<yyyyMMddHHmm>.csv`; columns per §9.5 | Rows = alerts; opens with correct Vietnamese in Excel; exceeded → `EXPORT_TOO_LARGE` 413 |
+| FR-HST-001 Host list | M | Host (anonymized), OS, events, open alerts, highest severity, last seen, risk score = round(100 × max ensemble score in the range); sort by any column | Score matches the formula; clicking a host opens its timeline |
+| FR-HST-002 Host timeline | M | Scatter of ensemble scores over time, coloured by severity + the host's alert list; ≤ 5,000 points, sampling keeps every anomalous point | `NOT_FOUND` |
+| FR-CMP-001 Metric table | H | Rows = models, columns = Precision, Recall, F1, FPR, AUC-ROC, AUC-PR, P@100, training time, inference/1,000; mean ± std + n_seeds; best in bold; N/A with a reason; states P1/P2; choose scenario + variant full/dedup | Matches `metrics.json` to 4 digits |
+| FR-CMP-002 ROC/PR/CM | H | Overlaid ROC, PR, per-model toggles, AUC in the legend; confusion matrix per model at τ | AUC matches `metrics.json` |
+| FR-CMP-003 Threshold slider | M | 0.00–1.00 step 0.01; updates CM, P, R, F1, FPR from `confusion_grid.csv` without calling models; τ marker | At τ (rounded to the grid) matches the FR-CMP-002 CM |
+| FR-ATK-001 Count heatmap | M | Tactic columns per the Enterprise Matrix; technique cells with ≥ 1 alert (confidence ≥ MEDIUM); log colour scale; tooltip with ID, name, tactic, count | Clicking T1059.001 opens filtered Alerts, row count = count in the cell; empty with explanation |
+| FR-ATK-002 Detected/Missed T3 | M | For each injected technique: ensemble Recall; green ≥ 0.5, yellow 0 < R < 0.5, red 0; flag when `leakage_flag=true`; detected/total | Matches the `per_technique` key of `metrics.json` |
+| FR-UPL-001 Upload | M | UTF-8 CSV (with or without BOM), comma, ≤ 50 MiB, ≤ 200,000 rows, all required columns (§9.3); track W/L or detected from `os_family`; per-row errors (first ≤ 100 rows) | `UPLOAD_TOO_LARGE` 413; `UPLOAD_SCHEMA_INVALID` 422; > 20% bad rows → REJECTED, otherwise bad rows dropped; `samples/upload_valid.csv` accepted; missing `ts` rejected naming the column |
+| FR-UPL-002 Async analysis | M | Scored in batches of 5,000 rows via ML (implemented as 500, §9 #8); progress at least every 2 seconds; alerts per FR-ING-005; results in scenario `UPLOAD-<jobId>` | ML fails 3 times in a row → FAILED, keeps what was scored; 200,000 rows ≤ 5 minutes |
+| FR-UPL-003 View/clean up | M | List the user's jobs, open results on Overview/Alerts; auto-deleted after 7 days or when the creator/ADMIN deletes | Deleting a RUNNING job `JOB_INVALID_STATE` 409; after deletion, querying the job's scenario = 0 rows |
+| FR-BEN-001 Statistics | M | Per source: license, URL, events, positive rate, event_category distribution, hosts; per scenario: size, train/val/test positive rates, time range, duplicate rate | Matches `bench_stats.json`; missing → N/A |
+| FR-BEN-002 Datasheet/leakage | M | Render `datasheet.md`; PASS/WARN/FAIL verdict, AUC ± std, top features; sample file → technique table | Matches `leakage_report.json` |
+| FR-SET-001 Severity thresholds | M | ADMIN edits b1/b2/b3 (default 0.25/0.5/0.75; 0 < b1 < b2 < b3 < 1) and the grouping window (default 60 seconds, 10–600) | Applies to alerts created after saving; setting b3 = 0.6 → a new alert with m = 0.65 is Critical, old alerts unchanged; violations `INPUT_INVALID`; audited |
+| FR-SET-002 Light/dark | L | Light/dark/system, stored in the browser; charts switch palettes | Reload keeps the choice; contrast meets NFR-USB-002; verified by Demo |
 
-## 6. Máy trạng thái (SRS 3.16)
+## 6. State machines (SRS 3.16)
 
-Chuyển không có trong bảng bị từ chối, không ghi dữ liệu; yêu cầu tới đúng trạng thái hiện tại là idempotent.
+Transitions not in the table are rejected without writing data; a request to move into the current state is idempotent.
 
 ### 6.1 Alert
 
-| Từ | Sự kiện | Đến | Tác nhân / điều kiện |
+| From | Event | To | Actor / condition |
 |---|---|---|---|
-| (mới) | Sự kiện bất thường đầu tiên | NEW | Hệ thống (FR-ING-005) |
-| NEW | Xác nhận | ACKNOWLEDGED | ANALYST, ADMIN |
-| NEW, ACKNOWLEDGED | Đóng | RESOLVED | ANALYST, ADMIN; ghi chú khuyến nghị |
-| NEW, ACKNOWLEDGED | Đánh dấu báo động giả | FALSE_POSITIVE | ANALYST, ADMIN; **ghi chú bắt buộc** |
-| NEW, ACKNOWLEDGED | Bất thường mới cùng host trong khoảng gom | (giữ nguyên) | Hệ thống cập nhật last_ts, event_count, max_score |
-| RESOLVED, FALSE_POSITIVE | Mọi yêu cầu chuyển | (từ chối) | `ALERT_INVALID_STATE`; sự kiện mới cùng host tạo cảnh báo mới |
+| (new) | First anomalous event | NEW | System (FR-ING-005) |
+| NEW | Acknowledge | ACKNOWLEDGED | ANALYST, ADMIN |
+| NEW, ACKNOWLEDGED | Close | RESOLVED | ANALYST, ADMIN; note recommended |
+| NEW, ACKNOWLEDGED | Mark as false positive | FALSE_POSITIVE | ANALYST, ADMIN; **note required** |
+| NEW, ACKNOWLEDGED | New anomaly on the same host within the grouping window | (unchanged) | System updates last_ts, event_count, max_score |
+| RESOLVED, FALSE_POSITIVE | Any transition request | (rejected) | `ALERT_INVALID_STATE`; new events on the same host create a new alert |
 
 ### 6.2 UploadJob
 
-| Từ | Sự kiện | Đến | Điều kiện |
+| From | Event | To | Condition |
 |---|---|---|---|
-| (mới) | Tải tệp thành công | VALIDATING | FR-UPL-001 |
-| VALIDATING | Hợp lệ (lỗi dòng ≤ 20%) | QUEUED | ≥ 1 dòng hợp lệ |
-| VALIDATING | Không hợp lệ (> 20% hoặc thiếu cột) | REJECTED | Lưu lý do + danh sách lỗi |
-| QUEUED | Bộ xử lý lấy job | RUNNING | Tối đa 1 job chạy đồng thời |
-| RUNNING | Hoàn tất mọi lô | COMPLETED | Mọi dòng hợp lệ có điểm hoặc UNSCORED |
-| RUNNING | ML lỗi 3 lần liên tiếp | FAILED | Giữ dữ liệu đã chấm |
-| COMPLETED, FAILED, REJECTED | Xóa / quá 7 ngày | (xóa dữ liệu) | Người tạo, ADMIN; RUNNING không xóa được (`JOB_INVALID_STATE`) |
+| (new) | File uploaded successfully | VALIDATING | FR-UPL-001 |
+| VALIDATING | Valid (row errors ≤ 20%) | QUEUED | ≥ 1 valid row |
+| VALIDATING | Invalid (> 20% or missing columns) | REJECTED | Store the reason + error list |
+| QUEUED | The worker picks the job | RUNNING | At most 1 running job at a time |
+| RUNNING | All batches done | COMPLETED | Every valid row scored or UNSCORED |
+| RUNNING | ML fails 3 times in a row | FAILED | Keep the scored data |
+| COMPLETED, FAILED, REJECTED | Delete / older than 7 days | (data deleted) | Creator, ADMIN; RUNNING cannot be deleted (`JOB_INVALID_STATE`) |
 
 ### 6.3 ReplaySession
 
-| Từ | Lệnh/sự kiện | Đến | Điều kiện |
+| From | Command/event | To | Condition |
 |---|---|---|---|
-| (mới) | Tạo phiên | READY | FR-RPL-001, FR-RPL-003 |
+| (new) | Create session | READY | FR-RPL-001, FR-RPL-003 |
 | READY, PAUSED | Play | PLAYING | – |
-| PLAYING | Pause | PAUSED | Dừng trong ≤ 1 giây |
-| PLAYING, PAUSED | Seek, đổi tốc độ, Inject | (giữ nguyên) | Inject chỉ với track W |
-| PLAYING | Hết dữ liệu | FINISHED | – |
+| PLAYING | Pause | PAUSED | Stops within ≤ 1 second |
+| PLAYING, PAUSED | Seek, change speed, Inject | (unchanged) | Inject only for track W |
+| PLAYING | Out of data | FINISHED | – |
 | READY, PLAYING, PAUSED | Stop | STOPPED | – |
-| FINISHED, STOPPED | Mọi lệnh | (từ chối) | `REPLAY_INVALID_STATE`; tạo phiên mới để phát lại |
+| FINISHED, STOPPED | Any command | (rejected) | `REPLAY_INVALID_STATE`; create a new session to replay |
 
-Phiên tự hủy 2 giờ sau khi dừng.
+Sessions are auto-removed 2 hours after stopping.
 
-## 7. Ma trận quyền (Bảng 72) và CRUD
+## 7. Permission matrix (Table 72) and CRUD
 
-| Tài nguyên / thao tác | Khách | VIEWER | ANALYST | ADMIN | INGEST |
+| Resource / operation | Guest | VIEWER | ANALYST | ADMIN | INGEST |
 |---|---|---|---|---|---|
-| Đăng nhập, `/actuator/health` | ✓ | ✓ | ✓ | ✓ | – |
-| Xem Tổng quan, Cảnh báo, Host, So sánh, ATT&CK, Benchmark | – | ✓ | ✓ | ✓ | – |
-| Đổi trạng thái cảnh báo; xuất CSV | – | – | ✓ | ✓ | – |
-| Yêu cầu diễn giải LLM mới | – | – | ✓ | ✓ | – |
-| Tạo/điều khiển phiên phát lại; chèn tấn công | – | – | ✓ | ✓ | – |
-| Upload tệp; xem/xóa job của mình | – | – | ✓ | ✓ | – |
-| Quản lý tài khoản; nạp artifact; cài đặt (PUT); xem audit | – | – | – | ✓ | – |
+| Login, `/actuator/health` | ✓ | ✓ | ✓ | ✓ | – |
+| View Overview, Alerts, Hosts, Comparison, ATT&CK, Benchmark | – | ✓ | ✓ | ✓ | – |
+| Change alert status; export CSV | – | – | ✓ | ✓ | – |
+| Request a new LLM explanation | – | – | ✓ | ✓ | – |
+| Create/control replay sessions; inject attacks | – | – | ✓ | ✓ | – |
+| Upload files; view/delete own jobs | – | – | ✓ | ✓ | – |
+| Manage accounts; import artifacts; settings (PUT); view audit | – | – | – | ✓ | – |
 | `POST /api/v1/ingest` | – | – | – | – | ✓ |
 
-Thiếu xác thực → 401 (`AUTH_TOKEN_EXPIRED` / `AUTH_INVALID_CREDENTIALS`); thiếu quyền → 403 `ACCESS_DENIED` + audit. ML Service không công bố cổng ra máy chủ.
+Missing authentication → 401 (`AUTH_TOKEN_EXPIRED` / `AUTH_INVALID_CREDENTIALS`); missing permission → 403 `ACCESS_DENIED` + audit. The ML Service publishes no port to the host.
 
-CRUD và lưu giữ (3.15, 4.5): User không xóa cứng, chỉ khóa. Event/Prediction/MetricResult/Curve/ModelRegistry từ artifact là bất biến (không sửa; xóa khi ADMIN gỡ artifact không hoạt động). Điểm mới tạo bản ghi Prediction mới. Alert: hệ thống tạo; ANALYST/ADMIN sửa trạng thái + ghi chú; không xóa (lịch sử). Explanation: phiên bản prompt mới tạo bản ghi mới. Setting: khởi tạo mặc định, ADMIN sửa. AuditLog: không sửa, giữ **30 ngày**. Sự kiện LIVE giữ **7 ngày**; upload **7 ngày** hoặc tới khi xóa; ReplaySession tự hủy **2 giờ** sau khi dừng; log vận hành **7 ngày**. Khóa API và mật khẩu không bao giờ lưu trong DB, log, tệp xuất.
+CRUD and retention (3.15, 4.5): Users are never hard-deleted, only locked. Event/Prediction/MetricResult/Curve/ModelRegistry from an artifact are immutable (never edited; deleted when ADMIN removes an inactive artifact). New scores create new Prediction records. Alerts: created by the system; ANALYST/ADMIN edit status + note; never deleted (history). Explanations: a new prompt version creates a new record. Settings: initialized with defaults, edited by ADMIN. AuditLog: never edited, kept **30 days**. LIVE events kept **7 days**; uploads **7 days** or until deleted; ReplaySessions auto-removed **2 hours** after stopping; operational logs **7 days**. API keys and passwords are never stored in the DB, logs or exported files.
 
-## 8. Mã lỗi (SRS 3.18)
+## 8. Error codes (SRS 3.18)
 
-| Mã | HTTP | Điều kiện | Phục hồi | FR |
+| Code | HTTP | Condition | Recovery | FR |
 |---|---|---|---|---|
-| AUTH_INVALID_CREDENTIALS | 401 | Sai tên/mật khẩu hoặc token không hợp lệ | Thông báo chung | AUT-001 |
-| AUTH_LOCKED | 423 | Sai 5 lần/10 phút | Khóa 5 phút; ADMIN mở được | AUT-001 |
-| AUTH_TOKEN_EXPIRED | 401 | Access hết hạn / refresh bị thu hồi | Về trang đăng nhập | AUT-002 |
-| ACCESS_DENIED | 403 | Thiếu quyền / thao tác bị cấm | Từ chối, audit, không đổi dữ liệu | AUT-003/004 |
-| NOT_FOUND | 404 | ID không tồn tại | Không trả dữ liệu | ALT-002, HST-002 |
-| INPUT_INVALID | 400/413 | Tham số, bộ lọc, lô, cài đặt sai | Trả danh sách trường lỗi; giữ dữ liệu cũ | ING-002, ALT-001, SET-001 |
-| CONFIG_INVALID | – | Cấu hình pipeline/env sai | Dừng bước, in hướng dẫn | DAT-005, MDL-001 |
-| DATA_SOURCE_MISSING | – | Thiếu tệp / checksum lệch | Tải lại theo MAN-DATA; không ghi đè | DAT-001..003 |
-| DATA_SCHEMA_MISMATCH | – | Thiếu cột/kiểu sai | Dừng, in cột thiếu | DAT-001..004 |
-| SPLIT_INFEASIBLE | – | Không chia được | Chờ MAN-REV-006 | DAT-007 |
-| INJECTION_TECHNIQUE_SEEN | – | Technique cấy đã có trong train/val | Loại khỏi T3, cập nhật TBD-03 | DAT-009 |
-| FEATURE_FORBIDDEN | – | Đặc trưng chứa trường cấm | Dừng, sửa cấu hình | MDL-001 |
-| ARTIFACT_INCOMPLETE | – | Artifact thiếu tệp | Không đóng gói; chạy lại bước thiếu | MDL-009 |
-| IMPORT_DUPLICATE | 409 | SHA-256 đã nạp | Không nạp lại; có thể kích hoạt lại bản cũ | ING-001 |
-| IMPORT_VERSION_MISMATCH | 422 | Hợp đồng ≠ 1.0 | Xuất lại artifact | ING-001 |
-| MODEL_NOT_AVAILABLE | 422 | Track không có mô hình | Chọn track khác / nạp artifact | ING-003 |
-| ML_SERVICE_UNAVAILABLE | 503 | ML lỗi hoặc > 200 ms/lô | Dùng điểm tính sẵn | ING-004, UPL-002 |
-| LLM_UNAVAILABLE | 503 | LLM lỗi hoặc > 20 giây | Hiện SHAP, cho thử lại thủ công | XAI-003 |
-| LLM_QUOTA_EXCEEDED | 429 | Vượt hạn mức nhà cung cấp hoặc 10 lần/phút/người | Tôn trọng Retry-After; dùng cache | XAI-003 |
-| LLM_OUTPUT_INVALID | 502 | Đầu ra sai JSON schema | Không lưu; thử lại 1 lần | XAI-003 |
-| REPLAY_INVALID_STATE | 409 | Lệnh sai trạng thái / vượt số phiên | Giữ nguyên phiên | RPL-001 |
-| REPLAY_INJECT_UNSUPPORTED | 422 | Chèn vào phiên track L | Dùng phiên T1/T3 | RPL-002 |
-| REPLAY_SOURCE_FORBIDDEN | 403 | Phát lại split khác test | Từ chối | RPL-003 |
-| ALERT_INVALID_STATE | 409 | Chuyển trạng thái bị cấm | Giữ nguyên | ALT-003 |
-| EXPORT_TOO_LARGE | 413 | Xuất > 100.000 dòng | Thu hẹp bộ lọc | ALT-004 |
-| UPLOAD_TOO_LARGE | 413 | > 50 MiB hoặc > 200.000 dòng | Chia nhỏ tệp | UPL-001 |
-| UPLOAD_SCHEMA_INVALID | 422 | Thiếu cột bắt buộc / sai mã hóa | Sửa theo §9.3 | UPL-001 |
-| JOB_INVALID_STATE | 409 | Thao tác sai trạng thái job | Chờ job kết thúc | UPL-003 |
+| AUTH_INVALID_CREDENTIALS | 401 | Wrong username/password or invalid token | Generic message | AUT-001 |
+| AUTH_LOCKED | 423 | 5 failures/10 minutes | Locked 5 minutes; ADMIN can unlock | AUT-001 |
+| AUTH_TOKEN_EXPIRED | 401 | Access expired / refresh revoked | Back to the login page | AUT-002 |
+| ACCESS_DENIED | 403 | Missing permission / forbidden operation | Rejected, audited, no data change | AUT-003/004 |
+| NOT_FOUND | 404 | ID does not exist | No data returned | ALT-002, HST-002 |
+| INPUT_INVALID | 400/413 | Wrong parameters, filters, batches, settings | Return the list of bad fields; keep old data | ING-002, ALT-001, SET-001 |
+| CONFIG_INVALID | – | Wrong pipeline/env config | Stop the step, print guidance | DAT-005, MDL-001 |
+| DATA_SOURCE_MISSING | – | Missing file / checksum mismatch | Re-download per MAN-DATA; never overwrite | DAT-001..003 |
+| DATA_SCHEMA_MISMATCH | – | Missing columns/wrong types | Stop, print missing columns | DAT-001..004 |
+| SPLIT_INFEASIBLE | – | Cannot split | Await MAN-REV-006 | DAT-007 |
+| INJECTION_TECHNIQUE_SEEN | – | Injected technique already in train/val | Remove from T3, update TBD-03 | DAT-009 |
+| FEATURE_FORBIDDEN | – | Features contain a forbidden field | Stop, fix the config | MDL-001 |
+| ARTIFACT_INCOMPLETE | – | Artifact missing files | Do not package; rerun the missing step | MDL-009 |
+| IMPORT_DUPLICATE | 409 | SHA-256 already imported | Not re-imported; the old version can be re-activated | ING-001 |
+| IMPORT_VERSION_MISMATCH | 422 | Contract ≠ 1.0 | Re-export the artifact | ING-001 |
+| MODEL_NOT_AVAILABLE | 422 | Track has no models | Choose another track / import an artifact | ING-003 |
+| ML_SERVICE_UNAVAILABLE | 503 | ML error or > 200 ms/batch | Use precomputed scores | ING-004, UPL-002 |
+| LLM_UNAVAILABLE | 503 | LLM error or > 20 seconds | Show SHAP, allow manual retry | XAI-003 |
+| LLM_QUOTA_EXCEEDED | 429 | Provider quota exceeded or 10 calls/minute/user | Respect Retry-After; use cache | XAI-003 |
+| LLM_OUTPUT_INVALID | 502 | Output fails the JSON schema | Not stored; retry once | XAI-003 |
+| REPLAY_INVALID_STATE | 409 | Command in the wrong state / too many sessions | Session unchanged | RPL-001 |
+| REPLAY_INJECT_UNSUPPORTED | 422 | Injection into a track-L session | Use a T1/T3 session | RPL-002 |
+| REPLAY_SOURCE_FORBIDDEN | 403 | Replaying a split other than test | Rejected | RPL-003 |
+| ALERT_INVALID_STATE | 409 | Forbidden status transition | Unchanged | ALT-003 |
+| EXPORT_TOO_LARGE | 413 | Export > 100,000 rows | Narrow the filter | ALT-004 |
+| UPLOAD_TOO_LARGE | 413 | > 50 MiB or > 200,000 rows | Split the file | UPL-001 |
+| UPLOAD_SCHEMA_INVALID | 422 | Missing required columns / wrong encoding | Fix per §9.3 | UPL-001 |
+| JOB_INVALID_STATE | 409 | Operation in the wrong job state | Wait for the job to finish | UPL-003 |
 
-N/A (kèm lý do như `NO_POSITIVE_IN_TRAIN`), `TIMEOUT`, `UNSCORED` là **trạng thái dữ liệu**, không phải lỗi API.
+N/A (with a reason such as `NO_POSITIVE_IN_TRAIN`), `TIMEOUT`, `UNSCORED` are **data states**, not API errors.
 
-Định dạng lỗi chung (RFC 9457 Problem Details):
+Common error format (RFC 9457 Problem Details):
 
 ```json
-{ "code": "INPUT_INVALID", "status": 400, "message": "Tham số không hợp lệ",
+{ "code": "INPUT_INVALID", "status": 400, "message": "Invalid parameters",
   "details": [ { "field": "events[3].ts", "reason": "missing" } ], "traceId": "8f2c1e0a..." }
 ```
 
-**Quy tắc trường đầu vào dùng chung (Bảng 7)**: AUT (tên 3–32 `[a-z0-9._-]`, mật khẩu 10–128 có chữ và số, JWT HS256 60 phút, refresh 24 giờ, token ingest 32–64 ký tự); DAT (tệp đúng `data/raw/<source>/`, SHA-256 khớp `data/raw/CHECKSUMS.txt`, YAML hợp lệ theo `configs/schema/*.json`); MDL (seed ∈ {13, 42, 2026}, siêu tham số theo Bảng 23 hoặc ghi lệch trong manifest); XAI (prompt có `prompt_version`, input ≤ 4.000 token, output khớp JSON schema, summary ≤ 120 từ, temperature 0,2); ING (lô 1–500, ≤ 2 MiB, ts ≤ 24 giờ tương lai, artifact hợp đồng 1.0); RPL (scenario ∈ {T1,T2,T3}, speed ∈ {1,10,50,100}, seekPercent 0–100); FLT (from < to, khoảng ≤ 90 ngày, size ∈ {20,50,100}, sort theo cột cho phép, tìm kiếm ≤ 200 ký tự); ALT (ghi chú ≤ 500, hàng loạt ≤ 100); UPL (UTF-8, phẩy, ≤ 50 MiB, ≤ 200.000 dòng); SET (0 < b1 < b2 < b3 < 1; khoảng gom 10–600 giây).
+**Shared input field rules (Table 7)**: AUT (username 3–32 `[a-z0-9._-]`, password 10–128 with letters and digits, JWT HS256 60 minutes, refresh 24 hours, ingest token 32–64 characters); DAT (files in `data/raw/<source>/`, SHA-256 matching `data/raw/CHECKSUMS.txt`, YAML valid per `configs/schema/*.json`); MDL (seed ∈ {13, 42, 2026}, hyperparameters per Table 23 or deviation recorded in the manifest); XAI (prompt with `prompt_version`, input ≤ 4,000 tokens, output matching the JSON schema, summary ≤ 120 words, temperature 0.2); ING (batch 1–500, ≤ 2 MiB, ts ≤ 24 hours in the future, artifact contract 1.0); RPL (scenario ∈ {T1,T2,T3}, speed ∈ {1,10,50,100}, seekPercent 0–100); FLT (from < to, range ≤ 90 days, size ∈ {20,50,100}, sort by allowed columns, search ≤ 200 characters); ALT (note ≤ 500, batch ≤ 100); UPL (UTF-8, comma, ≤ 50 MiB, ≤ 200,000 rows); SET (0 < b1 < b2 < b3 < 1; grouping window 10–600 seconds).
 
-## 9. Dữ liệu và hợp đồng (SRS Chương 4)
+## 9. Data and contracts (SRS chapter 4)
 
-### 9.1 DR-01 `endpoint_event` (Mục 4.6)
+### 9.1 DR-01 `endpoint_event` (section 4.6)
 
-| Trường | Ý nghĩa | BETH | LMD-2023 (Sysmon) | EVTX mẫu | Đặc trưng? |
+| Field | Meaning | BETH | LMD-2023 (Sysmon) | EVTX samples | Feature? |
 |---|---|---|---|---|---|
-| event_uid | Định danh xác định | sinh | sinh | sinh | Không |
-| ts | Thời điểm UTC | timestamp (giây tương đối) + mốc ghi trong datasheet | UtcTime, SystemTime | TimeCreated | Chỉ dẫn xuất (giờ, khoảng cách) |
-| host_id | Máy (đã ẩn danh `h_xxxxxxxx`) | hostName | Computer | host test được chọn | Không |
-| os_family | windows / linux | linux | windows | windows | Không (chọn track) |
-| log_channel | sysmon / security / ebpf | ebpf | sysmon | sysmon | Không |
-| event_category | process, network, file, registry, dns, auth, system | suy từ eventName | suy từ EventID (Bảng 77) | như LMD | Có |
-| event_code | Log key gốc | eventName | EventID | EventID | Có |
-| user | Người dùng (`u_xxxxxxxx`) | userId | User | user test được chọn | Chỉ dẫn xuất (đặc quyền) |
-| process_name | Tiến trình | processName | basename Image | như LMD | Có (tần suất, top-200) |
-| parent_process_name | Tiến trình cha | tra theo parentProcessId (nếu có) | basename ParentImage | như LMD | Có (độ hiếm cặp) |
-| command_line | Tham số | args | CommandLine | như LMD | Có (TF-IDF, độ dài, entropy) |
-| target | Đích | args (tệp/địa chỉ) | TargetFilename, DestinationIp:Port, TargetImage, QueryName | như LMD | Có (cổng, đường dẫn hệ thống) |
-| outcome | Kết quả | dấu của returnValue | – | – | Có |
-| num_args | Số tham số | argsNum | số token CommandLine | như LMD | Có |
-| raw_message | Bản gốc rút gọn | dòng CSV | JSON các trường | XML/JSON | Cấm |
-| label | Nhãn số | evil | lớp ≠ Normal → 1 | 1 | Cấm |
-| label_class | Nhãn chi tiết | sus/evil | Normal/EoRS/EoHT | technique | Cấm |
-| label_source | Nguồn nhãn | original | original | injected | Cấm |
-| attack_technique, attack_tactic | ATT&CK | – | ánh xạ (FR-XAI-002) | bảng ánh xạ | Cấm |
-| source_dataset, split, scenario | Metadata | beth | lmd2023 | evtx_attack | Cấm |
+| event_uid | Deterministic identifier | generated | generated | generated | No |
+| ts | UTC time | timestamp (relative seconds) + anchor recorded in the datasheet | UtcTime, SystemTime | TimeCreated | Derived only (hour, gaps) |
+| host_id | Machine (anonymized `h_xxxxxxxx`) | hostName | Computer | chosen test host | No |
+| os_family | windows / linux | linux | windows | windows | No (selects the track) |
+| log_channel | sysmon / security / ebpf | ebpf | sysmon | sysmon | No |
+| event_category | process, network, file, registry, dns, auth, system | derived from eventName | derived from EventID (Table 77) | as LMD | Yes |
+| event_code | Original log key | eventName | EventID | EventID | Yes |
+| user | User (`u_xxxxxxxx`) | userId | User | chosen test user | Derived only (privilege) |
+| process_name | Process | processName | basename of Image | as LMD | Yes (frequency, top-200) |
+| parent_process_name | Parent process | looked up via parentProcessId (if any) | basename of ParentImage | as LMD | Yes (pair rarity) |
+| command_line | Arguments | args | CommandLine | as LMD | Yes (TF-IDF, length, entropy) |
+| target | Target | args (file/address) | TargetFilename, DestinationIp:Port, TargetImage, QueryName | as LMD | Yes (port, system path) |
+| outcome | Result | sign of returnValue | – | – | Yes |
+| num_args | Number of arguments | argsNum | number of CommandLine tokens | as LMD | Yes |
+| raw_message | Shortened original | CSV row | JSON of the fields | XML/JSON | Forbidden |
+| label | Numeric label | evil | class ≠ Normal → 1 | 1 | Forbidden |
+| label_class | Detailed label | sus/evil | Normal/EoRS/EoHT | technique | Forbidden |
+| label_source | Label source | original | original | injected | Forbidden |
+| attack_technique, attack_tactic | ATT&CK | – | mapped (FR-XAI-002) | mapping table | Forbidden |
+| source_dataset, split, scenario | Metadata | beth | lmd2023 | evtx_attack | Forbidden |
 
-Trường bắt buộc sau ánh xạ: `ts`, `host_id`, `os_family`, `log_channel`, `event_code`. Ngoài các trường Cấm, tuyệt đối không làm đặc trưng: `EventRecordID`, `ProcessId`, `ProcessGuid`, `ParentProcessId`, `ParentProcessGuid`, `ThreadID`, `LogonId`, `LogonGuid`, `processId`, `threadId`, `stackAddresses`, `event_uid`, `host_id` (BR-03). Riêng BETH được dùng cờ dẫn xuất: `processId ∈ {0,1,2}`, `parentProcessId ∈ {0,1,2}`, `userId < 1000`, `mountNamespace = 4026531840`.
+Required fields after mapping: `ts`, `host_id`, `os_family`, `log_channel`, `event_code`. Besides the Forbidden fields, never use as features: `EventRecordID`, `ProcessId`, `ProcessGuid`, `ParentProcessId`, `ParentProcessGuid`, `ThreadID`, `LogonId`, `LogonGuid`, `processId`, `threadId`, `stackAddresses`, `event_uid`, `host_id` (BR-03). BETH alone may use derived flags: `processId ∈ {0,1,2}`, `parentProcessId ∈ {0,1,2}`, `userId < 1000`, `mountNamespace = 4026531840`.
 
-`event_uid` = SHA-256 hex (64 ký tự) của `source_dataset|source_file|row_or_record_id`. Thời gian `timestamptz` UTC; điểm `double precision`.
+`event_uid` = SHA-256 hex (64 characters) of `source_dataset|source_file|row_or_record_id`. Times `timestamptz` UTC; scores `double precision`.
 
-Bảng 77 – Event ID Sysmon → event_category: 1 Process Create → process; 2 File creation time changed → file; 3 Network connection → network; 4 Sysmon service state → system; 5 Process terminated → process; 7 Image loaded → process; 10 Process access → process; 11 File create → file; 12, 13 Registry → registry; 16 Sysmon config change → system; 17, 18 Pipe → process; 22 DNS query → dns; 23 File delete → file; 255 Error → system.
+Table 77 – Sysmon Event ID → event_category: 1 Process Create → process; 2 File creation time changed → file; 3 Network connection → network; 4 Sysmon service state → system; 5 Process terminated → process; 7 Image loaded → process; 10 Process access → process; 11 File create → file; 12, 13 Registry → registry; 16 Sysmon config change → system; 17, 18 Pipe → process; 22 DNS query → dns; 23 File delete → file; 255 Error → system.
 
-### 9.2 Từ điển trường cốt lõi khác (Mục 4.2)
+### 9.2 Other core field dictionary (section 4.2)
 
-`Event.label` 0/1 hoặc null (null với LIVE/UPLOAD, không bao giờ là đặc trưng); `Event.label_source` ∈ original, injected, injected_live; `Event.split` ∈ train, val, test (null với LIVE/UPLOAD); `Event.scenario` ∈ T1, T2, T3, LIVE, UPLOAD-<jobId>; `Event.score_status` ∈ SCORED, PENDING, UNSCORED; `Prediction.score_norm` [0,1]; `Prediction.score_source` ∈ ONLINE, PRECOMPUTED; `ModelRegistry.tau` [0,1]; `Alert.severity` ∈ LOW, MEDIUM, HIGH, CRITICAL; `Alert.status` theo §6.1; `Explanation.shap_top5` mảng 5 `{feature, label_vi, value, contribution}`; `Explanation.llm_text` `{summary, reasons, suggested_actions, cited_features}`; `Explanation.faithfulness` [0,1]; `AttackCandidate.confidence` ∈ HIGH, MEDIUM, LOW; `User.password_hash` BCrypt cost ≥ 10; `ArtifactImport.sha256` duy nhất.
+`Event.label` 0/1 or null (null for LIVE/UPLOAD, never a feature); `Event.label_source` ∈ original, injected, injected_live; `Event.split` ∈ train, val, test (null for LIVE/UPLOAD); `Event.scenario` ∈ T1, T2, T3, LIVE, UPLOAD-<jobId>; `Event.score_status` ∈ SCORED, PENDING, UNSCORED; `Prediction.score_norm` [0,1]; `Prediction.score_source` ∈ ONLINE, PRECOMPUTED; `ModelRegistry.tau` [0,1]; `Alert.severity` ∈ LOW, MEDIUM, HIGH, CRITICAL; `Alert.status` per §6.1; `Explanation.shap_top5` array of 5 `{feature, label_vi, value, contribution}`; `Explanation.llm_text` `{summary, reasons, suggested_actions, cited_features}`; `Explanation.faithfulness` [0,1]; `AttackCandidate.confidence` ∈ HIGH, MEDIUM, LOW; `User.password_hash` BCrypt cost ≥ 10; `ArtifactImport.sha256` unique.
 
-Mô hình logic (Hình 5): User(id, username, password_hash, role, enabled) 1–n ReplaySession, UploadJob, AuditLog; ArtifactImport(id, run_id, sha256, contract_version, active, status) 1–n ModelRegistry, MetricResult, Event(T1–T3); ModelRegistry(model_id, track W/L, family classic/sequence/ensemble, tau, threshold_policy P1/P2) 1–n Prediction, MetricResult, Curve; Event 1–n Prediction, 0..3 AttackCandidate, thuộc 0..1 Alert; Alert(id, host_id, scenario, first_ts, last_ts, event_count, max_score, severity, status) gồm 1..n Event, 0..n Explanation; Explanation(alert_id/event_uid, shap_top5 JSONB, llm_text JSONB, prompt_version, llm_model, faithfulness); AttackTechnique(technique_id, name, tactic) 1–n AttackCandidate(event_uid, technique_id, confidence, source); Prediction(event_uid, model_id, score_raw, score_norm, is_anomaly, score_source); MetricResult(scenario, variant, model, metric, mean, std, n_seeds, status OK/N_A); Curve(scenario, model_id, type ROC/PR/CONF_GRID, points JSONB); ReplaySession(id, owner, scenario, speed, scoring_mode, state, cursor); UploadJob(id, owner, file_name, rows, state, progress); AuditLog(actor, action, target, before/after, ts). Lược đồ vật lý bằng Flyway, giữ đúng tên trường.
+Logical model (Figure 5): User(id, username, password_hash, role, enabled) 1–n ReplaySession, UploadJob, AuditLog; ArtifactImport(id, run_id, sha256, contract_version, active, status) 1–n ModelRegistry, MetricResult, Event(T1–T3); ModelRegistry(model_id, track W/L, family classic/sequence/ensemble, tau, threshold_policy P1/P2) 1–n Prediction, MetricResult, Curve; Event 1–n Prediction, 0..3 AttackCandidate, belongs to 0..1 Alert; Alert(id, host_id, scenario, first_ts, last_ts, event_count, max_score, severity, status) has 1..n Event, 0..n Explanation; Explanation(alert_id/event_uid, shap_top5 JSONB, llm_text JSONB, prompt_version, llm_model, faithfulness); AttackTechnique(technique_id, name, tactic) 1–n AttackCandidate(event_uid, technique_id, confidence, source); Prediction(event_uid, model_id, score_raw, score_norm, is_anomaly, score_source); MetricResult(scenario, variant, model, metric, mean, std, n_seeds, status OK/N_A); Curve(scenario, model_id, type ROC/PR/CONF_GRID, points JSONB); ReplaySession(id, owner, scenario, speed, scoring_mode, state, cursor); UploadJob(id, owner, file_name, rows, state, progress); AuditLog(actor, action, target, before/after, ts). Physical schema via Flyway, keeping the field names.
 
-Kiểm tra dữ liệu ba cấp: tệp/lô (định dạng, mã hóa, kích thước, cột, checksum) → bản ghi (kiểu, miền, bắt buộc, thời gian) → tập dữ liệu (split không giao, event_uid không trùng, tỷ lệ dương, rò rỉ). Lỗi ghi vị trí + loại + hướng sửa; bản ghi lỗi không làm hỏng bản ghi khác trừ khi vượt ngưỡng. Mọi điểm/metric/cảnh báo truy vết được về run_id, phiên bản mô hình, seed, hash dữ liệu; mọi ghi nhiều bảng trong giao dịch.
+Three-level data validation: file/batch (format, encoding, size, columns, checksum) → record (type, domain, required, time) → dataset (disjoint splits, unique event_uid, positive rate, leakage). Errors record position + type + how to fix; a bad record does not break others unless a threshold is exceeded. Every score/metric/alert is traceable to run_id, model version, seed, data hash; every multi-table write in a transaction.
 
-### 9.3 DR-02 CSV upload (Mục 4.7)
+### 9.3 DR-02 CSV upload (section 4.7)
 
-UTF-8 (BOM hoặc không), phẩy, dòng đầu là tên trường `endpoint_event`. **Bắt buộc**: `ts` (ISO 8601 có múi giờ hoặc epoch ms), `host_id`, `os_family`, `log_channel`, `event_code`. **Khuyến nghị**: `event_category`, `user`, `process_name`, `parent_process_name`, `command_line`, `target`, `num_args`. `label` chỉ để đối chiếu, không dùng chấm điểm. Cột lạ bỏ qua và liệt kê trong báo cáo. `event_uid` sinh lại phía server.
+UTF-8 (with or without BOM), comma, first row = `endpoint_event` field names. **Required**: `ts` (ISO 8601 with time zone or epoch ms), `host_id`, `os_family`, `log_channel`, `event_code`. **Recommended**: `event_category`, `user`, `process_name`, `parent_process_name`, `command_line`, `target`, `num_args`. `label` only for comparison, never used for scoring. Unknown columns are ignored and listed in the report. `event_uid` is regenerated server-side.
 
-### 9.4 DR-03 Artifact (Mục 4.8)
+### 9.4 DR-03 Artifact (section 4.8)
 
-`artifacts/<run_id>/`, `run_id` = `yyyyMMdd-HHmm-<gitShort>`, hợp đồng **1.0**, bảng Parquet zstd, tệp nhỏ JSON/CSV UTF-8, kiểm bằng `tools/validate_artifact.py`.
+`artifacts/<run_id>/`, `run_id` = `yyyyMMdd-HHmm-<gitShort>`, contract **1.0**, zstd Parquet tables, small UTF-8 JSON/CSV files, checked by `tools/validate_artifact.py`. Detailed contract: `docs/contracts/ARTIFACT_CONTRACT.md`.
 
-| Tệp | Nội dung |
+| File | Content |
 |---|---|
 | `manifest.json` | run_id, contract_version, created_at, git_commit, data_sha256{}, seeds[], libs{}, features[], policies{} |
 | `model_registry.json` | [{model_id, track, family, tau, policy, weights?, files[]}] |
 | `models/<track>/` | feature_pipeline.joblib, iforest.joblib, pca.joblib, rf.joblib, xgb.joblib, deeplog.pt, lstm_sup.pt, key_vocab.json, ecdf.json, ensemble.json |
-| `events/<scenario>.parquet` | Sự kiện test theo `endpoint_event` |
+| `events/<scenario>.parquet` | Test events per `endpoint_event` |
 | `predictions/<scenario>.parquet` | event_uid, model_id, seed, score_raw, score_norm, is_anomaly |
 | `metrics.json` | per (scenario, variant, model, seed) + `aggregate` + `per_technique` (T3) |
-| `curves/<scenario>_<model>_{roc,pr}.csv`, `confusion_grid.csv` | Đường cong, lưới 101 ngưỡng |
+| `curves/<scenario>_<model>_{roc,pr}.csv`, `confusion_grid.csv` | Curves, 101-threshold grid |
 | `ablation.json`, `shap_topk.parquet`, `attack_candidates.parquet` | Ablation, SHAP, ATT&CK |
-| `llm_explanations.jsonl` | Top-50/kịch bản, kèm prompt_version, faithfulness |
+| `llm_explanations.jsonl` | Top-50 per scenario, with prompt_version, faithfulness |
 | `bench_stats.json`, `leakage_report.json`, `split_report.json`, `datasheet.md` | Benchmark |
-| `attack_library.json` | Chuỗi sự kiện cấy dùng cho FR-RPL-002 |
+| `attack_library.json` | Injection chains used by FR-RPL-002 |
 
-### 9.5 Báo cáo và xuất (Mục 4.9–4.10)
+### 9.5 Reports and exports (sections 4.9–4.10)
 
-CSV cảnh báo cột: `alert_id, scenario, host_id, first_ts, last_ts, event_count, max_score, severity, status, techniques, score_source, note`. Bảng so sánh mô hình (mean ± std, T1/T2/T3, full/dedup) từ `metrics.json`; hình ROC/PR sinh bằng `tools/make_figures.py` từ `curves/`; bảng ablation; heatmap T3; datasheet.
+Alert CSV columns: `alert_id, scenario, host_id, first_ts, last_ts, event_count, max_score, severity, status, techniques, score_source, note`. Model comparison table (mean ± std, T1/T2/T3, full/dedup) from `metrics.json`; ROC/PR figures generated by `tools/make_figures.py` from `curves/`; ablation table; T3 heatmap; datasheet.
 
-AuditLog ghi: đăng nhập thành công/thất bại, khóa tài khoản, quản lý tài khoản, nạp artifact, đổi cài đặt, đổi trạng thái cảnh báo, từ chối quyền (403), tạo/xóa job upload, tạo phiên phát lại, lệnh chèn tấn công. Mỗi bản ghi: thời điểm, người, hành động, đối tượng, giá trị trước/sau, IP, traceId. Mỗi bảng/hình trong báo cáo ghi run_id sinh ra nó.
+AuditLog records: successful/failed logins, account locks, account management, artifact imports, settings changes, alert status changes, permission denials (403), upload job creation/deletion, replay session creation, attack-injection commands. Each record: time, actor, action, target, before/after values, IP, traceId. Every table/figure in the report states the run_id that produced it.
 
-## 10. Giao diện ngoài (SRS Chương 5)
+## 10. External interfaces (SRS chapter 5)
 
-- SPA tiếng Việt; điều hướng trái; thanh trên: bộ chọn kịch bản, khoảng thời gian, trạng thái kết nối, tài khoản. Mặc định tối kiểu SOC. Mức độ: Critical đỏ, High cam, Medium vàng, Low xanh dương (màu + chữ). Mọi trang có tải/rỗng/lỗi; N/A có chú thích; thời gian UTC+07:00 có tooltip UTC.
-- 11 trang và REST/STOMP chi tiết: xem `FRONTEND_BACKEND_MAPPING.md`.
-- REST: tiền tố `/api/v1`, JSON UTF-8, ISO 8601 UTC, phân trang `?page=0&size=20&sort=ts,desc`, OpenAPI 3 tại `/v3/api-docs`.
-- Triển khai (Hình 6): container `web` (nginx + React build, proxy `/api`, `/ws`), `api` (Spring Boot), `ml` (FastAPI, nội bộ), `db` (PostgreSQL 16); volume `/artifacts` chỉ đọc cho ml; api gọi ml HTTP JSON timeout **200 ms** (`/predict`) và **25 giây** (`/explain`). Cổng ghi trong sơ đồ: 8080/8081 (kiểm lại khi viết `docker-compose.yml`); `ML_SERVICE_URL=http://ml:8000`.
-- WebSocket xác thực bằng access token trong khung CONNECT. Dữ liệu gửi LLM chỉ trường đã ẩn danh, không nhãn thật; 429 → tôn trọng Retry-After.
+- Vietnamese-language SPA; left navigation; top bar: scenario selector, time range, connection state, account. SOC-style dark default. Severity: Critical red, High orange, Medium yellow, Low blue (colour + text). Every page has loading/empty/error states; N/A explained; times UTC+07:00 with a UTC tooltip.
+- 11 pages and REST/STOMP details: see `FRONTEND_BACKEND_MAPPING.md`.
+- REST: prefix `/api/v1`, JSON UTF-8, ISO 8601 UTC, paging `?page=0&size=20&sort=ts,desc`, OpenAPI 3 at `/v3/api-docs`.
+- Deployment (Figure 6): containers `web` (nginx + React build, proxies `/api`, `/ws`), `api` (Spring Boot), `ml` (FastAPI, internal), `db` (PostgreSQL 16); read-only `/artifacts` volume for ml; api calls ml over HTTP JSON with timeouts of **200 ms** (`/predict`) and **25 seconds** (`/explain`). Ports: web 8080, api 8081 (PRODUCT_STATUS §9 #2); `ML_SERVICE_URL=http://ml:8000`.
+- WebSocket authenticated with the access token in the CONNECT frame. Data sent to the LLM contains only anonymized fields, never true labels; 429 → respect Retry-After.
 
-## 11. Yêu cầu phi chức năng (SRS Chương 6)
+## 11. Non-functional requirements (SRS chapter 6)
 
-| ID | Yêu cầu | Ngưỡng / xác minh |
+| ID | Requirement | Threshold / verification |
 |---|---|---|
-| NFR-PERF-001 | API dashboard | ≤ 3 triệu sự kiện, 5 người đồng thời: p95 ≤ 1,5 giây cho `/overview`, `/timeline`, `/alerts` (50 dòng), `/metrics`; load test k6/JMeter |
-| NFR-PERF-002 | Chấm điểm trực tuyến | Lô 50 sự kiện p95 ≤ 200 ms; `tools/bench_predict.py` |
-| NFR-PERF-003 | Phát lại | 100×: ≥ 100 sự kiện/giây trong 10 phút, không mất sự kiện, UI ≥ 30 fps |
-| NFR-PERF-004 | Upload | 200.000 dòng ≤ 5 phút |
-| NFR-SEC-001 | Xác thực | BCrypt cost ≥ 10; khóa JWT ≥ 256 bit từ env; access 60 phút, refresh 24 giờ; kiểm vai trò mọi endpoint; test quyền Bảng 72 đạt 100% |
-| NFR-SEC-002 | Bí mật | LLM key, mật khẩu DB, JWT key, ANON_KEY, INGEST_TOKEN chỉ trong `.env` (gitignored); không trong bundle, log, tệp xuất, artifact, ảnh chụp; gitleaks sạch; tìm khóa trong `dist/` = 0 |
-| NFR-SEC-003 | Đầu vào | Kiểm kích thước/kiểu/miền theo Bảng 7; truy vấn tham số hóa; thoát CSV injection; không render HTML từ log; đầu vào xấu không gây thực thi hay 500 |
-| NFR-REL-001 | Suy giảm có kiểm soát | ML/LLM chết: mọi trang vẫn chạy với dữ liệu tính sẵn, phát lại tiếp tục PRECOMPUTED, có biểu tượng trạng thái; bật lại tự phục hồi ≤ 30 giây (fault injection) |
-| NFR-REL-002 | Idempotent | Nạp artifact (sha256), ingest (event_uid), chuyển trạng thái (trạng thái đích) |
-| NFR-AVL-001 | Khởi động một lệnh | `docker compose up -d` trên máy sạch; healthcheck db, ml, api, web; sẵn sàng ≤ 10 phút (gồm build) / ≤ 2 phút (có image); MAN-SYS-004 |
-| NFR-USB-001 | Dễ dùng | Tổng quan → chi tiết Critical ≤ 3 bấm; 3/3 người thử ≤ 60 giây (MAN-SYS-002) |
-| NFR-USB-002 | Tiếp cận | Tương phản ≥ 4,5:1 (WCAG 2.1 AA) cả hai chế độ; mức độ không chỉ bằng màu; dùng được bằng bàn phím |
-| NFR-MNT-001 | Mở rộng mô hình | Thêm mô hình chỉ cần tệp + mục `model_registry.json`; FE đọc danh sách từ API (thử với `lof` giả) |
-| NFR-MNT-002 | Chất lượng mã | Cấu trúc `pipeline/`, `ml-service/`, `api/`, `web/`, `docs/`; linter ruff, Checkstyle/Spotless, ESLint; unit test metric, ECDF, mức độ, máy trạng thái; `make check` xanh trước G4 |
-| NFR-PRT-001 | Khả chuyển | Linux, Windows (WSL2), macOS có Docker; image linux/amd64, ghi chú arm64; chạy trên ≥ 2 HĐH |
-| NFR-CMP-001 | Trình duyệt | Chrome, Edge, Firefox (2 bản gần nhất), ≥ 1366×768 (MAN-SYS-003) |
-| NFR-REP-001 | Tái lập | `make reproduce` sinh lại mọi bảng/hình; manifest ghi commit, SHA-256 dữ liệu, phiên bản thư viện, cấu hình, seed; mô hình cổ điển trùng 4 chữ số, học sâu lệch ≤ 0,01 F1 |
-| NFR-REP-002 | Toàn vẹn đánh giá | 4/4 kiểm thử: không trường cấm; calibrate không đọc test; split không giao; cấy chỉ ở test |
-| NFR-DAT-001 | Giấy phép | Kho và tệp nộp không chứa dữ liệu thô; datasheet ghi giấy phép + trích dẫn |
-| NFR-DAT-002 | Nhất quán số liệu | Dashboard = `metrics.json` (4 chữ số); `tools/check_dashboard_consistency.py` khớp 100% trang So sánh |
-| NFR-OBS-001 | Nhật ký | Log JSON (thời điểm, mức, traceId, endpoint, độ trễ, mã kết quả), không bí mật/prompt đầy đủ; `/actuator/health`, `/health`; truy vết ingest qua API và ML bằng traceId |
+| NFR-PERF-001 | Dashboard API | ≤ 3 million events, 5 concurrent users: p95 ≤ 1.5 seconds for `/overview`, `/timeline`, `/alerts` (50 rows), `/metrics`; load test k6/JMeter |
+| NFR-PERF-002 | Online scoring | Batch of 50 events p95 ≤ 200 ms; `bench_predict.py` |
+| NFR-PERF-003 | Replay | 100×: ≥ 100 events/second for 10 minutes, no lost events, UI ≥ 30 fps |
+| NFR-PERF-004 | Upload | 200,000 rows ≤ 5 minutes |
+| NFR-SEC-001 | Authentication | BCrypt cost ≥ 10; JWT key ≥ 256 bits from env; access 60 minutes, refresh 24 hours; role check on every endpoint; Table 72 permission tests 100% |
+| NFR-SEC-002 | Secrets | LLM key, DB password, JWT key, ANON_KEY, INGEST_TOKEN only in `.env` (gitignored); never in the bundle, logs, exported files, artifacts, screenshots; gitleaks clean; searching `dist/` for keys = 0 |
+| NFR-SEC-003 | Input | Size/type/domain checks per Table 7; parameterized queries; CSV-injection escaping; no HTML rendered from logs; bad input never executes or causes a 500 |
+| NFR-REL-001 | Graceful degradation | ML/LLM down: every page still works with precomputed data, replay continues PRECOMPUTED, status icons shown; restart recovers automatically within ≤ 30 seconds (fault injection) |
+| NFR-REL-002 | Idempotency | Artifact import (sha256), ingest (event_uid), status transitions (target state) |
+| NFR-AVL-001 | One-command start | `docker compose up -d` on a clean machine; healthchecks for db, ml, api, web; ready within ≤ 10 minutes (with build) / ≤ 2 minutes (with images); MAN-SYS-004 |
+| NFR-USB-001 | Usability | Overview → Critical details in ≤ 3 clicks; 3/3 testers within ≤ 60 seconds (MAN-SYS-002) |
+| NFR-USB-002 | Accessibility | Contrast ≥ 4.5:1 (WCAG 2.1 AA) in both modes; severity not by colour alone; keyboard usable |
+| NFR-MNT-001 | Model extensibility | Adding a model only needs files + a `model_registry.json` entry; the FE reads the list from the API (tested with a fake `lof`) |
+| NFR-MNT-002 | Code quality | Structure `pipeline/`, `ml-service/`, `api/`, `web/`, `docs/`; linters ruff, Checkstyle/Spotless, ESLint; unit tests for metrics, ECDF, severity, state machines; `make check` green before G4 |
+| NFR-PRT-001 | Portability | Linux, Windows (WSL2), macOS with Docker; linux/amd64 images, arm64 note; runs on ≥ 2 OSes |
+| NFR-CMP-001 | Browsers | Chrome, Edge, Firefox (latest 2 versions), ≥ 1366×768 (MAN-SYS-003) |
+| NFR-REP-001 | Reproducibility | `make reproduce` regenerates every table/figure; the manifest records commit, data SHA-256, library versions, config, seeds; classic models match to 4 digits, deep learning differs by ≤ 0.01 F1 |
+| NFR-REP-002 | Evaluation integrity | 4/4 tests: no forbidden fields; calibration never reads test; disjoint splits; injection only in test |
+| NFR-DAT-001 | Licensing | Repo and submissions contain no raw data; the datasheet records licenses + citations |
+| NFR-DAT-002 | Number consistency | Dashboard = `metrics.json` (4 digits); `tools/check_dashboard_consistency.py` matches 100% of the Comparison page |
+| NFR-OBS-001 | Logging | JSON logs (time, level, traceId, endpoint, latency, result code), no secrets/full prompts; `/actuator/health`, `/health`; trace an ingest through API and ML by traceId |
 
-## 12. Quy tắc nghiệp vụ (Phụ lục G)
+## 12. Business rules (Appendix G)
 
-| ID | Quy tắc |
+| ID | Rule |
 |---|---|
-| BR-01 | Chỉ dùng dữ liệu công khai; không tự thu/sinh log thô |
-| BR-02 | Không phát hành lại dữ liệu thô; chỉ script, chỉ số tổng hợp, datasheet; định danh được ẩn danh |
-| BR-03 | Nhãn, metadata nguồn, định danh kỹ thuật không bao giờ là đặc trưng |
-| BR-04 | Ngưỡng và trọng số ensemble chỉ chọn trên validation; T3 dùng lại ngưỡng T1 |
-| BR-05 | Chia theo host (BETH) hoặc thời gian/khối thời gian (LMD); không chia ngẫu nhiên theo sự kiện |
-| BR-06 | Sự kiện cấy chỉ ở test; technique cấy không có trong train/val; luôn `label_source=injected` |
-| BR-07 | Phát lại chỉ dữ liệu test của artifact hoạt động |
-| BR-08 | Số liệu dashboard và báo cáo từ artifact đóng băng có phiên bản; không sửa tay |
-| BR-09 | LLM chỉ diễn giải, không quyết định nhãn; luôn hiển thị cùng SHAP và huy hiệu bám sát |
-| BR-10 | Ba vai trò, quyền theo Bảng 72, không tự đăng ký |
-| BR-11 | Mỗi cảnh báo đúng một trạng thái theo máy trạng thái; mức độ gán khi tạo, không đổi khi cài đặt đổi |
-| BR-12 | Mỗi technique gán cho sự kiện phải có nguồn (cấy, nhãn gốc, luật đã duyệt) và mức tin cậy |
-| BR-13 | Bí mật chỉ phía server; không ra trình duyệt, log, tệp |
-| BR-14 | Metric/giá trị không tính được hiển thị N/A kèm lý do; không thay bằng 0 |
+| BR-01 | Only public data; never collect/generate raw logs ourselves |
+| BR-02 | Never redistribute raw data; only scripts, aggregate statistics, the datasheet; identifiers anonymized |
+| BR-03 | Labels, source metadata and technical identifiers are never features |
+| BR-04 | Thresholds and ensemble weights chosen on validation only; T3 reuses T1's thresholds |
+| BR-05 | Split by host (BETH) or time/time blocks (LMD); never random per-event splits |
+| BR-06 | Injected events only in test; injected techniques not in train/val; always `label_source=injected` |
+| BR-07 | Replay only the test data of the active artifact |
+| BR-08 | Dashboard and report numbers come from the frozen, versioned artifact; never edited by hand |
+| BR-09 | The LLM only explains, never decides labels; always shown with SHAP and the faithfulness badge |
+| BR-10 | Three roles, permissions per Table 72, no self-registration |
+| BR-11 | Each alert has exactly one state per the state machine; severity assigned at creation, unchanged when settings change |
+| BR-12 | Every technique assigned to an event has a source (injection, original label, reviewed rule) and a confidence |
+| BR-13 | Secrets only server-side; never in the browser, logs, files |
+| BR-14 | Metrics/values that cannot be computed show N/A with a reason; never replaced by 0 |
 
-## 13. Định nghĩa metric và giao thức (Phụ lục D)
+## 13. Metric definitions and protocol (Appendix D)
 
-Mỗi metric lưu giá trị, trạng thái OK/N/A, tử số, mẫu số, run_id, seed, biến thể. 0 chỉ khi mẫu số hợp lệ và tử số 0. Không so sánh trực tiếp metric giữa kịch bản khác dữ liệu.
+Each metric stores value, OK/N/A status, numerator, denominator, run_id, seed, variant. 0 only when the denominator is valid and the numerator is 0. Never compare metrics directly across scenarios with different data.
 
-| Metric | Công thức | N/A khi |
+| Metric | Formula | N/A when |
 |---|---|---|
 | Precision | TP/(TP+FP) | TP+FP = 0 |
-| Recall | TP/(TP+FN) | không có dương |
-| F1 | 2PR/(P+R) | P hoặc R là N/A |
-| FPR / Specificity | FP/(FP+TN); 1 − FPR | không có âm |
-| AUC-ROC | `roc_auc_score` | chỉ một lớp |
-| AUC-PR | `average_precision_score` | không có dương |
-| Precision@100 | dương trong top-100 / 100 | test < 100 sự kiện |
-| Recall theo technique | TPt/(TPt+FNt) với `attack_technique=t` | chỉ T3 |
-| Thời gian train/suy luận | giây thực; suy luận 1.000 mẫu, trung vị 5 lần; ghi cấu hình máy | – |
-| AUC adversarial | AUC trung bình 5-fold cấy/nền | PASS ≤ 0,75 < WARN ≤ 0,90 < FAIL |
-| Faithfulness | \|cited ∩ top-5\| / \|cited\| | 0 khi cited rỗng |
-| Tỷ lệ trùng | số test `dup_in_train` / số test | – |
+| Recall | TP/(TP+FN) | no positives |
+| F1 | 2PR/(P+R) | P or R is N/A |
+| FPR / Specificity | FP/(FP+TN); 1 − FPR | no negatives |
+| AUC-ROC | `roc_auc_score` | only one class |
+| AUC-PR | `average_precision_score` | no positives |
+| Precision@100 | positives in the top-100 / 100 | test < 100 events |
+| Per-technique Recall | TPt/(TPt+FNt) with `attack_technique=t` | T3 only |
+| Train/inference time | wall-clock seconds; inference on 1,000 samples, median of 5 runs; record the machine config | – |
+| Adversarial AUC | mean 5-fold AUC injected/background | PASS ≤ 0.75 < WARN ≤ 0.90 < FAIL |
+| Faithfulness | \|cited ∩ top-5\| / \|cited\| | 0 when cited is empty |
+| Duplicate rate | test rows with `dup_in_train` / test rows | – |
 
-Giao thức: cùng benchmark, split, biến đổi đặc trưng, chính sách ngưỡng, công cụ metric; báo cáo từng kịch bản trước khi tổng hợp; mọi khẳng định "tốt hơn" kèm mean ± std 3 seed; chênh lệch nhỏ hơn tổng độ lệch chuẩn → "tương đương"; không suy rộng sang môi trường doanh nghiệp. So sánh tham khảo (MAN-EXP-003): BETH AUC tốt nhất công bố 0,850 (Isolation Forest); LMD-2023 Extra Trees F1 99,41% trên thiết lập khác. Kết quả "quá đẹp" (F1 ≥ 0,99 hoặc AUC-ROC ≥ 0,999) phải điều tra rò rỉ.
+Protocol: same benchmark, split, feature transforms, threshold policy and metric tooling; report each scenario before aggregating; every "better" claim comes with mean ± std over 3 seeds; differences smaller than the summed standard deviations → "equivalent"; never generalize to enterprise environments. Reference comparisons (MAN-EXP-003): best published BETH AUC 0.850 (Isolation Forest); LMD-2023 Extra Trees F1 99.41% under a different setup. "Too good" results (F1 ≥ 0.99 or AUC-ROC ≥ 0.999) must be investigated for leakage.
 
-## 14. Use case (Phụ lục C)
+## 14. Use cases (Appendix C)
 
-| UC | Tên | Tác nhân | FR |
+| UC | Name | Actor | FR |
 |---|---|---|---|
-| UC-01 | Đăng nhập và đăng xuất | ADMIN, ANALYST, VIEWER | AUT-001..003 |
-| UC-02 | Quản lý tài khoản và cài đặt | ADMIN | AUT-004, SET-001 |
-| UC-03 | Xây dựng benchmark | RESEARCHER | DAT-001..011 |
-| UC-04 | Huấn luyện và đánh giá mô hình | RESEARCHER | MDL-001..009, XAI-001..004 |
-| UC-05 | Nạp artifact vào hệ thống | ADMIN | ING-001, MDL-009 |
-| UC-06 | Theo dõi tổng quan | ANALYST, VIEWER | OVR-001..003, HST-001, ING-006 |
-| UC-07 | Điều tra và phân loại cảnh báo | ANALYST | ALT-001..003, XAI-001..004, HST-002 |
-| UC-08 | Phát lại và chèn tấn công | ANALYST | RPL-001..003, ING-003..006 |
-| UC-09 | Gửi log trực tiếp | Log Sender | ING-002..006 |
-| UC-10 | So sánh mô hình | ANALYST, VIEWER | CMP-001..003 |
-| UC-11 | Xem heatmap ATT&CK | ANALYST, VIEWER | ATK-001..002, XAI-002 |
-| UC-12 | Upload và phân tích tệp | ANALYST | UPL-001..003 |
-| UC-13 | Xuất cảnh báo CSV | ANALYST | ALT-004 |
-| UC-14 | Khám phá benchmark | ANALYST, VIEWER | BEN-001..002, DAT-010..011 |
+| UC-01 | Log in and log out | ADMIN, ANALYST, VIEWER | AUT-001..003 |
+| UC-02 | Manage accounts and settings | ADMIN | AUT-004, SET-001 |
+| UC-03 | Build the benchmark | RESEARCHER | DAT-001..011 |
+| UC-04 | Train and evaluate models | RESEARCHER | MDL-001..009, XAI-001..004 |
+| UC-05 | Import an artifact into the system | ADMIN | ING-001, MDL-009 |
+| UC-06 | Monitor the overview | ANALYST, VIEWER | OVR-001..003, HST-001, ING-006 |
+| UC-07 | Investigate and triage alerts | ANALYST | ALT-001..003, XAI-001..004, HST-002 |
+| UC-08 | Replay and attack injection | ANALYST | RPL-001..003, ING-003..006 |
+| UC-09 | Send logs directly | Log Sender | ING-002..006 |
+| UC-10 | Compare models | ANALYST, VIEWER | CMP-001..003 |
+| UC-11 | View the ATT&CK heatmap | ANALYST, VIEWER | ATK-001..002, XAI-002 |
+| UC-12 | Upload and analyse a file | ANALYST | UPL-001..003 |
+| UC-13 | Export alerts to CSV | ANALYST | ALT-004 |
+| UC-14 | Explore the benchmark | ANALYST, VIEWER | BEN-001..002, DAT-010..011 |
 
-Luồng chính đáng nhớ: UC-05 kiểm hợp đồng → nạp trong giao dịch → đặt active → báo ML Service tải lại mô hình. UC-07 mở cảnh báo → SHAP → "Diễn giải" (cache hoặc `/explain`) → đổi trạng thái + audit. UC-09 ingest → lưu → `/predict` (200 ms) → mức độ, gom → `/topic/alerts` → 202.
+Main flows worth remembering: UC-05 check the contract → import in a transaction → set active → tell the ML Service to reload models. UC-07 open the alert → SHAP → "Explain" (cache or `/explain`) → change status + audit. UC-09 ingest → store → `/predict` (200 ms) → severity, grouping → `/topic/alerts` → 202.
 
-## 15. Quyết định chờ chốt (Phụ lục F)
+## 15. Pending decisions (Appendix F)
 
-Không chạy thực nghiệm chính thức với cấu hình phụ thuộc TBD chưa chốt. Trạng thái thực tế ghi ở `PRODUCT_STATUS.md`.
+Do not run official experiments with configurations that depend on unclosed TBDs. The actual status is recorded in `PRODUCT_STATUS.md`.
 
-| ID | Quyết định | Tác động | Hạn | Bước MAN |
+| ID | Decision | Impact | Due | MAN step |
 |---|---|---|---|---|
-| TBD-01 | Dùng LMD-2023 hay chuyển ATLASv2 (single-host) | FR-DAT-002 | 18:00 25/11/2026 | MAN-DATA-002, 003 |
-| TBD-02 | Nhà cung cấp + mô hình LLM, hạn mức thực tế (mặc định Gemini bậc miễn phí; dự phòng Groq/OpenRouter) | FR-XAI-003 | 12:00 26/11/2026 | MAN-ACC-003 |
-| TBD-03 | 4–6 technique T3 (đề xuất T1003.001, T1059.001, T1053.005, T1218.011, T1047; loại trùng LMD: T1210, T1550.002, T1550.003) | FR-DAT-003, 009, FR-ATK-002 | 22:00 26/11/2026 | MAN-REV-003 |
-| TBD-04 | Thông tin trang bìa | Bìa, chân trang | Trước nộp | MAN-DOC-001 |
-| TBD-05 | Mốc mức độ cuối (mặc định 0,25/0,5/0,75; mục tiêu Critical ~5–15% cảnh báo) | FR-ING-005, FR-SET-001 | 22:00 28/11/2026 | MAN-EXP-005 |
-| TBD-06 | Dùng nhãn `sus` của BETH làm nhãn yếu cho mô hình có giám sát T2 hay giữ N/A | FR-MDL-002, 003 | Sau Demo 1 | MAN-ADV-002 |
-| TBD-07 | Định hướng giảng viên (Linux hay Windows, mức đầu tư LLM, định dạng báo cáo) | Toàn bộ | Sau Demo 1 | MAN-ADV-002, 003 |
+| TBD-01 | Use LMD-2023 or switch to ATLASv2 (single-host) | FR-DAT-002 | 18:00 25/11/2026 | MAN-DATA-002, 003 |
+| TBD-02 | LLM provider + model, actual quota (default free Gemini tier; Groq/OpenRouter fallback) | FR-XAI-003 | 12:00 26/11/2026 | MAN-ACC-003 |
+| TBD-03 | 4–6 T3 techniques (proposed T1003.001, T1059.001, T1053.005, T1218.011, T1047; exclude those in LMD: T1210, T1550.002, T1550.003) | FR-DAT-003, 009, FR-ATK-002 | 22:00 26/11/2026 | MAN-REV-003 |
+| TBD-04 | Cover-page information | Cover, footer | Before submission | MAN-DOC-001 |
+| TBD-05 | Final severity boundaries (default 0.25/0.5/0.75; target Critical ~5–15% of alerts) | FR-ING-005, FR-SET-001 | 22:00 28/11/2026 | MAN-EXP-005 |
+| TBD-06 | Use BETH's `sus` label as a weak label for supervised T2 models, or keep N/A | FR-MDL-002, 003 | After Demo 1 | MAN-ADV-002 |
+| TBD-07 | Instructor direction (Linux or Windows, LLM investment, report format) | Everything | After Demo 1 | MAN-ADV-002, 003 |
 
-## 16. Nghiệm thu và quản lý thay đổi (Phụ lục I)
+## 16. Acceptance and change management (Appendix I)
 
-Nghiệm thu khi: (1) 100% FR High; (2) ≥ 80% FR Medium (≥ 16/20); (3) toàn bộ NFR-SEC, NFR-REP-002, NFR-DAT-001, NFR-DAT-002, NFR-REL-001, NFR-AVL-001 đạt; (4) mọi TBD chốt hoặc ghi rõ ảnh hưởng; (5) cổng G0–G5 đã qua. Bằng chứng: mã kiểm thử/kịch bản demo, cấu hình, dữ liệu vào, kết quả quan sát, Pass/Fail/Blocked, người và ngày; phiên bản Docker, Java, Python, Node, trình duyệt, run_id active, LLM, `.env` (không ghi giá trị).
+Accepted when: (1) 100% of High FRs; (2) ≥ 80% of Medium FRs (≥ 16/20); (3) all of NFR-SEC, NFR-REP-002, NFR-DAT-001, NFR-DAT-002, NFR-REL-001, NFR-AVL-001 met; (4) every TBD closed or its impact clearly recorded; (5) gates G0–G5 passed. Evidence: test IDs/demo scripts, configuration, input data, observed results, Pass/Fail/Blocked, person and date; Docker, Java, Python, Node versions, browser, active run_id, LLM, `.env` (no values).
 
-Quản lý thay đổi sau baseline 24/11/2026 (I.3): (1) ghi nhận (mã bị ảnh hưởng, nguyên nhân, người đề xuất); (2) phân tích tác động qua ma trận truy vết; (3) trưởng nhóm phê duyệt (và giảng viên nếu đổi phạm vi), kết quả đóng băng không bị ghi đè – thay đổi thực nghiệm tạo run_id mới; (4) cập nhật tài liệu + một dòng Lịch sử phiên bản. Mã yêu cầu giữ ổn định; yêu cầu bị loại đánh dấu "Đã hủy", không tái sử dụng mã.
+Change management after the 24/11/2026 baseline (I.3): (1) record it (affected IDs, cause, proposer); (2) impact analysis via the traceability matrix; (3) team-lead approval (and the instructor's if scope changes), frozen results are never overwritten – experiment changes create a new run_id; (4) update the docs + one Version history line. Requirement IDs stay stable; dropped requirements are marked "Cancelled", IDs never reused.
 
-## 17. Planning – lịch, cổng, vai trò, bước thủ công
+## 17. Planning – schedule, gates, roles, manual steps
 
-**Lịch**: D1–D7 = 25/11–01/12/2026 (giờ Việt Nam). Họp 9:00 và 21:00. Việc trễ quá nửa ngày → phương án dự phòng.
+**Schedule**: D1–D7 = 25/11–01/12/2026 (Vietnam time). Meetings at 9:00 and 21:00. Work more than half a day late → fallback plan.
 
-| Ngày | Việc kỹ thuật chính |
+| Day | Main technical work |
 |---|---|
-| D1 (T4 25/11) | ETL BETH; môi trường Python, IForest/RF trên BETH; khung Spring Boot, Flyway, Docker Compose; khung React, layout, mock |
-| D2 (T5 26/11) | ETL LMD, split, dedup; 4 mô hình cổ điển cả hai track, artifact v0; import job, `/overview`, `/alerts`; trang Tổng quan, Cảnh báo với API thật |
-| D3 (T6 27/11) | Cấy T3, adversarial validation; DeepLog, LSTM (Colab), 3 seed; `/models`, `/metrics`, `/curves`, `/events`, `/hosts`; trang So sánh, ngăn chi tiết |
-| D4 (T7 28/11) | Datasheet; ensemble, ablation, SHAP, ATT&CK; ML Service `/predict` `/explain`, ingest, dự phòng; ATT&CK heatmap, Host, Benchmark |
-| D5 (CN 29/11) | LLM top-50, đóng băng; phát lại, chèn tấn công, upload, JWT; trang Phát lại, Upload, Đăng nhập, panel giải thích |
-| D6 (T2 30/11) | Tích hợp, sửa lỗi, làm đẹp; viết báo cáo |
-| D7 (T3 01/12) | Slide, README, tổng duyệt, nộp |
+| D1 (Wed 25/11) | BETH ETL; Python environment, IForest/RF on BETH; Spring Boot skeleton, Flyway, Docker Compose; React skeleton, layout, mocks |
+| D2 (Thu 26/11) | LMD ETL, split, dedup; 4 classic models on both tracks, artifact v0; import job, `/overview`, `/alerts`; Overview and Alerts pages with the real API |
+| D3 (Fri 27/11) | T3 injection, adversarial validation; DeepLog, LSTM (Colab), 3 seeds; `/models`, `/metrics`, `/curves`, `/events`, `/hosts`; Comparison page, details drawer |
+| D4 (Sat 28/11) | Datasheet; ensemble, ablation, SHAP, ATT&CK; ML Service `/predict` `/explain`, ingest, fallback; ATT&CK heatmap, Hosts, Benchmark |
+| D5 (Sun 29/11) | LLM top-50, freeze; replay, attack injection, upload, JWT; Replay, Upload, Login pages, explanation panel |
+| D6 (Mon 30/11) | Integration, bug fixing, polish; write the report |
+| D7 (Tue 01/12) | Slides, README, rehearsal, submission |
 
-**Cổng chất lượng**:
+**Quality gates**:
 
-| Cổng | Thời điểm | Tiêu chí |
+| Gate | Time | Criteria |
 |---|---|---|
-| G0 | D1 12:00 | Kho riêng tư + bảo vệ nhánh + `.gitignore` đúng; `.env` trên 4 máy, `docker compose config` không lỗi; `openapi.yaml` đã ký, mock server chạy |
-| G1 | D1 18:00 | BETH, LMD-2023 (hoặc quyết định ATLASv2), EVTX có trên máy; TBD-01 bằng văn bản; `CHECKSUMS.txt`, `data_sources.md` |
-| G2 | D2 22:00 | Benchmark v0 qua MAN-REV-001, 006; 4 mô hình cổ điển có kết quả T1/T2, artifact v0 nạp được; Tổng quan, Cảnh báo, chi tiết rút gọn chạy dữ liệu thật; lịch demo GV; cấu hình thực nghiệm chốt |
-| G3 | D5 22:00 | Mọi FR High nhóm DAT, MDL, XAI, ING, RPL đạt; kết luận rò rỉ ký; ATT&CK duyệt; T3 chốt; kiểm tra hợp lý kết quả; LLM demo đã kiểm; tag `results-v1`; dashboard khớp `metrics.json` 100% |
-| G4 | D6 22:00 | Mọi FR High; ≥ 80% FR Medium; UX, trình duyệt, máy sạch đạt; rà bí mật 0 phát hiện; video dự phòng |
-| G5 | D7 | Bìa đầy đủ; báo cáo duyệt số liệu; tổng duyệt 2 lần; tệp nộp mở được |
+| G0 | D1 12:00 | Private repo + branch protection + correct `.gitignore`; `.env` on 4 machines, `docker compose config` error-free; `openapi.yaml` signed, mock server running |
+| G1 | D1 18:00 | BETH, LMD-2023 (or the ATLASv2 decision), EVTX on the machines; TBD-01 in writing; `CHECKSUMS.txt`, `data_sources.md` |
+| G2 | D2 22:00 | Benchmark v0 passed MAN-REV-001, 006; 4 classic models with T1/T2 results, artifact v0 importable; Overview, Alerts, short details working on real data; instructor demo scheduled; experiment config fixed |
+| G3 | D5 22:00 | Every High FR of DAT, MDL, XAI, ING, RPL met; leakage verdict signed; ATT&CK reviewed; T3 fixed; results sanity-checked; demo LLM output checked; tag `results-v1`; dashboard matches `metrics.json` 100% |
+| G4 | D6 22:00 | Every High FR; ≥ 80% Medium FRs; UX, browsers, clean machine passed; secrets sweep 0 findings; backup video |
+| G5 | D7 | Complete cover; report numbers reviewed; 2 rehearsals; submission files open correctly |
 
-**Vai trò**: TN trưởng nhóm (chốt TBD, giữ cổng, làm việc GV, đóng băng, nộp); TV1 dữ liệu (tải, ETL, schema, split, cấy, rò rỉ, datasheet); TV2 học máy (đặc trưng, 6 mô hình, ensemble, metric, SHAP, ATT&CK, LLM, ML Service); TV3 backend/DevOps (Spring Boot, PostgreSQL, WebSocket, phát lại, upload, Docker Compose, bảo mật); TV4 frontend/tài liệu (React 11 trang, ảnh chụp, video, slide). Nhóm 3 người: bỏ yêu cầu Low.
+**Roles**: TL team lead (closes TBDs, guards gates, works with the instructor, freezes, submits); M1 data (download, ETL, schema, split, injection, leakage, datasheet); M2 machine learning (features, 6 models, ensemble, metrics, SHAP, ATT&CK, LLM, ML Service); M3 backend/DevOps (Spring Boot, PostgreSQL, WebSocket, replay, upload, Docker Compose, security); M4 frontend/docs (React 11 pages, screenshots, video, slides). A team of 3: drop the Low requirement.
 
-**Nguyên tắc tự động hóa vs thủ công**: mọi việc lặp lại, có quy tắc, kiểm chứng bằng máy → script (NFR-REP-001). Năm lý do bắt buộc có con người: L1 pháp lý/giấy phép; L2 danh tính và bí mật; L3 phán đoán chuyên môn và trách nhiệm học thuật; L4 tương tác người–người; L5 kiểm chứng cuối trên môi trường thật.
+**Automation vs manual principle**: anything repetitive, rule-based and machine-verifiable → a script (NFR-REP-001). Five reasons a human is required: L1 legal/licensing; L2 identity and secrets; L3 expert judgement and academic responsibility; L4 person-to-person interaction; L5 final verification in the real environment.
 
-**41 bước thủ công** (tên tắt; chi tiết Planning Chương 4):
+**41 manual steps** (short names; details in Planning chapter 4):
 
-| Nhóm | Bước |
+| Group | Steps |
 |---|---|
-| ACC | 001 tạo kho + phân quyền + `.gitignore`; 002 Kaggle token; 003 khóa LLM + chốt TBD-02 (`docs/llm_quota.md`, nhu cầu 150 lời gọi + 100 dự phòng); 004 tạo/phân phối `.env`, ghi `docs/secrets_owner.md`; 005 cài Docker (WSL2 `memory=8GB`); 006 Colab GPU |
-| DATA | 001 tải BETH; 002 LMD-2023 + chốt TBD-01; 003 ATLASv2 (có điều kiện); 004 clone EVTX-ATTACK-SAMPLES, `configs/evtx_inventory.csv`; 005 `data/raw/CHECKSUMS.txt` + `docs/data_sources.md`; 006 chia sẻ dữ liệu thô nội bộ |
-| REV | 001 rà ánh xạ schema (20 bản ghi/nguồn, `docs/reviews/schema_review.md`); 002 duyệt ánh xạ ATT&CK (`reviewed_by`, `reviewed_at`, `configs/attack_catalog.json`); 003 chốt T3 (TBD-03, `configs/bench.yaml`); 004 kiểm nhãn ngẫu nhiên (`label_review.md`); 005 quyết định rò rỉ (`leakage_decision.md`); 006 duyệt split |
-| EXP | 001 chốt cấu hình (`exp: freeze config v1`, ≤ 30 phút/seed); 002 giám sát huấn luyện chuỗi (≥ 2/3 seed); 003 kiểm tra hợp lý (`results_sanity.md`); 004 đọc kiểm LLM (`llm_review.md`, > 30% sai → sửa prompt); 005 chốt mốc mức độ (TBD-05); 006 đóng băng (`make reproduce`, tag `results-v1`, lỗi sau đóng băng → `results-v2`, không sửa đè); 007 chọn kịch bản demo (`docs/demo_script.md`) |
-| SYS | 001 ký hợp đồng API/artifact (`docs/openapi.yaml`, `docs/contracts_signoff.md`, mock Prism); 002 UX 3 người (`ux_review.md`); 003 3 trình duyệt × 2 độ phân giải; 004 chạy máy sạch; 005 rà bí mật (gitleaks, `git ls-files`, `web/dist/`); 006 review chéo `split`, `calibrate`, `ensemble`, `evaluate`, `SecurityConfig`, `AlertStateMachine`, `ReplayService` |
-| ADV | 001 đặt lịch demo GV; 002 trình bày + biên bản (TBD-06, 07); 003 cập nhật SRS theo góp ý; 004 xác nhận yêu cầu nộp (`docs/submission.md`) |
-| DOC | 001 bìa (TBD-04); 002 báo cáo (số liệu từ `results-v1`, ghi run_id); 003 ảnh chụp 11 trang (`docs/screenshots/`); 004 video dự phòng; 005 tổng duyệt; 006 nộp bài |
+| ACC | 001 create the repo + permissions + `.gitignore`; 002 Kaggle token; 003 LLM key + close TBD-02 (`docs/llm_quota.md`, need 150 calls + 100 spare); 004 create/distribute `.env`, record `docs/secrets_owner.md`; 005 install Docker (WSL2 `memory=8GB`); 006 Colab GPU |
+| DATA | 001 download BETH; 002 LMD-2023 + close TBD-01; 003 ATLASv2 (conditional); 004 clone EVTX-ATTACK-SAMPLES, `configs/evtx_inventory.csv`; 005 `data/raw/CHECKSUMS.txt` + `docs/data_sources.md`; 006 share raw data internally |
+| REV | 001 review the schema mapping (20 records/source, `docs/reviews/schema_review.md`); 002 review the ATT&CK mapping (`reviewed_by`, `reviewed_at`, `configs/attack_catalog.json`); 003 fix T3 (TBD-03, `configs/bench.yaml`); 004 random label check (`label_review.md`); 005 leakage decision (`leakage_decision.md`); 006 approve the split |
+| EXP | 001 freeze the config (`exp: freeze config v1`, ≤ 30 minutes/seed); 002 monitor sequence training (≥ 2/3 seeds); 003 sanity-check results (`results_sanity.md`); 004 review LLM output (`llm_review.md`, > 30% wrong → fix the prompt); 005 fix the severity boundaries (TBD-05); 006 freeze (`make reproduce`, tag `results-v1`, bugs after freezing → `results-v2`, never overwrite); 007 choose the demo scenario (`docs/demo_script.md`) |
+| SYS | 001 sign the API/artifact contracts (`docs/openapi.yaml`, `docs/contracts_signoff.md`, Prism mock); 002 UX with 3 people (`ux_review.md`); 003 3 browsers × 2 resolutions; 004 clean-machine run; 005 secrets sweep (gitleaks, `git ls-files`, `web/dist/`); 006 cross-review `split`, `calibrate`, `ensemble`, `evaluate`, `SecurityConfig`, `AlertStateMachine`, `ReplayService` |
+| ADV | 001 schedule the instructor demo; 002 present + minutes (TBD-06, 07); 003 update the SRS per feedback; 004 confirm submission requirements (`docs/submission.md`) |
+| DOC | 001 cover (TBD-04); 002 report (numbers from `results-v1`, run_id stated); 003 screenshots of the 11 pages (`docs/screenshots/`); 004 backup video; 005 rehearsal; 006 submission |
 
-**Rủi ro chính**: R1 không tải được LMD-2023; R2 hết hạn mức LLM khi demo (tạo sẵn top-50, cache, khóa dự phòng); R3 dữ liệu cấy bị nhận ra (lọc kênh Sysmon, căn thời gian, MAN-REV-005); R4 mô hình chuỗi không kịp (30 phút/seed, 1 seed, bỏ khỏi ensemble); R5 kết quả "quá đẹp"; R6 tích hợp FE–BE–ML trễ (hợp đồng ký D1, mock, FE đọc JSON tĩnh nếu cần); R7 lộ khóa/dữ liệu; R8 hệ thống lỗi khi demo (điểm tính sẵn, máy thứ hai, video); R9 GV đổi hướng; R10 thành viên vắng. Khi bước thủ công bị chặn: báo ngay, quá nửa ngày → phương án dự phòng, cập nhật Phụ lục F nếu đổi yêu cầu, ghi `docs/decisions.md`.
+**Main risks**: R1 LMD-2023 cannot be downloaded; R2 LLM quota exhausted during the demo (precompute top-50, cache, spare key); R3 injected data is recognizable (filter to the Sysmon channel, align time, MAN-REV-005); R4 sequence models not ready in time (30 minutes/seed, 1 seed, drop from the ensemble); R5 "too good" results; R6 late FE–BE–ML integration (contracts signed on D1, mocks, FE reads static JSON if needed); R7 leaked keys/data; R8 system failure during the demo (precomputed scores, a second machine, video); R9 the instructor changes direction; R10 absent team members. When a manual step is blocked: report it immediately, more than half a day → fallback plan, update Appendix F if requirements change, record in `docs/decisions.md`.

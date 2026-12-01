@@ -1,92 +1,92 @@
-# Quy trình làm một tính năng (cho phiên AI và thành viên)
+# Workflow for building one feature (for AI sessions and team members)
 
-Tệp này mô tả **cách** làm việc; **quy tắc code** ở `.claude/clean-code-skill/SKILL.md`; **yêu cầu** ở `SRS_DIGEST.md`; **đang ở đâu** ở `PRODUCT_STATUS.md`.
+This file describes **how** to work; the **coding rules** are in `.claude/clean-code-skill/SKILL.md`; the **requirements** are in `SRS_DIGEST.md`; **where things stand** is in `PRODUCT_STATUS.md`.
 
-## 1. Đầu phiên (5 phút)
+## 1. Start of session (5 minutes)
 
-1. Đọc `PRODUCT_STATUS.md`: nhật ký phiên gần nhất, FR đang 🟨/⛔, TBD đã chốt, việc tiếp theo, đề xuất thay đổi chờ duyệt.
-2. Kiểm tra kho thực tế khớp trạng thái ghi (thư mục, test có xanh không: `make check` hoặc test từng khối). Lệch → sửa `PRODUCT_STATUS.md` trước.
-3. Nạp skill: đọc `.claude/clean-code-skill/SKILL.md` (nếu Claude Code chưa tự kích hoạt).
-4. Xác định việc của phiên: theo yêu cầu người dùng; nếu không có, lấy mục "Việc tiếp theo" (ưu tiên High trong giai đoạn hiện tại).
+1. Read `PRODUCT_STATUS.md`: the latest session log, FRs marked 🟨/⛔, closed TBDs, next steps, change proposals awaiting approval.
+2. Check that the actual repo matches the recorded state (folders, are tests green: `make check` or each component's tests). Mismatch → fix `PRODUCT_STATUS.md` first.
+3. Load the skill: read `.claude/clean-code-skill/SKILL.md` (if Claude Code has not activated it automatically).
+4. Decide the session's work: per the user's request; if none, take the "Next steps" item (High priority in the current phase).
 
-Nếu thông tin cần thiết thuộc quyết định con người (TBD, lịch, phạm vi) và không có trong tài liệu: hỏi người dùng ngắn gọn **một lần**, trong lúc đó làm phần không phụ thuộc.
+If the needed information is a human decision (TBD, schedule, scope) and is not in the docs: ask the user briefly **once**, and meanwhile do the parts that do not depend on it.
 
-## 2. Làm một FR – từng bước
+## 2. Building one FR – step by step
 
-| Bước | Việc | Đầu ra |
+| Step | Work | Output |
 |---|---|---|
-| 1. Hiểu | Đọc FR trong `SRS_DIGEST.md` (mệnh đề, ngoại lệ, tiêu chí chấp nhận, BR liên quan); mở PDF SRS đúng trang nếu cần câu chữ gốc | Danh sách hành vi + con số cần đúng |
-| 2. Phụ thuộc | Kiểm TBD/MAN/FR tiền đề; hợp đồng (DR-01/02/03, OpenAPI) liên quan | Giả định ghi vào `PRODUCT_STATUS.md` nếu có |
-| 3. Thiết kế nhỏ | Chọn khối, package, tên theo thuật ngữ SRS; tìm thứ tái sử dụng (skill ref 03) | – |
-| 4. Test trước | Viết test tiêu chí chấp nhận + biên + lỗi (`TESTING.md` §4) | Test đỏ |
-| 5. Cài đặt | Code tối thiểu để xanh; hằng số SRS có tên; lỗi đúng mã | Test xanh |
-| 6. Refactor | Tên, tách hàm, bỏ trùng; không pattern thừa | Test vẫn xanh |
-| 7. Kiểm tra | Linter + test khối + kiểm thử toàn vẹn (nếu pipeline) + `make check` nếu có | Kết quả chạy |
-| 8. Review | `references/08-review-checklist.md` | Sửa mục không đạt |
-| 9. Tài liệu | `PRODUCT_STATUS.md` (FR ✅/🟨, test ID, nhật ký), `TESTING.md` (Test Case ID), `FRONTEND_BACKEND_MAPPING.md` / `SETUP.md` / `RUNBOOK.md` nếu đổi | Tài liệu khớp code |
-| 10. Báo cáo | FR đáp ứng, test + kết quả, giả định, việc còn mở, bước MAN đang chặn | Tin nhắn ngắn |
+| 1. Understand | Read the FR in `SRS_DIGEST.md` (statement, exceptions, acceptance criteria, related BRs); open the SRS PDF at the right page if the exact wording is needed | List of behaviours + numbers that must be exact |
+| 2. Dependencies | Check prerequisite TBD/MAN/FRs; related contracts (DR-01/02/03, OpenAPI) | Assumptions recorded in `PRODUCT_STATUS.md` if any |
+| 3. Small design | Choose component, package, names using SRS terminology; look for things to reuse (skill ref 03) | – |
+| 4. Tests first | Write tests for acceptance criteria + edges + errors (`TESTING.md` §4) | Red tests |
+| 5. Implement | Minimal code to go green; named SRS constants; correct error codes | Green tests |
+| 6. Refactor | Names, extract functions, remove duplication; no unnecessary patterns | Tests still green |
+| 7. Verify | Linter + component tests + integrity tests (for the pipeline) + `make check` if available | Run results |
+| 8. Review | `references/08-review-checklist.md` | Fix failing items |
+| 9. Documentation | `PRODUCT_STATUS.md` (FR ✅/🟨, test IDs, log), `TESTING.md` (Test Case ID), `FRONTEND_BACKEND_MAPPING.md` / `SETUP.md` / `RUNBOOK.md` if changed | Docs match the code |
+| 10. Report | FR delivered, tests + results, assumptions, open items, blocking MAN steps | Short message |
 
-Một FR có thể xong qua nhiều phiên; đánh dấu 🟨 và ghi rõ phần đã/ chưa xong.
+An FR may take several sessions; mark it 🟨 and state clearly what is and is not done.
 
-## 3. Ranh giới AI ↔ con người
+## 3. AI ↔ human boundary
 
-AI **làm được**: viết code, test, script, cấu hình mẫu, `.env.example` (placeholder), bản nháp `openapi.yaml`, bản nháp `configs/attack_rules.yaml`/`evtx_technique_map.csv` (đánh dấu "chưa duyệt"), bản nháp tài liệu, chạy pipeline trên dữ liệu người dùng đã tải sẵn khi được yêu cầu.
+AI **can**: write code, tests, scripts, sample configs, `.env.example` (placeholders), a draft `openapi.yaml`, draft `configs/attack_rules.yaml`/`evtx_technique_map.csv` (marked "not reviewed"), draft documents, and run the pipeline on data the user has already downloaded when asked.
 
-AI **không làm** (bước MAN – Planning Chương 3, lý do L1–L5):
+AI **does not** (MAN steps – Planning chapter 3, reasons L1–L5):
 
-| Loại | Ví dụ | Bước |
+| Type | Examples | Step |
 |---|---|---|
-| Pháp lý / giấy phép | Chấp nhận điều khoản Kaggle, đọc và quyết định giấy phép LMD-2023, GPL-3.0 | MAN-DATA-001..004 |
-| Danh tính / bí mật | Tạo tài khoản, API token, khóa LLM; sinh và ghi giá trị `.env` thật; thu hồi khóa | MAN-ACC-002..004 |
-| Phán đoán chuyên môn | Ký duyệt ánh xạ schema/ATT&CK (`reviewed_by`), chốt danh sách T3, quyết định PASS/WARN/FAIL rò rỉ, duyệt split, kiểm tra kết quả "quá đẹp", đọc kiểm diễn giải LLM | MAN-REV-*, MAN-EXP-003/004 |
-| Quyết định | Chốt bất kỳ TBD; đổi phạm vi; phê duyệt thay đổi SRS | Phụ lục F, I.3 |
-| Đóng băng | Tạo tag `results-v1`, sửa/ghi đè số liệu đã đóng băng | MAN-EXP-006 |
-| Người–người / cuối cùng | Ký hợp đồng API, đánh giá UX, chạy máy sạch, rà bí mật cuối, demo với GV, nộp bài | MAN-SYS-*, MAN-ADV-*, MAN-DOC-* |
+| Legal / licenses | Accept Kaggle terms, read and decide on the LMD-2023 license, GPL-3.0 | MAN-DATA-001..004 |
+| Identity / secrets | Create accounts, API tokens, LLM keys; generate and write real `.env` values; revoke keys | MAN-ACC-002..004 |
+| Expert judgement | Sign off schema/ATT&CK mappings (`reviewed_by`), fix the T3 list, decide the PASS/WARN/FAIL leakage verdict, approve splits, check "too good" results, review LLM explanations | MAN-REV-*, MAN-EXP-003/004 |
+| Decisions | Close any TBD; change scope; approve SRS changes | Appendix F, I.3 |
+| Freezing | Create the `results-v1` tag, edit/overwrite frozen numbers | MAN-EXP-006 |
+| Person-to-person / final | Sign the API contract, UX review, clean-machine run, final secrets sweep, demo with the instructor, submission | MAN-SYS-*, MAN-ADV-*, MAN-DOC-* |
 
-Khi bị chặn bởi bước MAN: nêu mã bước, tiếp tục bằng fixture tổng hợp/cấu hình mặc định có đánh dấu, ghi ⛔ hoặc giả định vào `PRODUCT_STATUS.md`.
+When blocked by a MAN step: name the step ID, continue with synthetic fixtures/marked default configs, and record ⛔ or the assumption in `PRODUCT_STATUS.md`.
 
-AI chỉ commit/push/tạo PR khi người dùng yêu cầu.
+AI commits/pushes/creates PRs only when the user asks, and never adds AI co-author trailers.
 
-## 4. Khi phát hiện SRS chưa rõ hoặc cần đổi
+## 4. When the SRS is unclear or needs changing
 
-1. Không âm thầm đổi hành vi/hợp đồng.
-2. Ghi vào `PRODUCT_STATUS.md` §9 theo mẫu:
-
-```
-| # | Vấn đề (mã yêu cầu, trang SRS) | Đề xuất + tác động (UC, hợp đồng, test, artifact) | Chờ chốt |
-```
-
-3. Nếu cần làm tiếp: chọn phương án ít rủi ro nhất, cô lập sau cấu hình/hằng số để đổi dễ, ghi rõ là giả định.
-4. Khi trưởng nhóm duyệt: cập nhật `SRS_DIGEST.md` + ghi chú cần sửa PDF SRS (Lịch sử phiên bản) – việc sửa PDF là của con người (MAN-ADV-003).
-
-## 5. Cuối phiên (bắt buộc)
-
-Cập nhật `PRODUCT_STATUS.md`:
-
-- Bảng FR/NFR: trạng thái + Test.
-- Mục 7 "Việc tiếp theo": 1–3 việc cụ thể kế tiếp.
-- Mục 8 "Rủi ro", mục 10 "Quyết định kỹ thuật" nếu có.
-- Thêm một dòng vào đầu "Nhật ký phiên":
+1. Never change behaviour/contracts silently.
+2. Record it in `PRODUCT_STATUS.md` §9 using the template:
 
 ```
-| YYYY-MM-DD | <AI/tên> | <đã làm, ngắn> | <FR-...> | <còn mở / bị chặn bởi MAN-...> |
+| # | Issue (requirement ID, SRS page) | Proposal + impact (UC, contract, tests, artifact) | Awaiting decision |
 ```
 
-## 6. Mẫu báo cáo cuối việc
+3. If work must continue: choose the lowest-risk option, isolate it behind config/constants so it is easy to change, and mark it clearly as an assumption.
+4. When the team lead approves: update `SRS_DIGEST.md` + note that the SRS PDF needs editing (Version history) – editing the PDF is a human task (MAN-ADV-003).
+
+## 5. End of session (mandatory)
+
+Update `PRODUCT_STATUS.md`:
+
+- FR/NFR tables: status + Tests.
+- Section 7 "Next steps": the next 1–3 concrete tasks.
+- Section 8 "Risks", section 10 "Technical decisions" if any.
+- Add one row at the top of the "Session log":
 
 ```
-Đã làm: FR-ING-005 (đầy đủ) – gom cảnh báo theo host + phân mức độ.
-Test: TC-ING-005-01..06 (api/src/test/.../AlertGrouperTest, SeverityClassifierTest) – xanh; ./mvnw verify xanh.
-Giả định: mốc mức độ mặc định 0,25/0,5/0,75 (TBD-05 chưa chốt).
-Còn mở: phát /topic/alerts (FR-ING-006) chưa nối.
-Cần người: review chéo AlertStateMachine (MAN-SYS-006).
+| YYYY-MM-DD | <AI/name> | <what was done, short> | <FR-...> | <open / blocked by MAN-...> |
 ```
 
-## 7. Thứ tự ưu tiên khi thời gian gấp
+## 6. End-of-task report template
 
-1. Luồng demo High: nạp artifact → Tổng quan/Cảnh báo/chi tiết → phát lại + chèn tấn công + dự phòng → So sánh mô hình.
-2. Toàn vẹn kết quả (BR-03..06) và bảo mật (NFR-SEC) – điều kiện nghiệm thu bắt buộc.
-3. Medium rẻ và có giá trị trình diễn (phân loại cảnh báo, CSV, Benchmark, heatmap, Cài đặt) cho đủ ≥ 16/20.
-4. Low (FR-SET-002) chỉ sau G4.
+```
+Done: FR-ING-005 (complete) – group alerts by host + severity classification.
+Tests: TC-ING-005-01..06 (api/src/test/.../AlertGrouperTest, SeverityClassifierTest) – green; ./mvnw verify green.
+Assumptions: default severity boundaries 0.25/0.5/0.75 (TBD-05 not closed).
+Open: publishing /topic/alerts (FR-ING-006) not wired yet.
+Needs a human: cross-review of AlertStateMachine (MAN-SYS-006).
+```
 
-Phương án dự phòng chấp nhận được theo SRS/Planning: dùng điểm tính sẵn khi ML chậm; 1 seed (`n_seeds=1`) khi hết thời gian huấn luyện chuỗi; bỏ mô hình lỗi khỏi ensemble; tắt LLM giữ SHAP; frontend đọc JSON tĩnh nếu API trễ (R6). Mọi phương án dự phòng phải ghi vào `PRODUCT_STATUS.md` và báo cáo.
+## 7. Priorities when time is short
+
+1. High demo flow: import artifact → Overview/Alerts/details → replay + attack injection + fallback → Model comparison.
+2. Result integrity (BR-03..06) and security (NFR-SEC) – mandatory acceptance conditions.
+3. Cheap Medium items with demo value (alert triage, CSV, Benchmark, heatmap, Settings) to reach ≥ 16/20.
+4. Low (FR-SET-002) only after G4.
+
+Fallbacks accepted by the SRS/Planning: use precomputed scores when ML is slow; 1 seed (`n_seeds=1`) when time runs out for sequence training; drop a failing model from the ensemble; disable the LLM and keep SHAP; the frontend reads static JSON if the API is late (R6). Every fallback must be recorded in `PRODUCT_STATUS.md` and the report.

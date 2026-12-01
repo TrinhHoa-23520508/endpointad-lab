@@ -1,62 +1,66 @@
-# 08. Checklist review trước khi báo hoàn thành
+# 08. Review checklist before reporting completion
 
-Tự duyệt từng mục. Mục nào không đạt thì sửa rồi mới báo xong. Với phần mã thuộc danh sách review chéo bắt buộc của MAN-SYS-006 (`split`, `calibrate`, `ensemble`, `evaluate`, `SecurityConfig`, `AlertStateMachine`, `ReplayService`), nêu rõ trong báo cáo rằng cần người review và ghi mã FR liên quan.
+Self-review each item. Fix anything that fails before reporting done. For code on the mandatory cross-review list of MAN-SYS-006 (`split`, `calibrate`, `ensemble`, `evaluate`, `SecurityConfig`, `AlertStateMachine`, `ReplayService`), state in the report that a human review is needed and give the related FR ID.
 
-## Truy vết và phạm vi
+## Traceability and scope
 
-- [ ] Thay đổi gắn với mã FR/NFR/BR/DR cụ thể; không thêm thứ ngoài SRS (H.4 Ngoài phạm vi).
-- [ ] Hành vi khớp mệnh đề bắt buộc, ngoại lệ và tiêu chí chấp nhận của FR; con số lấy đúng từ SRS.
-- [ ] Không phụ thuộc vào TBD chưa chốt mà không ghi rõ giả định trong `PRODUCT_STATUS.md`.
-- [ ] Không làm thay bước MAN (chấp nhận giấy phép, tạo khóa, ký duyệt, chốt TBD, đóng băng kết quả).
-- [ ] Hợp đồng (DR-01/02/03, OpenAPI, STOMP) không bị đổi âm thầm; nếu đổi đã đi theo Phụ lục I.3 và cập nhật tài liệu.
+- [ ] The change is tied to specific FR/NFR/BR/DR IDs; nothing outside the SRS (H.4 Out of scope).
+- [ ] Behaviour matches the FR's mandatory statement, exceptions and acceptance criteria; numbers taken exactly from the SRS.
+- [ ] No dependency on an unclosed TBD without the assumption recorded in `PRODUCT_STATUS.md`.
+- [ ] No MAN steps done on a human's behalf (accepting licenses, creating keys, sign-offs, closing TBDs, freezing results).
+- [ ] Contracts (DR-01/02/03, OpenAPI, STOMP) not changed silently; any change went through Appendix I.3 and updated the docs.
 
-## Toàn vẹn kết quả và dữ liệu
+## Result and data integrity
 
-- [ ] Không trường cấm trong đặc trưng (BR-03); calibrate/ensemble không đọc test (BR-04); split không giao nhau (BR-05); dữ liệu cấy chỉ ở test (BR-06).
-- [ ] Phát lại chỉ dùng split test (BR-07); số liệu dashboard lấy từ artifact, không sửa tay (BR-08).
-- [ ] N/A kèm lý do, không thay bằng 0 (BR-14).
-- [ ] Seed tường minh; chạy lại cho cùng kết quả.
-- [ ] Không dữ liệu thô, artifact, `.env` trong thay đổi (BR-02, NFR-DAT-001).
+- [ ] No forbidden fields in features (BR-03); calibrate/ensemble never read test (BR-04); splits do not overlap (BR-05); injected data only in test (BR-06).
+- [ ] Replay only uses the test split (BR-07); dashboard numbers come from the artifact, never edited by hand (BR-08).
+- [ ] N/A with a reason, never replaced by 0 (BR-14).
+- [ ] Explicit seeds; reruns give the same results.
+- [ ] No raw data, artifacts or `.env` in the change (BR-02, NFR-DAT-001).
 
-## Bảo mật
+## Security
 
-- [ ] Mọi endpoint mới có kiểm tra vai trò phía server theo Bảng 72 và có test quyền.
-- [ ] Đầu vào kiểm kích thước/kiểu/miền theo Bảng 7; truy vấn tham số hóa; CSV xuất có thoát injection.
-- [ ] Không bí mật trong frontend, log, response, artifact, tệp xuất (BR-13).
-- [ ] Không render HTML từ dữ liệu log.
-- [ ] Thao tác cần audit (Mục 4.10) đã ghi `AuditLog`.
+- [ ] Every new endpoint has a server-side role check per Table 72 and a permission test.
+- [ ] Inputs checked for size/type/domain per Table 7; parameterized queries; CSV exports escape injection.
+- [ ] No secrets in the frontend, logs, responses, artifacts or exported files (BR-13).
+- [ ] No HTML rendered from log data.
+- [ ] Operations that need auditing (section 4.10) write an `AuditLog`.
 
-## Code sạch
+## Clean code
 
-- [ ] Tên theo thuật ngữ SRS, đơn vị trong tên.
-- [ ] Hàm ngắn, một việc, ≤ 3 tham số, không cờ boolean rẽ nhánh.
-- [ ] Không số ma thuật; ngưỡng SRS là hằng số/cấu hình có tên ở một nơi.
-- [ ] Tri thức nghiệp vụ chỉ ở một nơi (file 03).
-- [ ] Logic nghiệp vụ không nằm trong controller/component/route handler.
-- [ ] Lỗi dùng đúng mã SRS, định dạng Problem Details; không nuốt lỗi.
-- [ ] Thời gian qua `Clock`/tham số; ngẫu nhiên qua seed.
-- [ ] Pattern (nếu có) trả lời được ba câu hỏi ở file 02.
+- [ ] Names use SRS terminology, units in names.
+- [ ] Short functions doing one thing, ≤ 3 parameters, no boolean flag branching.
+- [ ] No magic numbers; SRS thresholds are named constants/config in one place.
+- [ ] Business knowledge lives in one place only (file 03).
+- [ ] No business logic in controllers/components/route handlers.
+- [ ] Errors use the right SRS codes in Problem Details format; no swallowed errors.
+- [ ] Time via `Clock`/parameters; randomness via seeds.
+- [ ] Any pattern used answers the three questions in file 02.
 
-## Comment
+## Comments
 
-- [ ] Không comment mô tả code, code chết, lịch sử, banner.
-- [ ] Comment còn lại nêu "tại sao" hoặc tham chiếu mã yêu cầu đúng.
-- [ ] TODO (nếu có) có mã theo dõi và đã ghi vào `PRODUCT_STATUS.md`.
+- [ ] No comments restating code, no dead code, history or banners.
+- [ ] Remaining comments state "why" or reference a correct requirement ID.
+- [ ] TODOs (if any) have a tracking ID and are recorded in `PRODUCT_STATUS.md`.
 
-## Test
+## Tests
 
-- [ ] Tiêu chí chấp nhận của FR có test; thêm test biên và test lỗi.
-- [ ] Thao tác idempotent có test gửi hai lần; state machine có test cạnh cấm.
-- [ ] DB test bằng Testcontainers PostgreSQL 16, không mock repository.
-- [ ] Không `sleep`, không phụ thuộc thứ tự, không gọi dịch vụ ngoài thật (Kaggle, LLM).
-- [ ] Toàn bộ test xanh; linter sạch; `make check` xanh nếu đã có; coverage không giảm.
-- [ ] `local-docs/TESTING.md` cập nhật Test Case ID đã viết.
+- [ ] The FR acceptance criterion has a test; boundary and error tests added.
+- [ ] Idempotent operations tested by sending twice; state machines tested for forbidden edges.
+- [ ] DB tests use Testcontainers PostgreSQL 16, no mocked repositories.
+- [ ] No `sleep`, no order dependence, no real external services (Kaggle, LLM).
+- [ ] All tests green; linters clean; `make check` green if available; coverage not lower.
+- [ ] `local-docs/TESTING.md` updated with the Test Case IDs written.
 
-## Tài liệu
+## Documentation
 
-- [ ] `local-docs/PRODUCT_STATUS.md` cập nhật trạng thái FR, việc tiếp theo, rủi ro, giả định.
-- [ ] `FRONTEND_BACKEND_MAPPING.md` / `SETUP.md` / `RUNBOOK.md` cập nhật nếu endpoint, biến môi trường, lệnh thay đổi.
+- [ ] `local-docs/PRODUCT_STATUS.md` updated: FR status, next steps, risks, assumptions.
+- [ ] `FRONTEND_BACKEND_MAPPING.md` / `SETUP.md` / `RUNBOOK.md` updated if endpoints, environment variables or commands changed (in English).
 
-## Báo cáo cuối
+## Git
 
-Nêu ngắn gọn: FR nào đáp ứng (toàn bộ/một phần), test đã thêm và kết quả chạy, giả định đã dùng, điều còn mở và bước MAN đang chặn (nếu có). Không kể lại từng bước.
+- [ ] Commit/push only when the user asked; no `Co-Authored-By` (AI) trailers, no "Generated with Claude Code" lines.
+
+## Final report
+
+State briefly: which FRs were delivered (fully/partly), tests added and their results, assumptions used, open items and blocking MAN steps (if any). Do not retell every step.

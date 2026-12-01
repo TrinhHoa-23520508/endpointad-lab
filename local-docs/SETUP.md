@@ -1,145 +1,149 @@
-# Cài đặt môi trường – EndpointAD Lab
+# Environment setup – EndpointAD Lab
 
-Nguồn: SRS 2.4–2.7, NFR-AVL-001, NFR-PRT-001; Planning MAN-ACC-001..006, MAN-DATA-001..006, Phụ lục A. Các lệnh phụ thuộc mã chưa tồn tại được đánh dấu **(dự kiến)** – khi cài đặt xong, cập nhật lệnh thật và bỏ nhãn.
+Sources: SRS 2.4–2.7, NFR-AVL-001, NFR-PRT-001; Planning MAN-ACC-001..006, MAN-DATA-001..006, Appendix A. For the fastest path for team members see `TEAM_SETUP_TRAINING_GUIDE.md`.
 
-## 1. Yêu cầu máy
+## 1. Machine requirements
 
-| Thành phần | Yêu cầu |
+| Item | Requirement |
 |---|---|
-| Máy chạy demo | ≥ 4 nhân CPU, **16 GiB RAM**, 20 GiB trống, không cần GPU |
-| Hệ điều hành | Linux, Windows (WSL2) hoặc macOS có Docker; image `linux/amd64` (ghi chú riêng cho arm64) |
-| Docker | Docker Desktop (Windows/macOS) hoặc Docker Engine + Compose plugin, bản ổn định hiện hành |
-| Windows | Bật WSL2; tạo `%UserProfile%\.wslconfig` với `memory=8GB` trở lên cho máy 16 GiB |
-| Phát triển api | JDK 21, Maven hoặc Gradle (wrapper trong `api/`) |
-| Phát triển pipeline/ml-service | Python 3.11 |
-| Phát triển web | Node.js LTS + npm |
-| Trình duyệt | Chrome, Edge, Firefox (2 bản ổn định gần nhất), ≥ 1366×768 (demo 1920×1080) |
-| Huấn luyện học sâu | Google Colab GPU (khuyến nghị, MAN-ACC-006) |
+| Demo machine | ≥ 4 CPU cores, **16 GiB RAM**, 20 GiB free, no GPU needed |
+| Operating system | Linux, Windows (WSL2) or macOS with Docker; `linux/amd64` images (separate note for arm64) |
+| Docker | Docker Desktop (Windows/macOS) or Docker Engine + Compose plugin, current stable release |
+| Windows | Enable WSL2; create `%UserProfile%\.wslconfig` with `memory=8GB` or more on a 16 GiB machine |
+| API development | JDK 21, Maven (wrapper in `api/`) |
+| Pipeline/ml-service development | Python 3.12 (SRS says 3.11 – see PRODUCT_STATUS §9 #4) |
+| Web development | Node.js LTS + npm |
+| Browser | Chrome, Edge, Firefox (latest 2 stable versions), ≥ 1366×768 (demo 1920×1080) |
+| Training on full real data | Google Colab High-RAM (recommended, MAN-ACC-006) – a 16 GB laptop is not enough for full LMD-2023 |
 
-Kiểm tra: `docker compose version`, `docker run hello-world`, `java -version`, `python --version`, `node --version`. Ghi phiên bản Docker, HĐH, RAM vào bảng môi trường của nhóm (MAN-ACC-005).
+Check: `docker compose version`, `docker run hello-world`, `java -version`, `python --version`, `node --version`. Record the Docker version, OS and RAM in the team environment table (MAN-ACC-005).
 
-## 2. Kho mã
+## 2. Repository
 
-- Kho riêng tư `endpointad-lab`, thư mục: `pipeline/`, `ml-service/`, `api/`, `web/`, `docs/`, `tools/`, `configs/` (MAN-ACC-001).
-- `.gitignore` tối thiểu: `.env`, `data/`, `artifacts/`, `*.parquet`, `*.evtx`, `*.joblib`, `*.pt` (giữ ngoại lệ cho `data/raw/CHECKSUMS.txt`).
-- Nhánh `main` bảo vệ: PR + 1 người duyệt.
+- GitHub `TrinhHoa-23520508/endpointad-lab`, folders: `pipeline/`, `ml-service/`, `api/`, `web/`, `docs/`, `tools/`, `configs/`, `scripts/` (MAN-ACC-001).
+- Minimum `.gitignore`: `.env`, `data/`, `artifacts/`, `*.parquet`, `*.evtx`, `*.joblib`, `*.pt` (keep the exception for `data/raw/CHECKSUMS.txt`).
+- Protected `main` branch: PR + 1 reviewer.
 
-## 3. Biến môi trường (`.env`)
+## 3. Environment variables (`.env`)
 
-Sao chép `.env.example` → `.env`. **Không commit `.env`**; gửi qua kênh riêng tư (MAN-ACC-004); ghi người giữ/ngày tạo (không ghi giá trị) vào `docs/secrets_owner.md`.
+Copy `.env.example` → `.env` (`scripts\ead.ps1 setup` does this). **Never commit `.env`**; share it over a private channel (MAN-ACC-004); record the owner/creation date (not the value) in `docs/secrets_owner.md`.
 
-Mẫu `.env.example` (Planning Phụ lục A.1):
+`.env.example` template (Planning Appendix A.1):
 
 ```dotenv
 # ---- PostgreSQL ----
 POSTGRES_DB=endpointad
 POSTGRES_USER=endpointad
-POSTGRES_PASSWORD=<đặt mật khẩu mạnh>
+POSTGRES_PASSWORD=<set a strong password>
 
 # ---- API (Spring Boot) ----
 JWT_SECRET=<openssl rand -base64 48>
 INGEST_TOKEN=<openssl rand -hex 24>
-SEED_ADMIN_PASSWORD=<>=10 ký tự, có chữ và số>
+SEED_ADMIN_PASSWORD=<>=10 characters, letters and digits>
 SEED_ANALYST_PASSWORD=<...>
 SEED_VIEWER_PASSWORD=<...>
-ML_SERVICE_URL=http://ml:8000
 ML_TIMEOUT_MS=200
+ML_BATCH_TIMEOUT_MS=10000
 
 # ---- Pipeline / ML Service ----
-ANON_KEY=<openssl rand -base64 48>
-ARTIFACT_DIR=/artifacts
+ANON_KEY=<openssl rand -base64 48>   # the whole team uses the SAME value
+ACTIVE_RUN_ID=
 LLM_PROVIDER=gemini            # gemini | groq | openrouter  (TBD-02)
-LLM_MODEL=<tên mô hình chép từ bảng điều khiển>
-LLM_API_KEY=<khóa API - KHÔNG commit>
+LLM_MODEL=<exact model name copied from the provider console>
+LLM_API_KEY=<API key - NEVER commit>
 LLM_FALLBACK_PROVIDER=groq
 LLM_FALLBACK_API_KEY=<...>
 ```
 
-Sinh giá trị (do con người chạy):
+Generating values (run by a human):
 
 ```bash
-openssl rand -base64 48   # JWT_SECRET, ANON_KEY (khóa JWT ≥ 256 bit – NFR-SEC-001)
-openssl rand -hex 24      # INGEST_TOKEN (32–64 ký tự)
+openssl rand -base64 48   # JWT_SECRET, ANON_KEY (JWT key ≥ 256 bits – NFR-SEC-001)
+openssl rand -hex 24      # INGEST_TOKEN (32–64 characters)
+# without openssl: python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-Kiểm tra: `docker compose config` không báo thiếu biến; `git status` không hiện `.env`.
+Check: `docker compose config` reports no missing variables; `git status` does not show `.env`.
 
-Ràng buộc: tên tài khoản seed (đề xuất `admin`, `analyst`, `viewer`) 3–32 ký tự `[a-z0-9._-]`; mật khẩu 10–128 ký tự, có chữ và số. API tự tạo 3 tài khoản này khi DB chưa có người dùng (FR-AUT-004).
+Constraints: seed account names (`admin`, `analyst`, `viewer`) 3–32 characters `[a-z0-9._-]`; passwords 10–128 characters with letters and digits. The API creates these 3 accounts automatically when the DB has no users (FR-AUT-004).
 
-## 4. Dữ liệu (bước thủ công – con người làm)
+## 4. Data (manual steps – done by humans)
 
-Dữ liệu thô nằm ở `data/raw/<source>/`, **không** vào Git, không nộp. AI không tự tải hay chấp nhận giấy phép.
+Raw data lives in `data/raw/<source>/`, **never** in Git, never submitted.
+
+Automated: `python scripts/fetch_datasets.py` (or `scripts\ead.ps1 fetch-data`, or the Colab notebook) downloads all three sources into the expected layout and writes `data/raw/CHECKSUMS.txt`. Requirements: a Kaggle token (`KAGGLE_USERNAME` + `KAGGLE_KEY` or `~/.kaggle/kaggle.json`, BETH terms accepted once on kaggle.com) and a RAR extractor (Windows 10/11 built-in `tar.exe`, `unrar` on Linux, `7zip` on macOS). Manual equivalent:
 
 ```bash
-# BETH (MAN-DATA-001) – cần Kaggle token (MAN-ACC-002)
-export KAGGLE_API_TOKEN=<token>          # hoặc ~/.kaggle/kaggle.json (chmod 600)
+# BETH (MAN-DATA-001) – needs a Kaggle token (MAN-ACC-002)
 kaggle datasets download -d katehighnam/beth-dataset -p data/raw/beth --unzip
 wc -l data/raw/beth/labelled_*_data.csv
 
 # EVTX-ATTACK-SAMPLES (MAN-DATA-004) – GPL-3.0
 git clone --depth 1 https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES data/raw/evtx_attack
-git -C data/raw/evtx_attack rev-parse HEAD >> docs/data_sources.md
 
-# LMD-2023 (MAN-DATA-002): theo README kho tác giả
-# https://github.com/ChristosSmiliotopoulos/Lateral-Movement-Dataset--LMD_Collections
-# → data/raw/lmd2023/ ; kiểm Normal 1.611.637 / EoRS 110.746 / EoHT 30.507 (±1%)
-# Nếu không dùng được → TBD-01 = ATLASv2 (MAN-DATA-003, arXiv:2401.01341, một kịch bản single-host s1–s4)
+# LMD-2023 (MAN-DATA-002): the author's GitHub repo points to a Google Drive folder
+# https://drive.google.com/drive/folders/1PkJiGpD0Kn1rV8GC9m2b_eWvqQTSa1eH → LMD-2023/LMD-2023.rar
+# Extract the nested "LMD-2023 [1.75M Elements].rar" and keep ONLY
+#   "LMD-2023 [1.75M Elements][Labelled]checked.csv" → data/raw/lmd2023/
+# Expected: Normal 1,611,619 / EoRS 110,710 / EoHT 30,507 (published 1,611,637 / 110,746 / 30,507, within ±1%)
+# If unusable → TBD-01 = ATLASv2 (MAN-DATA-003, arXiv:2401.01341)
 
-# Checksum (MAN-DATA-005) – CHECKSUMS.txt được commit, dữ liệu thì không
-find data/raw -type f \( -name "*.csv" -o -name "*.evtx" -o -name "*.zip" \) \
-  -exec sha256sum {} \; | sort -k2 > data/raw/CHECKSUMS.txt
+# Checksums (MAN-DATA-005) – CHECKSUMS.txt is committed, the data is not
+find data/raw -type f -name "*.csv" -exec sha256sum {} \; | sort -k2 > data/raw/CHECKSUMS.txt
 ```
 
-Bố cục mong đợi:
+Expected layout:
 
 ```
 data/raw/beth/labelled_training_data.csv
 data/raw/beth/labelled_validation_data.csv
 data/raw/beth/labelled_testing_data.csv
-data/raw/lmd2023/...            (CSV gán nhãn; EVTX nếu có)
-data/raw/evtx_attack/...        (bản clone)
+data/raw/lmd2023/LMD-2023_1.75M_Labelled.csv
+data/raw/evtx_attack/...        (the clone)
 data/raw/CHECKSUMS.txt
 ```
 
-`docs/data_sources.md` ghi: tên, URL thật, ngày tải, người tải, giấy phép, yêu cầu trích dẫn, commit (nếu git).
+`docs/data_sources.md` records: name, real URL, download date, who downloaded, license, citation requirements, commit (for git sources).
 
-## 5. Chạy toàn hệ thống (NFR-AVL-001)
+## 5. Running the whole system (NFR-AVL-001)
 
 ```bash
-cp .env.example .env              # rồi điền giá trị (con người)
-mkdir -p artifacts                # đặt artifacts/<run_id>/ vào đây
-docker compose up -d --build      # lần đầu ≤ 10 phút; có image ≤ 2 phút
-docker compose ps                 # db, ml, api, web đều healthy
+cp .env.example .env              # then fill in the values (human)
+mkdir -p artifacts                # put artifacts/<run_id>/ here
+docker compose up -d --build      # first time ≤ 10 minutes; with cached images ≤ 2 minutes
+docker compose ps                 # db, ml, api, web all healthy
 ```
 
-Sức khỏe: API `GET /actuator/health` = UP; ML `GET /health` (chỉ trong mạng Docker). Mở dashboard theo cổng của `web` trong `docker-compose.yml` (sơ đồ SRS ghi 8080/8081 – chốt khi viết compose, cập nhật ở đây). Swagger UI: `/swagger-ui.html`.
+Health: API `GET /actuator/health` = UP; ML `GET /health` (only inside the Docker network). Dashboard: http://localhost:8080 (web); API/Swagger: http://localhost:8081/swagger-ui.html.
 
-Sau khi lên: đăng nhập ADMIN → Quản trị → Nạp artifact (chọn `run_id`) → kiểm trang So sánh khớp `metrics.json`.
+After start-up: log in as ADMIN → Admin → Import artifact (choose `run_id`) → check that the Model comparison page matches `metrics.json`. Or from the command line: `python scripts/import_artifact.py artifacts/<run_id>` (validates, imports and activates).
 
-Máy yếu: chỉ chạy `web` + `api` trỏ tới `db`/`ml` trên máy demo cùng LAN (MAN-ACC-005 dự phòng).
+Weak machine: run only `web` + `api` pointing at `db`/`ml` on a demo machine in the same LAN (MAN-ACC-005 fallback).
 
-## 6. Phát triển từng khối (dự kiến)
+## 6. Developing each component
 
-### pipeline (Python 3.11)
+### pipeline (Python 3.12)
 
 ```bash
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r pipeline/requirements.txt
+pip install -r pipeline/requirements-train.txt -r pipeline/requirements-data.txt
 python -m pipeline.data build --config configs/bench.yaml
 python -m pipeline.models run --config configs/exp.yaml
-python tools/validate_artifact.py artifacts/<run_id>
+python -m pipeline.models export --config configs/exp.yaml --out artifacts/
+python tools/validate_artifact.py artifacts/<run_id> --load
 python tools/verify_metrics.py artifacts/<run_id>
+python tools/model_report.py artifacts/<run_id>
 ruff check pipeline tools && ruff format --check pipeline tools
-pytest pipeline
+pytest pipeline tools
 ```
 
-Mô hình chuỗi trên Colab (MAN-ACC-006): thư mục Drive riêng tư `EndpointAD/`, tải `windows.parquet`, từ điển key, cấu hình; mở `pipeline/notebooks/train_sequence.ipynb`, chọn GPU, ghi loại GPU vào `manifest.json`; lưu checkpoint mỗi epoch; tải trọng số về `artifacts/` rồi chạy `evaluate` trên máy chính.
+Full training on Colab (MAN-ACC-006): `pipeline/notebooks/EndpointAD_full_pipeline.ipynb` – see `TEAM_SETUP_TRAINING_GUIDE.md` §2.
 
 ### ml-service
 
 ```bash
 pip install -r ml-service/requirements.txt
-ARTIFACT_DIR=./artifacts/<run_id> uvicorn app.main:app --port 8000   # chạy từ ml-service/
+ARTIFACT_DIR=../artifacts uvicorn app.main:app --port 8000   # run from ml-service/ with PYTHONPATH=..:.
 pytest ml-service
 ```
 
@@ -147,9 +151,8 @@ pytest ml-service
 
 ```bash
 cd api
-./mvnw spotless:apply
-./mvnw verify            # test + Testcontainers (cần Docker) + JaCoCo
-./mvnw spring-boot:run   # cần PostgreSQL 16 (docker compose up -d db)
+./mvnw verify            # tests + Testcontainers (needs Docker) + JaCoCo
+./mvnw spring-boot:run   # needs PostgreSQL 16 (docker compose up -d db)
 ```
 
 ### web
@@ -157,23 +160,22 @@ cd api
 ```bash
 cd web
 npm ci
-npm run dev              # Vite; proxy /api và /ws tới api
+npm run dev              # Vite; proxies /api and /ws to the api
+npm run dev:mock         # runs against the built-in mock layer, no API needed
 npm run lint && npm run test
-npm run build            # kiểm: grep khóa LLM trong dist/ phải rỗng
+npm run build            # check: grepping dist/ for LLM keys must return nothing
 ```
 
-Trước khi API thật sẵn sàng: mock từ `docs/openapi.yaml` bằng Prism (MAN-SYS-001), ví dụ `npx @stoplight/prism-cli mock docs/openapi.yaml`.
-
-### Kiểm tra gộp
+### Combined checks
 
 ```bash
-make check       # lint + test mọi khối + 4 kiểm thử toàn vẹn (dự kiến)
-make reproduce   # sinh lại mọi bảng/hình từ dữ liệu thô (dự kiến)
+make check       # lint + tests of every component (Windows: scripts\ead.ps1 check)
+make reproduce   # rebuild benchmark → train → export from raw data
 ```
 
 ## 7. LLM (MAN-ACC-003, TBD-02)
 
-- Tạo khóa ở Google AI Studio (Gemini API); chép **tên mô hình chính xác** từ bảng điều khiển vào `LLM_MODEL` (không chép từ hướng dẫn cũ).
-- Ghi RPM/RPD vào `docs/llm_quota.md`; nhu cầu: 50 diễn giải × 3 kịch bản = 150 lời gọi tạo sẵn + 100 dự phòng khi demo.
-- Khóa dự phòng Groq hoặc OpenRouter; thử một lời gọi qua ML Service với mỗi khóa.
-- Không có khóa dùng được → tắt FR-XAI-003 (Medium), giữ SHAP, ghi rõ trong báo cáo.
+- Create a key in Google AI Studio (Gemini API); copy the **exact model name** from the console into `LLM_MODEL` (not from old guides).
+- Record RPM/RPD in `docs/llm_quota.md`; need: 50 explanations × 3 scenarios = 150 precomputed calls + 100 spare for the demo.
+- Fallback key from Groq or OpenRouter; test one call through the ML Service with each key.
+- No usable key → disable FR-XAI-003 (Medium), keep SHAP, and state it clearly in the report.

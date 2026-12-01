@@ -1,195 +1,197 @@
-# Trạng thái sản phẩm – EndpointAD Lab
+# Product status – EndpointAD Lab
 
-> Tệp sống. **Mỗi phiên AI/thành viên cập nhật cuối phiên**: bảng FR, quyết định, rủi ro, việc tiếp theo, nhật ký phiên. Không xóa lịch sử nhật ký; thêm dòng mới ở đầu.
+> Living file. **Every AI session/team member updates it at the end of the session**: FR table, decisions, risks, next steps, session log. Never delete log history; add new rows at the top.
 
-- Cập nhật lần cuối: **2026-12-01** (pipeline dữ liệu thật chạy được đầu-cuối; notebook Colab tự động; đẩy GitHub)
-- Phiên bản yêu cầu: SRS v1.0 (24/11/2026), Planning v1.0
-- Artifact đang hoạt động (`run_id`): `20261201-0617-demo000` (**dữ liệu tổng hợp**, `synthetic: true`, tạo lại 01/12 sau khi đổi đặc trưng float32) – SHA-256 `566612685072e174fc07945c7d1ea2faf6e52d0955e45ec84e34d57871cd622f`
-- Tag kết quả: chưa có (`results-v1` do TN tạo ở MAN-EXP-006, chỉ sau khi chạy trên dữ liệu thật)
+- Last updated: **2026-12-01** (real-data pipeline runs end to end; automated Colab notebook; pushed to GitHub; docs translated to English)
+- Requirements version: SRS v1.0 (24/11/2026), Planning v1.0
+- Active artifact (`run_id`): `20261201-0617-demo000` (**synthetic data**, `synthetic: true`, regenerated 01/12 after the float32 feature change) – SHA-256 `566612685072e174fc07945c7d1ea2faf6e52d0955e45ec84e34d57871cd622f`
+- Results tag: none yet (`results-v1` is created by the team lead in MAN-EXP-006, only after running on real data)
 
-## 1. Tình trạng kho mã
+## 1. Repository state
 
-Kho Git: GitHub `TrinhHoa-23520508/endpointad-lab` nhánh `main` (commit đầu 01/12). Đủ 4 khối + công cụ:
+Git: GitHub `TrinhHoa-23520508/endpointad-lab` branch `main` (first commit 01/12, public). All 4 components + tooling:
 
-| Khối | Thư mục | Trạng thái | Kiểm tra |
+| Component | Folder | State | Checks |
 |---|---|---|---|
-| Pipeline dữ liệu | `pipeline/data`, `pipeline/common`, `configs/bench.yaml`, `configs/attack_rules.yaml` (12 luật nháp, `approved: false`), `configs/evtx_technique_map.csv` (nháp, đường dẫn thật), `scripts/fetch_datasets.py` | Xong; **build trên LMD-2023 thật + EVTX thật chạy được (90 s)**; BETH thật chưa thử (cần token Kaggle) | 33 + 10 test xanh |
-| Pipeline mô hình | `pipeline/models` (+ `select.py` online_seed auto), `pipeline/xai`, `pipeline/demo.py`, `configs/exp*.yaml`, `tools/validate_artifact.py`, `verify_metrics.py`, `make_figures.py`, `model_report.py`, `pipeline/notebooks/EndpointAD_full_pipeline.ipynb` (tự động toàn bộ), `train_sequence.ipynb` | Xong; run trên 1/5 LMD thật PASS validate/verify | 36 test xanh; artifact demo tạo lại 01/12 |
-| ML Service | `ml-service/` (FastAPI, Python 3.12) | Xong; đang tối ưu độ trễ `/predict` | Image build + healthy |
-| API | `api/` (Spring Boot 3.4, Java 21) | Xong; đang sửa 2 lỗi (xem §8) | `mvn verify` 117 test xanh (gồm Testcontainers) |
-| Web | `web/` (React 18 + TS + Vite) | Xong 11 trang | build/lint/69 test xanh; image build |
-| Hạ tầng | `docker-compose.yml`, `.env.example`, `scripts/ead.ps1`, `Makefile`, `tools/log_sender.py` | Xong | `docker compose up` → 4 dịch vụ healthy |
+| Data pipeline | `pipeline/data`, `pipeline/common`, `configs/bench.yaml`, `configs/attack_rules.yaml` (12 draft rules, `approved: false`), `configs/evtx_technique_map.csv` (draft, real paths), `scripts/fetch_datasets.py` | Done; **build on real LMD-2023 + real EVTX works (90 s)**; real BETH not tried yet (needs a Kaggle token) | 33 + 10 tests green |
+| Model pipeline | `pipeline/models` (+ `select.py` online_seed auto), `pipeline/xai`, `pipeline/demo.py`, `configs/exp*.yaml`, `tools/validate_artifact.py`, `verify_metrics.py`, `make_figures.py`, `model_report.py`, `pipeline/notebooks/EndpointAD_full_pipeline.ipynb` (fully automated), `train_sequence.ipynb` | Done; run on 1/5 of real LMD PASS validate/verify | 36 tests green; demo artifact regenerated 01/12 |
+| ML Service | `ml-service/` (FastAPI, Python 3.12) | Done | 38 tests green; image builds + healthy |
+| API | `api/` (Spring Boot 3.4, Java 21) | Done | `mvn verify` 117+ tests green (incl. Testcontainers) |
+| Web | `web/` (React 18 + TS + Vite) | 11 pages done | build/lint/69 tests green; image builds |
+| Infrastructure | `docker-compose.yml`, `.env.example`, `scripts/ead.ps1`, `Makefile`, `tools/log_sender.py`, `scripts/import_artifact.py` | Done | `docker compose up` → 4 services healthy |
 
-Hợp đồng giữa các khối: `docs/contracts/*.md` + `api/src/main/resources/db/migration/V1..V3`. Quyết định phối hợp: `docs/team/COORDINATION.md`.
+Contracts between components: `docs/contracts/*.md` + `api/src/main/resources/db/migration/V1..V3`. Coordination decisions: `docs/team/COORDINATION.md`.
 
-**Đã kiểm thử đầu-cuối trên stack Docker (30/11)**: đăng nhập → nạp artifact demo (4,9 s; 32.341 sự kiện, 217 cảnh báo, 118 diễn giải) → mọi endpoint dashboard 200 → ingest LIVE qua `log_sender.py` (chấm ONLINE, tạo cảnh báo) → phát lại T1 100× ONLINE (~100 sự kiện/s) → chèn T1003.001 → cảnh báo "injected" HIGH → xuất CSV → upload CSV (job COMPLETED nhưng toàn UNSCORED – lỗi §8).
+**End-to-end tested on the Docker stack (30/11, re-checked 01/12)**: login → import demo artifact (4.9 s; 32,341 events, 217 alerts, 118 explanations) → every dashboard endpoint 200 → LIVE ingest via `log_sender.py` (scored ONLINE, alerts created) → T1 replay at 100× ONLINE (~100 events/s) → inject T1003.001 → "injected" HIGH alert → CSV export → CSV upload (300/300 ONLINE) → ML fault drill. 01/12: new demo artifact imported with `scripts/import_artifact.py`, ML UP, live events scored.
 
-## 2. Trạng thái FR
+## 2. FR status
 
-Ký hiệu: ⬜ chưa bắt đầu · 🟨 đang làm / chưa kiểm đủ · ✅ đạt (có test xanh) · ⛔ bị chặn · ➖ hủy.
+Legend: ⬜ not started · 🟨 in progress / not fully verified · ✅ done (green tests) · ⛔ blocked · ➖ cancelled.
 
-| FR | Ưu tiên | Trạng thái | Test | Ghi chú |
+| FR | Priority | Status | Test | Notes |
 |---|---|---|---|---|
-| FR-AUT-001 Đăng nhập | H | ✅ | CoreApiIntegrationTest, web tests | Khóa 5 lần/10 phút |
-| FR-AUT-002 Đăng xuất/hết phiên | H | ✅ | CoreApiIntegrationTest | Refresh xoay vòng, cookie HttpOnly |
-| FR-AUT-003 Phân quyền | H | ✅ | CoreApiIntegrationTest (ma trận 401/403 + audit) | |
-| FR-AUT-004 Quản lý tài khoản | M | ✅ | CoreApiIntegrationTest | |
-| FR-DAT-001 BETH | H | 🟨 | pipeline/tests/data | Chỉ chạy trên fixture; cần MAN-DATA-001 |
-| FR-DAT-002 LMD-2023 | H | 🟨 | pipeline/tests/data | Fixture; cần TBD-01; ATLASv2 chỉ là stub |
-| FR-DAT-003 EVTX | H | 🟨 | pipeline/tests/data | Fixture; bảng ánh xạ nháp chờ MAN-REV |
-| FR-DAT-004 Chuẩn hóa | H | ✅ | test_data_units | |
-| FR-DAT-005 Ẩn danh | M | ✅ | test_data_units | Cần `ANON_KEY` thật |
-| FR-DAT-006 Cửa sổ | H | 🟨 | pipeline/tests/models | Cửa sổ dựng trong pipeline.models (chuỗi nhân quả ≤ 50 key/host) |
-| FR-DAT-007 Chia tập | H | ✅ | test_split_disjoint | |
-| FR-DAT-008 Khử trùng lặp | H | ✅ | test_data_units | Cột `dup_in_train` |
-| FR-DAT-009 Cấy T3 | H | ✅ | test_injected_only_in_test | Danh sách technique chờ TBD-03 |
-| FR-DAT-010 Rò rỉ | H | ✅ | test_data_build | Kết luận synth WARN; MAN-REV-005 duyệt |
+| FR-AUT-001 Login | H | ✅ | CoreApiIntegrationTest, web tests | Lock after 5 failures/10 minutes |
+| FR-AUT-002 Logout/session expiry | H | ✅ | CoreApiIntegrationTest | Rotating refresh, HttpOnly cookie |
+| FR-AUT-003 Authorization | H | ✅ | CoreApiIntegrationTest (401/403 matrix + audit) | |
+| FR-AUT-004 Account management | M | ✅ | CoreApiIntegrationTest | |
+| FR-DAT-001 BETH | H | 🟨 | pipeline/tests/data | Fixtures + stand-in only; needs MAN-DATA-001 (Kaggle token) |
+| FR-DAT-002 LMD-2023 | H | 🟨 | pipeline/tests/data, test_real_data_formats | **Real file loaded 01/12** (1,752,836 rows, counts match); awaiting TBD-01 sign-off |
+| FR-DAT-003 EVTX | H | 🟨 | pipeline/tests/data | **Real repo read 01/12** (5 techniques, 90 events); mapping still a draft awaiting MAN-REV |
+| FR-DAT-004 Normalization | H | ✅ | test_data_units | |
+| FR-DAT-005 Anonymization | M | ✅ | test_data_units | Needs the real `ANON_KEY` |
+| FR-DAT-006 Windows | H | 🟨 | pipeline/tests/models | Windows built inside pipeline.models (causal sequences ≤ 50 keys/host) |
+| FR-DAT-007 Split | H | ✅ | test_split_disjoint, test_real_data_formats | Real LMD needs `interleaved_blocks` (§9 #11) |
+| FR-DAT-008 Dedup | H | ✅ | test_data_units | Column `dup_in_train` |
+| FR-DAT-009 T3 injection | H | ✅ | test_injected_only_in_test | Technique list awaiting TBD-03 |
+| FR-DAT-010 Leakage | H | ✅ | test_data_build | Synth WARN; real data FAIL (0.996); MAN-REV-005 review |
 | FR-DAT-011 Datasheet | M | ✅ | test_data_build | |
-| FR-MDL-001 Đặc trưng | H | ✅ | test_no_forbidden_features | |
-| FR-MDL-002 Cổ điển | H | ✅ | pipeline/tests/models | iforest W yếu trên synth (AUC≈0,61) |
-| FR-MDL-003 Chuỗi | H | ✅ | pipeline/tests/models | CPU; Colab notebook sẵn |
-| FR-MDL-004 ECDF + ngưỡng | H | ✅ | test_calibrate_does_not_read_test | Làm tròn 9 chữ số |
+| FR-MDL-001 Features | H | ✅ | test_no_forbidden_features | float32 |
+| FR-MDL-002 Classic | H | ✅ | pipeline/tests/models | iforest W weak on synth (AUC≈0.61) |
+| FR-MDL-003 Sequence | H | ✅ | pipeline/tests/models | CPU; Colab notebook ready |
+| FR-MDL-004 ECDF + threshold | H | ✅ | test_calibrate_does_not_read_test | Rounded to 9 decimals |
 | FR-MDL-005 Ensemble | H | ✅ | ensemble recompute < 1e-6 | |
-| FR-MDL-006 Metric | H | ✅ | verify_metrics | |
-| FR-MDL-007 Nhiều seed | H | ✅ | | 13/42/2026 |
+| FR-MDL-006 Metrics | H | ✅ | verify_metrics | |
+| FR-MDL-007 Multiple seeds | H | ✅ | test_select_seed | 13/42/2026; online seed auto by validation |
 | FR-MDL-008 Ablation | M | ✅ | | |
 | FR-MDL-009 Artifact | H | ✅ | validate_artifact 16/16 | |
-| FR-XAI-001 SHAP | H | ✅ | additivity trong manifest.xai | |
-| FR-XAI-002 ATT&CK | H | ✅ | | Luật LOW đang dùng bản nháp (deviation ghi manifest) |
-| FR-XAI-003 LLM | M | 🟨 | ml-service tests (mock) | Chưa có khóa thật (MAN-ACC-003, TBD-02); demo dùng diễn giải mẫu `template` |
-| FR-XAI-004 Bám sát | M | ✅ | ml-service + api tests | |
-| FR-ING-001 Nạp artifact | H | ✅ | CoreApiIntegrationTest + stack | 4,9 s |
-| FR-ING-002 Ingest | H | ✅ | RealtimeFlowIntegrationTest + stack | Quá lô → 413 `PAYLOAD_TOO_LARGE` |
-| FR-ING-003 Chấm điểm | H | ✅ | parity test | Độ trễ p95 đang tối ưu |
-| FR-ING-004 Dự phòng | H | ✅ | MlClientTimeoutTest, EventScoringPipelineTest + diễn tập stack | Tắt ml khi phát lại → PRECOMPUTED; bật lại → ONLINE; `PendingEventSweeper` 30 s |
-| FR-ING-005 Mức độ + gom | H | ✅ | SeverityAndGroupingTest | Mốc mặc định (TBD-05) |
-| FR-ING-006 Thời gian thực | H | ✅ | realtime tests | Chưa đo p95 ≤ 2 s |
-| FR-RPL-001 Phiên phát lại | H | ✅ | ReplayState tests + stack | |
-| FR-RPL-002 Chèn tấn công | H | ✅ | stack (T1003.001 phát hiện) | |
-| FR-RPL-003 Giới hạn nguồn | H | ✅ | | |
-| FR-OVR-001 KPI | H | ✅ | stack | Có precision/recall |
+| FR-XAI-001 SHAP | H | ✅ | additivity in manifest.xai | |
+| FR-XAI-002 ATT&CK | H | ✅ | | LOW rules use the draft (deviation recorded in the manifest) |
+| FR-XAI-003 LLM | M | 🟨 | ml-service tests (mock) | No real key yet (MAN-ACC-003, TBD-02); demo uses `template` explanations |
+| FR-XAI-004 Faithfulness | M | ✅ | ml-service + api tests | |
+| FR-ING-001 Artifact import | H | ✅ | CoreApiIntegrationTest + stack | 4.9 s; `scripts/import_artifact.py` |
+| FR-ING-002 Ingest | H | ✅ | RealtimeFlowIntegrationTest + stack | Oversized batch → 413 `PAYLOAD_TOO_LARGE` |
+| FR-ING-003 Scoring | H | ✅ | parity test | p95 177 ms @100 events |
+| FR-ING-004 Fallback | H | ✅ | MlClientTimeoutTest, EventScoringPipelineTest + stack drill | ml stopped during replay → PRECOMPUTED; restarted → ONLINE; `PendingEventSweeper` 30 s |
+| FR-ING-005 Severity + grouping | H | ✅ | SeverityAndGroupingTest | Default boundaries (TBD-05) |
+| FR-ING-006 Real time | H | ✅ | realtime tests | p95 ≤ 2 s not measured yet |
+| FR-RPL-001 Replay session | H | ✅ | ReplayState tests + stack | |
+| FR-RPL-002 Attack injection | H | ✅ | stack (T1003.001 detected) | |
+| FR-RPL-003 Source restriction | H | ✅ | | |
+| FR-OVR-001 KPIs | H | ✅ | stack | Includes precision/recall |
 | FR-OVR-002 Timeline | H | ✅ | stack | |
-| FR-OVR-003 Phân bố/top-N | M | ✅ | stack | |
-| FR-ALT-001 Danh sách | H | ✅ | CoreApiIntegrationTest | |
-| FR-ALT-002 Chi tiết | H | ✅ | CoreApiIntegrationTest | |
-| FR-ALT-003 Phân loại | M | ✅ | AlertRulesTest | |
-| FR-ALT-004 Xuất CSV | M | ✅ | AlertRulesTest + stack | |
-| FR-HST-001 Danh sách host | M | ✅ | stack | `riskScore` 0–1; SRS muốn ×100 → web nhân |
-| FR-HST-002 Timeline host | M | ✅ | stack | |
-| FR-CMP-001 Bảng metric | H | ✅ | stack | |
+| FR-OVR-003 Distribution/top-N | M | ✅ | stack | |
+| FR-ALT-001 List | H | ✅ | CoreApiIntegrationTest | |
+| FR-ALT-002 Details | H | ✅ | CoreApiIntegrationTest | |
+| FR-ALT-003 Triage | M | ✅ | AlertRulesTest | |
+| FR-ALT-004 CSV export | M | ✅ | AlertRulesTest + stack | |
+| FR-HST-001 Host list | M | ✅ | stack | `riskScore` 0–1; SRS wants ×100 → the web multiplies |
+| FR-HST-002 Host timeline | M | ✅ | stack | |
+| FR-CMP-001 Metric table | H | ✅ | stack | |
 | FR-CMP-002 ROC/PR/CM | H | ✅ | stack | |
-| FR-CMP-003 Thanh trượt | M | ✅ | stack | |
-| FR-ATK-001 Heatmap đếm | M | ✅ | stack | |
-| FR-ATK-002 Phát hiện/Bỏ sót | M | ✅ | stack | |
-| FR-UPL-001 Tải lên | M | ✅ | upload tests + stack | |
-| FR-UPL-002 Phân tích bất đồng bộ | M | ✅ | stack (300/300 ONLINE) | Lô upload dùng `ML_BATCH_TIMEOUT_MS` (10 s) |
-| FR-UPL-003 Xem/dọn | M | ✅ | RealtimeFlowIntegrationTest | |
-| FR-BEN-001 Thống kê | M | ✅ | stack | |
-| FR-BEN-002 Datasheet/rò rỉ | M | ✅ | stack | |
-| FR-SET-001 Ngưỡng mức độ | M | ✅ | CoreApiIntegrationTest | |
-| FR-SET-002 Sáng/tối | L | 🟨 | | Có nút chuyển theme; chưa kiểm trên trình duyệt |
+| FR-CMP-003 Threshold slider | M | ✅ | stack | |
+| FR-ATK-001 Count heatmap | M | ✅ | stack | |
+| FR-ATK-002 Detected/Missed | M | ✅ | stack | |
+| FR-UPL-001 Upload | M | ✅ | upload tests + stack | |
+| FR-UPL-002 Async analysis | M | ✅ | stack (300/300 ONLINE) | Upload batches use `ML_BATCH_TIMEOUT_MS` (10 s) |
+| FR-UPL-003 View/clean up | M | ✅ | RealtimeFlowIntegrationTest | |
+| FR-BEN-001 Statistics | M | ✅ | stack | |
+| FR-BEN-002 Datasheet/leakage | M | ✅ | stack | |
+| FR-SET-001 Severity thresholds | M | ✅ | CoreApiIntegrationTest | |
+| FR-SET-002 Light/dark | L | 🟨 | | Theme toggle exists; not checked in a browser |
 
-Tổng (sơ bộ): High 33/37 ✅ (4 🟨: DAT-001..003 cần dữ liệu thật, DAT-006) · Medium 19/20 ✅ (XAI-003 chờ khóa LLM) · Low 0/1.
+Total (preliminary): High 33/37 ✅ (4 🟨: DAT-001..003 need real-data sign-off, DAT-006) · Medium 19/20 ✅ (XAI-003 awaiting an LLM key) · Low 0/1.
 
-## 3. Trạng thái NFR
+## 3. NFR status
 
-| NFR | Trạng thái | Bằng chứng |
+| NFR | Status | Evidence |
 |---|---|---|
-| NFR-PERF-001..004 | 🟨 | Nạp artifact 4,9 s; endpoint dashboard < 50 ms; `/predict` p95 chưa đạt 200 ms ổn định |
-| NFR-SEC-001..003 | 🟨 | JWT HS256, BCrypt, khóa không ra trình duyệt (web dist đã kiểm); chưa chạy gitleaks |
-| NFR-REL-001 | ✅ | Diễn tập 30/11: `docker compose stop ml` khi phát lại 100× → dashboard 200, `/system/status` ml DOWN, cảnh báo PRECOMPUTED; `start ml` → LIVE chấm ONLINE |
+| NFR-PERF-001..004 | 🟨 | Artifact import 4.9 s; dashboard endpoints < 50 ms; `/predict` p95 177 ms @100 (API chunks ≤ 100) |
+| NFR-SEC-001..003 | 🟨 | JWT HS256, BCrypt, keys never reach the browser (web dist checked); gitleaks not run yet |
+| NFR-REL-001 | ✅ | Drill 30/11: `docker compose stop ml` during 100× replay → dashboard 200, `/system/status` ml DOWN, alerts PRECOMPUTED; `start ml` → LIVE scored ONLINE |
 | NFR-REL-002 | ⬜ | |
-| NFR-AVL-001 | ✅ | `docker compose up -d --build` → 4 dịch vụ healthy |
-| NFR-USB-001..002 | 🟨 | Chưa kiểm trên trình duyệt thật |
+| NFR-AVL-001 | ✅ | `docker compose up -d --build` → 4 services healthy |
+| NFR-USB-001..002 | 🟨 | Partly checked in Chrome (Overview, Alerts, Models, ATT&CK) |
 | NFR-MNT-001..002 | 🟨 | |
-| NFR-PRT-001, NFR-CMP-001 | 🟨 | Windows 11 + Docker Desktop đã chạy |
-| NFR-REP-001 | 🟨 | Demo tái lập ~6 phút; dữ liệu thật chưa chạy |
-| NFR-REP-002 | ✅ | 4 kiểm thử toàn vẹn xanh |
-| NFR-DAT-001..002 | 🟨 | Dashboard = metrics.json (kiểm tay); chưa có `check_dashboard_consistency.py` |
-| NFR-OBS-001 | ✅ | traceId mọi request, `/actuator/health` |
+| NFR-PRT-001, NFR-CMP-001 | 🟨 | Windows 11 + Docker Desktop works |
+| NFR-REP-001 | 🟨 | Demo reproducible in ~3–6 minutes; full real-data run not done yet |
+| NFR-REP-002 | ✅ | 4 integrity tests green |
+| NFR-DAT-001..002 | 🟨 | Dashboard = metrics.json (checked by hand); no `check_dashboard_consistency.py` yet |
+| NFR-OBS-001 | ✅ | traceId on every request, `/actuator/health` |
 
-## 4. Quyết định TBD
+## 4. TBD decisions
 
-Chỉ ghi khi có quyết định bằng văn bản từ trưởng nhóm. AI không tự chốt.
+Only recorded when there is a written decision from the team lead. AI never closes them.
 
-| ID | Trạng thái | Quyết định | Ngày / người | Nguồn |
+| ID | Status | Decision | Date / person | Source |
 |---|---|---|---|---|
-| TBD-01 LMD-2023 hay ATLASv2 | Chưa ghi nhận | | | |
-| TBD-02 Nhà cung cấp/mô hình LLM | Chưa ghi nhận | Code hỗ trợ gemini/groq/openrouter | | |
-| TBD-03 Technique T3 | Chưa ghi nhận | Synth dùng: T1003.001, T1059.001, T1547.001, T1218.011, T1021.002, T1112 | | |
-| TBD-04 Trang bìa | Chưa ghi nhận | | | |
-| TBD-05 Mốc mức độ | Chưa ghi nhận | Mặc định 0,25/0,5/0,75 | | |
-| TBD-06 Nhãn `sus` cho T2 | Chưa ghi nhận | Mặc định: giữ N/A | | |
-| TBD-07 Định hướng GV | Chưa ghi nhận | | | |
+| TBD-01 LMD-2023 or ATLASv2 | Not recorded | Code works with the real LMD-2023 (01/12) | | |
+| TBD-02 LLM provider/model | Not recorded | Code supports gemini/groq/openrouter | | |
+| TBD-03 T3 techniques | Not recorded | Real-data draft: T1003.001, T1218.011, T1547.001, T1112, T1047; synth uses T1003.001, T1059.001, T1547.001, T1218.011, T1021.002, T1112 | | |
+| TBD-04 Cover page | Not recorded | | | |
+| TBD-05 Severity boundaries | Not recorded | Default 0.25/0.5/0.75 | | |
+| TBD-06 `sus` label for T2 | Not recorded | Default: keep N/A | | |
+| TBD-07 Instructor direction | Not recorded | | | |
 
-## 5. Cổng chất lượng và bước thủ công
+## 5. Quality gates and manual steps
 
-| Cổng | Hạn | Trạng thái | Ghi chú |
+| Gate | Due | Status | Notes |
 |---|---|---|---|
-| G0–G2 | 25–26/11 | Trễ | Đạt bằng MVP 30/11 |
-| G3 Đóng băng tính năng + kết quả | 29/11 | Tính năng đạt 30/11; **kết quả thật chưa có** | Cần dữ liệu thật |
-| G4 Đóng băng mã | 30/11 22:00 | Chưa | |
-| G5 Nộp bài | 01/12 | Chưa | |
+| G0–G2 | 25–26/11 | Late | Met with the MVP on 30/11 |
+| G3 Feature + results freeze | 29/11 | Features met 30/11; **no real results yet** | Needs the full real-data run |
+| G4 Code freeze | 30/11 22:00 | Not yet | |
+| G5 Submission | 01/12 | Not yet | |
 
-Bước MAN còn phải làm (con người): MAN-DATA-001..005 (tải dữ liệu + giấy phép, `local-docs/DATA_GUIDE.md`), MAN-ACC-003/004 (khóa LLM, giá trị `.env` thật – `.env` hiện là bản sao `.env.example`), MAN-REV-* (duyệt `configs/attack_rules.yaml`, `evtx_technique_map.csv`, kết luận rò rỉ), MAN-EXP-006 (tag `results-v1`), chốt TBD.
+Remaining MAN steps (humans): MAN-DATA-001..005 (download data + licenses, `local-docs/DATA_GUIDE.md`), MAN-ACC-003/004 (LLM key, real `.env` values – `.env` is currently a copy of `.env.example`), MAN-REV-* (review `configs/attack_rules.yaml`, `evtx_technique_map.csv`, leakage verdict, split policy), MAN-EXP-006 (tag `results-v1`), close the TBDs.
 
-## 6. Cách chạy
+## 6. How to run
 
-- MVP: `scripts\ead.ps1 setup` → `scripts\ead.ps1 demo-artifact` (≈6 phút, hoặc dùng artifact có sẵn) → `scripts\ead.ps1 up` → http://localhost:8080 → admin → Quản trị → Nạp artifact.
-- Dữ liệu thật (thành viên nhóm): `local-docs/TEAM_SETUP_TRAINING_GUIDE.md` – notebook Colab `pipeline/notebooks/EndpointAD_full_pipeline.ipynb` (chỉ nhập secret) hoặc `scripts\ead.ps1 fetch-data → build-data → train → report <run_id> → import <tệp>`. Chi tiết: `DATA_GUIDE.md`, `TRAINING_GUIDE.md`.
+- MVP: `scripts\ead.ps1 setup` → `scripts\ead.ps1 demo-artifact` (≈3–6 minutes, or use an existing artifact) → `scripts\ead.ps1 up` → http://localhost:8080 → admin → Admin → Import artifact (or `scripts\ead.ps1 import artifacts\<run_id>`).
+- Real data (team members): `local-docs/TEAM_SETUP_TRAINING_GUIDE.md` – Colab notebook `pipeline/notebooks/EndpointAD_full_pipeline.ipynb` (enter secrets only) or `scripts\ead.ps1 fetch-data → build-data → train → report <run_id> → import <file>`. Details: `DATA_GUIDE.md`, `TRAINING_GUIDE.md`.
 
-## 7. Việc tiếp theo
+## 7. Next steps
 
-1. (Tùy chọn) Lưu RF với `n_jobs=1` trong pipeline.models rồi tạo lại artifact (`/predict` RF 39 → 22 ms). `/predict` hiện p95 177 ms @100 sự kiện; API chia lô ≤ 100 (`ML_MAX_BATCH`).
-2. Kiểm trình duyệt phần còn lại: đã xem Tổng quan, Cảnh báo + drawer, So sánh mô hình, ATT&CK trên Chrome với API thật (WS xanh, ML UP, không lỗi console); còn Phát lại/Upload/Quản trị qua UI, theme sáng. Lỗi nhỏ: `/attack?mode=coverage` trong URL không chọn sẵn chế độ.
-3. Con người: chạy notebook Colab trên dữ liệu thật (cần KAGGLE_USERNAME/KAGGLE_KEY + ANON_KEY) – lần chạy đầy đủ đầu tiên chưa được thực hiện (máy dev 16 GB RAM không đủ cho LMD đầy đủ); đặt `.env` thật; duyệt luật ATT&CK + `evtx_technique_map.csv`.
-4. Trưởng nhóm duyệt §9 #11 (chia `interleaved_blocks`) và kết quả "quá đẹp" trên T1 (§8) trước khi viết báo cáo.
-5. Chưa kiểm notebook trên Colab thật (đã chạy cùng chuỗi lệnh trên máy local). BETH thật chưa tải thử.
+1. Humans: run the Colab notebook on real data (needs KAGGLE_USERNAME/KAGGLE_KEY + ANON_KEY) – the first full run has not been done (the 16 GB dev machine cannot hold the full LMD); set the real `.env`; review the ATT&CK rules + `evtx_technique_map.csv`.
+2. Team lead reviews §9 #11 (`interleaved_blocks` split) and the "too good" T1 results (§8) before writing the report.
+3. The notebook has not been run on real Colab yet (the same command chain was run locally). Real BETH not downloaded yet.
+4. (Optional) Save RF with `n_jobs=1` and regenerate artifacts (`/predict` RF 39 → 22 ms).
+5. Browser check of the remaining pages: Replay/Upload/Admin via the UI, light theme. Minor bug: `/attack?mode=coverage` in the URL does not preselect the mode.
 
-## 8. Rủi ro / lỗi đang mở
+## 8. Risks / open issues
 
-| Rủi ro | Mức | Xử lý |
+| Risk | Level | Handling |
 |---|---|---|
-| `/predict` lô 500 ≈ 411 ms | Thấp | Đã giới hạn OMP/MKL 2 luồng (p95 177 ms @100) và API chia lô ≤ 100; dự phòng PRECOMPUTED vẫn còn |
-| Kết quả mới trên dữ liệu tổng hợp | Cao | Báo cáo phải dùng dữ liệu thật; banner "DỮ LIỆU DEMO TỔNG HỢP" |
-| T1 trên LMD-2023 thật "quá đẹp" (AUC-PR ≈ 1,0 với deeplog/lstm_sup/ensemble, chạy 1/5 dữ liệu) | Cao | Tấn công LMD dồn thành đợt liền nhau + nhịp thời gian khác nền; `model_report.py` cảnh báo. Phải phân tích (dedup, bỏ đặc trưng thời gian) và ghi trong báo cáo |
-| `adversarial_auc` FAIL (0,996) giữa sự kiện cấy EVTX và nền LMD | Cao | Khác biệt trường rỗng (user) và nhịp thời gian giữa hai nguồn; đã bỏ placeholder "0"; còn lại chờ MAN-REV-005 |
-| LMD-2023 đầy đủ cần ≥ ~20 GB RAM để huấn luyện | Trung bình | Colab High-RAM; hoặc hồ sơ `fast`; đặc trưng đã chuyển float32 |
-| Drive tác giả LMD giới hạn lượt tải | Thấp | Notebook giữ `LMD-2023.rar` trong Drive `endpoint_data/raw_cache` sau lần tải đầu |
+| `/predict` batch of 500 ≈ 411 ms | Low | OMP/MKL limited to 2 threads (p95 177 ms @100) and the API chunks ≤ 100; PRECOMPUTED fallback remains |
+| Results so far are on synthetic data | High | The report must use real data; "SYNTHETIC DEMO DATA" banner |
+| T1 on real LMD-2023 "too good" (AUC-PR ≈ 1.0 for deeplog/lstm_sup/ensemble, run on 1/5 of the data) | High | LMD attacks come in contiguous bursts + different timing from the background; `model_report.py` warns. Must be analysed (dedup, remove time features) and stated in the report |
+| `adversarial_auc` FAIL (0.996) between injected EVTX events and the LMD background | High | Differences in empty fields (user) and timing between the two sources; "0" placeholders already removed; the rest awaits MAN-REV-005 |
+| Full LMD-2023 needs ≥ ~20 GB RAM to train | Medium | Colab High-RAM; or the `fast` profile; features already float32 |
+| The LMD author's Drive limits downloads | Low | The notebook keeps `LMD-2023.rar` in Drive `endpoint_data/raw_cache` after the first download |
 
-## 9. Đề xuất thay đổi / lệch SRS (chờ trưởng nhóm theo Phụ lục I.3)
+## 9. Change proposals / SRS deviations (awaiting the team lead per Appendix I.3)
 
-| # | Vấn đề | Đề xuất / đã áp dụng cho MVP | Trạng thái |
+| # | Issue | Proposal / applied in the MVP | Status |
 |---|---|---|---|
-| 1 | `event_uid` LIVE chưa định nghĩa | sha256("live\|host\|ts\|event_code\|process\|cmd"); client gửi 64 hex thì dùng nguyên (API_CONTRACT §0) | Áp dụng, chờ chốt |
-| 2 | Cổng 8080/8081 | web 8080, api 8081, ml 8000 nội bộ | Áp dụng, chờ chốt |
-| 3 | snake_case vs camelCase | DTO camelCase; `endpoint_event` snake_case | Áp dụng, chờ chốt |
-| 4 | Python 3.11 (SRS) | Image ml + dev dùng 3.12 vì xgboost 3.4.1/shap 0.54.1 cần ≥ 3.12 và pickle phải đúng phiên bản | Áp dụng, chờ chốt |
-| 5 | T3 chứa test T1 → trùng `event_uid` khi nạp | uid lặp ở kịch bản sau lưu là sha256(scenario\|uid) | Áp dụng |
-| 6 | Điểm mô hình chuỗi = max các cửa sổ | Đổi sang nhân quả (≤ 50 key quá khứ cùng host) để online = precomputed | Áp dụng, chờ chốt |
-| 7 | Quá lô ingest: SRS "INPUT_INVALID 413" | Trả `PAYLOAD_TOO_LARGE` 413 | Áp dụng, chờ chốt |
-| 8 | Lô upload 5.000 dòng | 500 dòng/lô (giới hạn `/predict`) | Áp dụng |
-| 9 | Luật ATT&CK LOW phải đã duyệt | Demo bật `include_draft_rules` (ghi manifest.deviations); bản thật tắt | Áp dụng cho demo |
-| 10 | Rò rỉ: đặc trưng độ dài chuỗi | Bucket log2, bỏ độ dài `process_name` (với độ dài chính xác → FAIL AUC 0,92) | Chờ MAN-REV-005 |
-| 11 | FR-DAT-007 chia theo thời gian không khả thi với LMD-2023 thật (mọi tấn công trong 2 ngày cuối) | Dự phòng thứ 3 `interleaved_blocks` (100 khối, 6/2/2 xen kẽ; bật trong `configs/bench.yaml`, tắt bằng `split_fallback: none`) | Áp dụng, **chờ MAN-REV-006** |
-| 12 | `online_seed` cố định 42 (SRS) | `online_seed: auto` trong `exp.yaml`: chọn seed theo AUC-PR val ensemble (không nhìn test); demo giữ 42 | Áp dụng, chờ chốt |
-| 13 | Ma trận đặc trưng float64 | float32 (cây vốn dùng float32; PCA chấm float64 theo lô) để LMD đầy đủ vừa RAM | Áp dụng |
+| 1 | LIVE `event_uid` undefined | sha256("live\|host\|ts\|event_code\|process\|cmd"); if the client sends 64 hex it is used as is (API_CONTRACT §0) | Applied, awaiting sign-off |
+| 2 | Ports 8080/8081 | web 8080, api 8081, ml 8000 internal | Applied, awaiting sign-off |
+| 3 | snake_case vs camelCase | DTOs camelCase; `endpoint_event` snake_case | Applied, awaiting sign-off |
+| 4 | Python 3.11 (SRS) | ml image + dev use 3.12 because xgboost 3.4.1/shap 0.54.1 need ≥ 3.12 and pickles must match versions | Applied, awaiting sign-off |
+| 5 | T3 contains the T1 test set → duplicate `event_uid` on import | A uid repeated in a later scenario is stored as sha256(scenario\|uid) | Applied |
+| 6 | Sequence score = max over windows | Changed to causal (≤ 50 previous keys on the same host) so online = precomputed | Applied, awaiting sign-off |
+| 7 | Oversized ingest batch: SRS "INPUT_INVALID 413" | Returns `PAYLOAD_TOO_LARGE` 413 | Applied, awaiting sign-off |
+| 8 | Upload batches of 5,000 rows | 500 rows/batch (`/predict` limit) | Applied |
+| 9 | LOW ATT&CK rules must be reviewed | Demo enables `include_draft_rules` (recorded in manifest.deviations); real runs disable it | Applied for the demo |
+| 10 | Leakage: string-length features | log2 buckets, process_name length dropped (exact lengths → FAIL AUC 0.92) | Awaiting MAN-REV-005 |
+| 11 | FR-DAT-007 time split is infeasible for the real LMD-2023 (all attacks in the last 2 days) | 3rd fallback `interleaved_blocks` (100 blocks, 6/2/2 interleaved; enabled in `configs/bench.yaml`, disable with `split_fallback: none`) | Applied, **awaiting MAN-REV-006** |
+| 12 | Fixed `online_seed` 42 (SRS) | `online_seed: auto` in `exp.yaml`: seed chosen by ensemble validation AUC-PR (never test); the demo keeps 42 | Applied, awaiting sign-off |
+| 13 | float64 feature matrix | float32 (trees already use float32; PCA scored in float64 per chunk) so the full LMD fits in RAM | Applied |
 
-## 10. Quyết định kỹ thuật đã chọn (không thuộc SRS)
+## 10. Technical decisions (outside the SRS)
 
-| Ngày | Quyết định | Lý do |
+| Date | Decision | Reason |
 |---|---|---|
-| 29/11 | API đọc Parquet bằng DuckDB JDBC → CSV → PostgreSQL COPY | Nhanh (4,9 s), không cần Hadoop |
-| 29/11 | API dùng JdbcTemplate, không JPA entity | Hai agent song song chỉ phụ thuộc lược đồ SQL |
-| 29/11 | ml-service bọc `pipeline.models.runtime.TrackScorer` | Điểm online = offline tuyệt đối |
-| 29/11 | Web: React Query, react-router, @stomp/stompjs, ECharts, mock layer `npm run dev:mock` | Phát triển song song không cần API |
-| 30/11 | Replay: không sao chép sự kiện; cảnh báo replay là dòng mới + bảng `alert_event` | Không đụng dữ liệu artifact bất biến |
-| 01/12 | Dữ liệu/artifact dùng chung qua Google Drive `endpoint_data/` (raw_cache, processed, artifacts); mã qua GitHub | Dữ liệu không được commit (BR-02); connector Drive giới hạn 10 MB nên notebook tự ghi Drive |
+| 29/11 | The API reads Parquet with DuckDB JDBC → CSV → PostgreSQL COPY | Fast (4.9 s), no Hadoop needed |
+| 29/11 | The API uses JdbcTemplate, no JPA entities | Two parallel agents only depend on the SQL schema |
+| 29/11 | ml-service wraps `pipeline.models.runtime.TrackScorer` | Online = offline scores exactly |
+| 29/11 | Web: React Query, react-router, @stomp/stompjs, ECharts, mock layer `npm run dev:mock` | Parallel development without the API |
+| 30/11 | Replay: events are not copied; replay alerts are new rows + `alert_event` table | Never touches immutable artifact data |
+| 01/12 | Shared data/artifacts via Google Drive `endpoint_data/` (raw_cache, processed, artifacts); code via GitHub | Data must not be committed (BR-02); the Drive connector is limited to 10 MB, so the notebook writes to Drive itself |
+| 01/12 | Documentation in English; no AI co-author trailers in commits | User request |
 
-## 11. Nhật ký phiên (mới nhất ở trên)
+## 11. Session log (newest first)
 
-| Ngày | Ai | Đã làm | FR | Còn mở |
+| Date | Who | Done | FR | Open |
 |---|---|---|---|---|
-| 2026-12-01 | Claude Code | Kiểm dữ liệu thật: LMD-2023 (Drive tác giả) + EVTX thật; sửa loader (nhãn số, cột thời gian, placeholder "0"), thêm split `interleaved_blocks`, sửa `evtx_technique_map.csv`; `online_seed: auto`; đặc trưng float32; `scripts/fetch_datasets.py`, `scripts/import_artifact.py`, `tools/model_report.py`, notebook Colab tự động, `TEAM_SETUP_TRAINING_GUIDE.md`; build LMD đầy đủ 90 s, run 1/5 dữ liệu 5,6 phút PASS; tạo lại artifact demo; commit + push GitHub | DAT-002, DAT-003, DAT-007, MDL-007/009 | Chạy notebook đầy đủ trên Colab; BETH thật; duyệt §9 #11–13; kết quả "quá đẹp" |
-| 2026-11-30 | Claude Code (lead + 6 agent) | Hợp đồng, khung api, compose; 6 agent dựng pipeline-data, pipeline-models, ml-service, api-core, api-realtime, web; artifact demo; chạy stack Docker và kiểm đầu-cuối | Hầu hết FR (xem §2) | 2 lỗi realtime, độ trễ `/predict`, kiểm trình duyệt, dữ liệu thật, commit |
-| 2026-11-29 | Claude Code | Đọc SRS + Planning; viết lại skill `.claude/clean-code-skill`; tạo bộ `local-docs/*.md` | – | – |
+| 2026-12-01 | Claude Code | Removed AI co-author trailers from history (force-push), added the rule to CLAUDE.md/CODING_RULES; architecture diagram in README; translated all published docs and the notebook text to English | – | – |
+| 2026-12-01 | Claude Code | Checked real data: LMD-2023 (author's Drive) + real EVTX; fixed loaders (numeric labels, time column, "0" placeholders), added the `interleaved_blocks` split, fixed `evtx_technique_map.csv`; `online_seed: auto`; float32 features; `scripts/fetch_datasets.py`, `scripts/import_artifact.py`, `tools/model_report.py`, automated Colab notebook, `TEAM_SETUP_TRAINING_GUIDE.md`; full LMD build 90 s, 1/5-data run 5.6 minutes PASS; regenerated the demo artifact; commit + push to GitHub | DAT-002, DAT-003, DAT-007, MDL-007/009 | Full notebook run on Colab; real BETH; review §9 #11–13; "too good" results |
+| 2026-11-30 | Claude Code (lead + 6 agents) | Contracts, api skeleton, compose; 6 agents built pipeline-data, pipeline-models, ml-service, api-core, api-realtime, web; demo artifact; ran the Docker stack and tested end to end | Most FRs (see §2) | 2 realtime bugs, `/predict` latency, browser check, real data, commit |
+| 2026-11-29 | Claude Code | Read SRS + Planning; rewrote the `.claude/clean-code-skill` skill; created the `local-docs/*.md` set | – | – |
