@@ -87,6 +87,7 @@ On Kaggle each committed run starts fresh (about 15–20 extra minutes for downl
 import os
 import pathlib
 import sys
+import time
 
 REPO_URL = "https://github.com/TrinhHoa-23520508/endpointad-lab.git"  # @param {type:"string"}
 BRANCH = "main"  # @param {type:"string"}
@@ -110,6 +111,7 @@ for _name in ("USE_DRIVE", "FORCE_REBUILD_DATA", "DOWNLOAD_TO_COMPUTER", "APPLY_
     if f"EAD_{_name}" in os.environ:
         globals()[_name] = os.environ[f"EAD_{_name}"].lower() in ("1", "true", "yes")
 
+NB_START = time.time()  # Kaggle stops a session after 12 h – the training step plans around it
 PLATFORM = os.environ.get("EAD_PLATFORM", "")  # colab | kaggle | local (auto-detected when empty)
 if not PLATFORM:
     try:
@@ -214,24 +216,36 @@ print("Secrets set:", [k for k in ("KAGGLE_USERNAME", "KAGGLE_KEY", "ANON_KEY", 
     md("## 2. Source code and work folder"),
     code(r"""
 import subprocess
-import time
+import threading
+
+TIMED_OUT = -1000  # sh() return code when the command was stopped by its time limit
 
 
-def sh(cmd, cwd=None, check=True, log=None):
-    # Run a command, stream its output (and append it to a log file).
+def sh(cmd, cwd=None, check=True, log=None, timeout=None):
+    # Run a command, stream its output (and append it to a log file); stop it after `timeout` seconds.
     shown = cmd if isinstance(cmd, str) else " ".join(map(str, cmd))
     print("$", shown, flush=True)
     # MPLBACKEND: Jupyter sets an inline backend that the pipeline interpreter does not have → plain file output
     env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8", "MPLBACKEND": "Agg"}
     proc = subprocess.Popen(cmd, cwd=cwd or REPO, env=env, shell=isinstance(cmd, str), stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+    timer = threading.Timer(timeout, proc.kill) if timeout else None
+    if timer:
+        timer.start()
     with open(log or os.devnull, "a", encoding="utf-8") as sink:
         for line in proc.stdout:
             print(line, end="", flush=True)
             sink.write(line)
-    if proc.wait() != 0 and check:
-        raise RuntimeError(f"Command failed (exit {proc.returncode}): {shown}")
-    return proc.returncode
+    code_ = proc.wait()
+    if timer:
+        timed_out = not timer.is_alive()
+        timer.cancel()
+        if timed_out and code_ != 0:
+            print(f"⏱️ Stopped after the time limit of {timeout / 3600:.1f} h: {shown}", flush=True)
+            code_ = TIMED_OUT
+    if code_ != 0 and check:
+        raise RuntimeError(f"Command failed (exit {code_}): {shown}")
+    return code_
 
 
 if USE_DRIVE:
@@ -396,7 +410,8 @@ def fingerprint() -> str:
 
 
 PROCESSED = REPO / "data" / "processed"
-cached = WORK / "processed" / f"processed-{fingerprint()}.tar"
+# Kaggle: keep the cache out of the Output (license-restricted data, BR-02; not reused between Kaggle runs anyway)
+cached = (CACHE if IN_KAGGLE else WORK / "processed") / f"processed-{fingerprint()}.tar"
 if cached.is_file() and not FORCE_REBUILD_DATA:
     print("Reusing the combined benchmark:", cached)
     shutil.rmtree(PROCESSED, ignore_errors=True)
@@ -513,17 +528,27 @@ config_path = REPO / "configs" / "exp.notebook.yaml"
 config_path.write_text(yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8")
 print(json.dumps({k: cfg[k] for k in ("data_dir", "seeds", "online_seed", "notes")}, indent=1))
 
+# Kaggle ends a session after 12 h and then keeps NO output. 'full' may use the time until 12 h minus a reserve
+# for a 'fast' retry and the export; past that it is stopped and 'fast' runs instead.
+KAGGLE_SESSION_HOURS = float(os.environ.get("EAD_KAGGLE_SESSION_HOURS", "12"))
+RESERVE_HOURS = 3.5
+budget = None
+if IN_KAGGLE and PROFILE == "full":
+    budget = NB_START + (KAGGLE_SESSION_HOURS - RESERVE_HOURS) * 3600 - time.time()
+    print(f"Time budget for 'full' on Kaggle: {budget / 3600:.1f} h (then fallback to 'fast')")
 t0 = time.time()
-code_ = sh([PY, "-m", "pipeline.models", "run", "--config", str(config_path)], check=False, log=LOG)
-if code_ in (-9, 137) and PROFILE == "full":
-    # Killed by the OS (out of memory): an unattended overnight run falls back to 'fast' instead of ending empty.
-    print("⚠️ Out of memory with profile 'full' – retrying with 'fast' (1 seed, 3 epochs, neg_stride 4).")
+code_ = sh([PY, "-m", "pipeline.models", "run", "--config", str(config_path)], check=False, log=LOG,
+           timeout=budget)
+if code_ in (-9, 137, TIMED_OUT) and PROFILE == "full":
+    # Out of memory (killed by the OS) or out of time: an overnight run falls back to 'fast' instead of ending empty.
+    reason = "out of time" if code_ == TIMED_OUT else "out of memory"
+    print(f"⚠️ Profile 'full' ran {reason} – retrying with 'fast' (1 seed, 3 epochs, neg_stride 4).")
     p = PROFILES["fast"]
     cfg.update(seeds=p["seeds"])
     for model in ("deeplog", "lstm_sup"):
         cfg["models"][model].update(max_epochs=p["epochs"], timeout_minutes=p["timeout"])
     cfg["models"]["lstm_sup"]["neg_stride"] = p["neg_stride"]
-    cfg["notes"] = [f"Notebook profile 'fast' after 'full' ran out of memory (seeds {p['seeds']}, sequence "
+    cfg["notes"] = [f"Notebook profile 'fast' after 'full' ran {reason} (seeds {p['seeds']}, sequence "
                     f"max_epochs {p['epochs']})."]
     config_path.write_text(yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8")
     PROFILE = "fast"
