@@ -115,7 +115,9 @@ def _interleaved_blocks(ordered: pd.DataFrame, n_blocks: int) -> SplitResult:
     report = {
         "method": f"interleaved_blocks_{n_blocks}_6_2_2",
         "policy": INTERLEAVED_BLOCKS,
-        "deviation": "Lệch FR-DAT-007: khối thời gian xen kẽ (chờ MAN-REV-006); khối có dương gán riêng theo mẫu 6/2/2.",
+        "deviation": (
+            "Lệch FR-DAT-007: khối thời gian xen kẽ (chờ MAN-REV-006); khối có dương gán riêng theo mẫu 6/2/2."
+        ),
         "boundaries": {
             "block_starts": [_iso(ordered["ts"].iloc[int(i)]) for i in starts],
             "block_split": [assignment[b] for b in range(n_blocks)],

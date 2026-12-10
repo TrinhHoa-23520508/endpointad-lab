@@ -43,7 +43,10 @@ class PCAModel:
         self.pca = PCA(n_components=variance, svd_solver="covariance_eigh", random_state=seed)
 
     def fit(self, X: np.ndarray, y: np.ndarray | None = None) -> PCAModel:
-        self.pca.fit(self.scaler.fit_transform(X))
+        # Một bản sao chuẩn hóa duy nhất; PCA làm việc tại chỗ trên bản sao đó (cùng kết quả, bớt ~1 ma trận train RAM).
+        scaled = self.scaler.fit(X).transform(X)
+        self.pca.set_params(copy=False).fit(scaled)
+        self.pca.set_params(copy=True)
         return self
 
     def score(self, X: np.ndarray) -> np.ndarray:

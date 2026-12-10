@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import logging
+import shutil
+import tempfile
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
+import joblib
 import numpy as np
 import pandas as pd
 
@@ -85,14 +89,31 @@ class TrackRun:
     seeds: dict[int, SeedRun] = field(default_factory=dict)
     online: OnlineModels = field(default_factory=OnlineModels)
     candidates: dict[int, OnlineModels] = field(default_factory=dict)
+    spilled: dict[int, Path] = field(default_factory=dict)
 
     def keep(self, seed: int) -> OnlineModels:
         return self.candidates.setdefault(seed, OnlineModels())
 
+    def spill(self, seed: int, folder: Path) -> None:
+        """Chuyển mô hình ứng viên của một seed ra đĩa để RAM chỉ giữ một seed tại một thời điểm."""
+        models = self.candidates.pop(seed, None)
+        if models is None:
+            return
+        path = folder / f"{self.track}-{seed}.joblib"
+        joblib.dump(models, path)
+        self.spilled[seed] = path
+
     def use_online_seed(self, seed: int) -> None:
-        """Chốt seed trực tuyến: giữ mô hình của seed đó, bỏ mô hình các seed khác khỏi bộ nhớ."""
-        self.online = self.candidates.get(seed, OnlineModels())
-        self.candidates = {}
+        """Chốt seed trực tuyến: giữ mô hình của seed đó, bỏ mô hình (và tệp tạm) của các seed khác."""
+        if seed in self.candidates:
+            self.online = self.candidates[seed]
+        elif seed in self.spilled:
+            self.online = joblib.load(self.spilled[seed])
+        else:
+            self.online = OnlineModels()
+        for path in self.spilled.values():
+            path.unlink(missing_ok=True)
+        self.candidates, self.spilled = {}, {}
 
 
 def keeps_models(cfg: ExpConfig, seed: int) -> bool:
@@ -110,11 +131,27 @@ def train_track(data: TrackData, cfg: ExpConfig) -> TrackRun:
     val_labels = data.val["label"].to_numpy(dtype=np.int64)
     policy = POLICY_P2 if data.track == "L" else choose_policy(val_labels, cfg.calibration.p1_min_val_positives)
     run = TrackRun(data.track, policy, data, fp, val_labels, features)
+    spill_dir = _spill_dir(cfg)
     for seed in cfg.seeds:
         run.seeds[seed] = _train_seed(run, cfg, seed)
+        if spill_dir is not None:
+            run.spill(seed, spill_dir)
     if cfg.online_seed is not None:
         run.use_online_seed(cfg.online_seed)
     return run
+
+
+def _spill_dir(cfg: ExpConfig) -> Path | None:
+    """online_seed auto với nhiều seed: mô hình ứng viên mỗi seed nằm trên đĩa tới khi chọn xong (giữ RAM thấp)."""
+    if cfg.online_seed is not None or len(cfg.seeds) < 2:
+        return None
+    cfg.work_dir.mkdir(parents=True, exist_ok=True)
+    return Path(tempfile.mkdtemp(prefix="candidates-", dir=cfg.work_dir))
+
+
+def remove_spill_dirs(work_dir: Path) -> None:
+    for folder in work_dir.glob("candidates-*"):
+        shutil.rmtree(folder, ignore_errors=True)
 
 
 def _train_seed(run: TrackRun, cfg: ExpConfig, seed: int) -> SeedRun:

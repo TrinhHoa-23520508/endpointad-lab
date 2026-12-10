@@ -15,7 +15,7 @@ import pandas as pd
 from pipeline.common.errors import DATA_SCHEMA_MISMATCH, DATA_SOURCE_MISSING, PipelineError
 from pipeline.data.anonymize import Anonymizer
 from pipeline.data.attack import LMD_LABEL_TECHNIQUE, tactic_of
-from pipeline.data.sysmon import blank_placeholders, map_sysmon
+from pipeline.data.sysmon import blank_placeholders, is_sysmon_column, map_sysmon
 
 log = logging.getLogger(__name__)
 
@@ -24,7 +24,8 @@ LABEL_ALIASES = ("label", "labels", "class", "category", "attacktype", "tag")
 PUBLISHED_COUNTS: dict[str, int] = {"Normal": 1_611_637, "EoRS": 110_746, "EoHT": 30_507}
 PUBLISHED_TOLERANCE = 0.01
 # Bản CSV thật điền "0"/"-" vào trường không thuộc loại sự kiện (vd. CommandLine của Event 3). Không bỏ
-# các giá trị này thì sự kiện cấy từ EVTX (trường thật sự rỗng) bị phân biệt chỉ nhờ mẫu rỗng → rò rỉ (adversarial AUC 1,0).
+# các giá trị này thì sự kiện cấy từ EVTX (trường thật sự rỗng) bị phân biệt chỉ nhờ mẫu rỗng
+# → rò rỉ (adversarial AUC 1,0).
 PLACEHOLDERS: frozenset[str] = frozenset({"0", "0.0", "-", ""})
 
 
@@ -82,6 +83,14 @@ def map_lmd_frame(raw: pd.DataFrame, source_file: str, anonymizer: Anonymizer) -
     return label_lmd(mapped, labels[known]), unknown
 
 
+def read_lmd_csv(path: Path) -> pd.DataFrame:
+    """Chỉ đọc cột nhãn và các cột Sysmon được ánh xạ (~17/93 cột của LMD-2023): cùng kết quả, ít RAM hơn nhiều."""
+    header = list(pd.read_csv(path, nrows=0).columns)
+    label = find_label_column(header)
+    wanted = [c for c in header if c == label or is_sysmon_column(c)]
+    return pd.read_csv(path, dtype=str, usecols=wanted, low_memory=False)
+
+
 def load_lmd(raw_dir: Path, patterns: list[str], anonymizer: Anonymizer) -> tuple[pd.DataFrame, dict[str, int]]:
     files = sorted({p for pattern in patterns for p in raw_dir.glob(pattern) if p.is_file()})
     if not files:
@@ -93,7 +102,7 @@ def load_lmd(raw_dir: Path, patterns: list[str], anonymizer: Anonymizer) -> tupl
     frames, rejected = [], {"unknown_label": 0}
     for path in files:
         log.info("Đọc LMD-2023 %s", path.name)
-        mapped, unknown = map_lmd_frame(pd.read_csv(path, dtype=str, low_memory=False), path.name, anonymizer)
+        mapped, unknown = map_lmd_frame(read_lmd_csv(path), path.name, anonymizer)
         frames.append(mapped)
         rejected["unknown_label"] += unknown
     return pd.concat(frames, ignore_index=True), rejected
