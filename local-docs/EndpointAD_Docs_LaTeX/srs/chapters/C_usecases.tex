@@ -1,0 +1,350 @@
+\section{Đặc tả Use Case tóm tắt}
+Các use case dưới đây xác lập mục tiêu, luồng và liên kết FR. Mã UC giữ ổn định; đặc tả màn hình chi tiết thuộc tài liệu thiết kế giao diện.
+
+\begin{longtable}{|L{0.195\linewidth}|L{0.098\linewidth}|L{0.352\linewidth}|L{0.234\linewidth}|}
+\caption{Tổng hợp tác nhân chính và danh sách Use Case}\label{tab:uclist}\\
+\hline
+\hd{Tác nhân chính} & \hd{Mã} & \hd{Tên Use Case} & \hd{Nhóm tính năng} \\ \hline
+\endfirsthead
+\hline
+\hd{Tác nhân chính} & \hd{Mã} & \hd{Tên Use Case} & \hd{Nhóm tính năng} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+ADMIN, ANALYST, VIEWER & UC-01 & Đăng nhập và đăng xuất & 3.1 \\ \hline
+ADMIN & UC-02 & Quản lý tài khoản và cài đặt & 3.1, 3.14 \\ \hline
+RESEARCHER & UC-03 & Xây dựng benchmark & 3.2 \\ \hline
+RESEARCHER & UC-04 & Huấn luyện và đánh giá mô hình & 3.3, 3.4 \\ \hline
+ADMIN & UC-05 & Nạp artifact vào hệ thống & 3.5 \\ \hline
+ANALYST, VIEWER & UC-06 & Theo dõi tổng quan & 3.7, 3.9 \\ \hline
+ANALYST & UC-07 & Điều tra và phân loại cảnh báo & 3.4, 3.8 \\ \hline
+ANALYST & UC-08 & Phát lại và chèn tấn công & 3.5, 3.6 \\ \hline
+Log Sender & UC-09 & Gửi log trực tiếp & 3.5 \\ \hline
+ANALYST, VIEWER & UC-10 & So sánh mô hình & 3.10 \\ \hline
+ANALYST, VIEWER & UC-11 & Xem heatmap ATT\&CK & 3.11 \\ \hline
+ANALYST & UC-12 & Upload và phân tích tệp & 3.12 \\ \hline
+ANALYST & UC-13 & Xuất cảnh báo CSV & 3.8 \\ \hline
+ANALYST, VIEWER & UC-14 & Khám phá benchmark & 3.13 \\ \hline
+\end{longtable}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{fig_usecase.pdf}
+\caption{Sơ đồ Use Case tổng quan của hệ thống EndpointAD Lab (Use Case Diagram)}\label{fig:uc}
+\end{figure}
+
+\subsection{UC-01 - Đăng nhập và đăng xuất}
+
+\begin{spectable}
+\srow{Mục tiêu}{Mở và kết thúc phiên làm việc an toàn}
+\srow{Tác nhân chính}{ADMIN, ANALYST, VIEWER}
+\srow{Điều kiện trước}{Có tài khoản hoạt động}
+\srow{Kích hoạt}{Mở trang đăng nhập hoặc bấm Đăng xuất}
+\srow{Điều kiện sau}{Phiên được mở với vai trò đúng hoặc được thu hồi}
+\srow{Luồng chính}{Nhập tên đăng nhập/mật khẩu; hệ thống kiểm tra; cấp token; chuyển tới Tổng quan; khi đăng xuất, thu hồi refresh token}
+\srow{Luồng thay thế}{Token hết hạn: tự chuyển về đăng nhập}
+\srow{Luồng ngoại lệ}{Sai thông tin hoặc bị khóa: thông báo chung, không mở phiên}
+\srow{FR liên quan}{FR-AUT-001, FR-AUT-002, FR-AUT-003}
+\end{spectable}
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{sequencediagram}
+\newthread{u}{:Người dùng}
+\newinst[2.4]{w}{:Dashboard}
+\newinst[2.4]{a}{:API}
+\newinst[2.4]{d}{:PostgreSQL}
+\begin{call}{u}{nhập thông tin}{w}{Tổng quan}
+\begin{call}{w}{POST /auth/login}{a}{token}
+\begin{call}{a}{tìm user, BCrypt}{d}{user}
+\end{call}
+\end{call}
+\end{call}
+\begin{call}{u}{Đăng xuất}{w}{trang đăng nhập}
+\begin{call}{w}{POST /auth/logout}{a}{204}
+\end{call}
+\end{call}
+\end{sequencediagram}}
+\caption{Sơ đồ tuần tự (Sequence Diagram) - UC-01: Đăng nhập và đăng xuất}\label{fig:seqUC-01}
+\end{figure}
+
+\subsection{UC-02 - Quản lý tài khoản và cài đặt}
+
+\begin{spectable}
+\srow{Mục tiêu}{Cấp quyền cho thành viên/giảng viên và chỉnh tham số hiển thị}
+\srow{Tác nhân chính}{ADMIN}
+\srow{Điều kiện trước}{ADMIN đã đăng nhập}
+\srow{Kích hoạt}{Mở trang Quản trị}
+\srow{Điều kiện sau}{Tài khoản/cài đặt được cập nhật, có audit}
+\srow{Luồng chính}{Tạo tài khoản, gán vai trò; khóa/mở khóa; đặt lại mật khẩu; chỉnh mốc mức độ và khoảng gom}
+\srow{Luồng thay thế}{Tài khoản trùng tên: sửa tên}
+\srow{Luồng ngoại lệ}{Tự khóa mình hoặc xóa ADMIN cuối: từ chối}
+\srow{FR liên quan}{FR-AUT-004, FR-SET-001}
+\end{spectable}
+
+\subsection{UC-03 - Xây dựng benchmark}
+
+\begin{spectable}
+\srow{Mục tiêu}{Tạo EndpointAD-Bench hợp lệ, không rò rỉ}
+\srow{Tác nhân chính}{RESEARCHER}
+\srow{Điều kiện trước}{Dữ liệu thô đã tải thủ công (MAN-DATA)}
+\srow{Kích hoạt}{Chạy \code{pipeline.data build}}
+\srow{Điều kiện sau}{Parquet chuẩn hóa, báo cáo split, rò rỉ, datasheet}
+\srow{Luồng chính}{Kiểm tra checksum; nạp ba nguồn; chuẩn hóa, ẩn danh; cửa sổ; chia tập; khử trùng lặp; cấy T3; adversarial validation; datasheet}
+\srow{Luồng thay thế}{Chia theo thời gian không khả thi: chia theo khối}
+\srow{Luồng ngoại lệ}{Thiếu nguồn hoặc AUC rò rỉ $>$ 0,90 sau giảm thiểu: dừng/gắn cờ, chờ quyết định thủ công}
+\srow{FR liên quan}{FR-DAT-001 đến FR-DAT-011}
+\end{spectable}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\linewidth]{act_uc03.pdf}
+\caption{Sơ đồ hoạt động (Activity Diagram) - UC-03: Xây dựng benchmark}\label{fig:actUC-03}
+\end{figure}
+
+\subsection{UC-04 - Huấn luyện và đánh giá mô hình}
+
+\begin{spectable}
+\srow{Mục tiêu}{Có kết quả so sánh công bằng 6 mô hình và ensemble}
+\srow{Tác nhân chính}{RESEARCHER}
+\srow{Điều kiện trước}{Benchmark đã xây dựng}
+\srow{Kích hoạt}{Chạy \code{pipeline.models run}}
+\srow{Điều kiện sau}{Artifact có phiên bản đạt \code{validate_artifact.py}}
+\srow{Luồng chính}{Trích đặc trưng; huấn luyện theo seed; chọn ngưỡng trên val; ensemble; metric, đường cong; ablation; SHAP, ATT\&CK, LLM top-50; xuất artifact}
+\srow{Luồng thay thế}{Mô hình không đủ điều kiện: ghi N/A}
+\srow{Luồng ngoại lệ}{Mô hình quá thời gian: TIMEOUT, dùng checkpoint tốt nhất}
+\srow{FR liên quan}{FR-MDL-001 đến FR-MDL-009, FR-XAI-001 đến FR-XAI-004}
+\end{spectable}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\linewidth]{act_uc04.pdf}
+\caption{Sơ đồ hoạt động (Activity Diagram) - UC-04: Huấn luyện và đánh giá mô hình}\label{fig:actUC-04}
+\end{figure}
+
+\subsection{UC-05 - Nạp artifact vào hệ thống}
+
+\begin{spectable}
+\srow{Mục tiêu}{Đưa kết quả thực nghiệm lên dashboard}
+\srow{Tác nhân chính}{ADMIN}
+\srow{Điều kiện trước}{Artifact nằm trong \code{/artifacts}}
+\srow{Kích hoạt}{Chọn artifact, bấm Nạp}
+\srow{Điều kiện sau}{Artifact hoạt động mới; ML Service tải lại mô hình}
+\srow{Luồng chính}{Kiểm tra hợp đồng; nạp trong giao dịch; đặt hoạt động; báo ML Service tải lại}
+\srow{Luồng thay thế}{Đã nạp trước đó: cho kích hoạt lại}
+\srow{Luồng ngoại lệ}{Sai phiên bản hợp đồng hoặc lỗi giữa chừng: rollback}
+\srow{FR liên quan}{FR-ING-001, FR-MDL-009}
+\end{spectable}
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{sequencediagram}
+\newthread{ad}{:ADMIN}
+\newinst[2.4]{a}{:API}
+\newinst[2.4]{f}{:/artifacts}
+\newinst[2.4]{d}{:PostgreSQL}
+\newinst[2.4]{m}{:ML Service}
+\begin{call}{ad}{POST /admin/imports}{a}{trạng thái}
+\begin{call}{a}{đọc, kiểm hợp đồng}{f}{tệp}
+\end{call}
+\begin{call}{a}{ghi (giao dịch)}{d}{OK}
+\end{call}
+\begin{call}{a}{tải lại mô hình}{m}{ready}
+\end{call}
+\end{call}
+\end{sequencediagram}}
+\caption{Sơ đồ tuần tự (Sequence Diagram) - UC-05: Nạp artifact vào hệ thống}\label{fig:seqUC-05}
+\end{figure}
+
+\subsection{UC-06 - Theo dõi tổng quan}
+
+\begin{spectable}
+\srow{Mục tiêu}{Nắm nhanh tình trạng phát hiện}
+\srow{Tác nhân chính}{ANALYST, VIEWER}
+\srow{Điều kiện trước}{Đã đăng nhập}
+\srow{Kích hoạt}{Mở trang Tổng quan}
+\srow{Điều kiện sau}{Người dùng thấy KPI, dòng thời gian, top host/technique}
+\srow{Luồng chính}{Chọn kịch bản, khoảng thời gian; xem KPI; kéo chọn trên dòng thời gian; bấm top-N để điều hướng}
+\srow{Luồng thay thế}{Có dữ liệu mới: cập nhật qua WebSocket}
+\srow{Luồng ngoại lệ}{Không có dữ liệu: trạng thái rỗng}
+\srow{FR liên quan}{FR-OVR-001..003, FR-HST-001, FR-ING-006}
+\end{spectable}
+
+\subsection{UC-07 - Điều tra và phân loại cảnh báo}
+
+\begin{spectable}
+\srow{Mục tiêu}{Hiểu và xử lý một cảnh báo}
+\srow{Tác nhân chính}{ANALYST}
+\srow{Điều kiện trước}{Có cảnh báo}
+\srow{Kích hoạt}{Bấm cảnh báo trong danh sách}
+\srow{Điều kiện sau}{Cảnh báo được phân loại; audit ghi nhận}
+\srow{Luồng chính}{Lọc danh sách; mở chi tiết; xem log gốc, điểm, SHAP, technique; yêu cầu diễn giải LLM; chuyển trạng thái kèm ghi chú}
+\srow{Luồng thay thế}{Diễn giải đã có trong cache: hiển thị ngay}
+\srow{Luồng ngoại lệ}{LLM lỗi: hiển thị SHAP và thông báo; chuyển trạng thái không hợp lệ: từ chối}
+\srow{FR liên quan}{FR-ALT-001..003, FR-XAI-001..004, FR-HST-002}
+\end{spectable}
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{sequencediagram}
+\newthread{u}{:ANALYST}
+\newinst[2.4]{w}{:Dashboard}
+\newinst[2.4]{a}{:API}
+\newinst[2.4]{m}{:ML Service}
+\newinst[2.4]{l}{:LLM}
+\begin{call}{u}{mở cảnh báo}{w}{chi tiết + SHAP}
+\begin{call}{w}{GET /alerts/\{id\}}{a}{alert, events}
+\end{call}
+\end{call}
+\begin{call}{u}{Diễn giải}{w}{văn bản + bám sát}
+\begin{call}{w}{POST .../explanations/llm}{a}{diễn giải}
+\begin{call}{a}{/explain (nếu chưa cache)}{m}{JSON}
+\begin{call}{m}{prompt v1}{l}{JSON}
+\end{call}
+\end{call}
+\end{call}
+\end{call}
+\begin{call}{u}{đổi trạng thái}{w}{OK}
+\begin{call}{w}{PATCH /alerts/\{id\}/status}{a}{200 + audit}
+\end{call}
+\end{call}
+\end{sequencediagram}}
+\caption{Sơ đồ tuần tự (Sequence Diagram) - UC-07: Điều tra và phân loại cảnh báo}\label{fig:seqUC-07}
+\end{figure}
+
+\subsection{UC-08 - Phát lại và chèn tấn công}
+
+\begin{spectable}
+\srow{Mục tiêu}{Trình diễn phát hiện thời gian thực}
+\srow{Tác nhân chính}{ANALYST}
+\srow{Điều kiện trước}{Artifact có dữ liệu test}
+\srow{Kích hoạt}{Mở trang Phát lại, tạo phiên}
+\srow{Điều kiện sau}{Cảnh báo phát sinh trên dashboard trong lúc phát}
+\srow{Luồng chính}{Chọn kịch bản, tốc độ, chế độ; Play; theo dõi; chèn kịch bản tấn công; quan sát cảnh báo; Stop}
+\srow{Luồng thay thế}{ML Service chậm: dùng điểm tính sẵn}
+\srow{Luồng ngoại lệ}{Lệnh sai trạng thái hoặc chèn vào track L: từ chối}
+\srow{FR liên quan}{FR-RPL-001..003, FR-ING-003..006}
+\end{spectable}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\linewidth]{act_uc08.pdf}
+\caption{Sơ đồ hoạt động (Activity Diagram) - UC-08: Phát lại và chèn tấn công}\label{fig:actUC-08}
+\end{figure}
+
+\subsection{UC-09 - Gửi log trực tiếp}
+
+\begin{spectable}
+\srow{Mục tiêu}{Hệ thống tự nhận biết log được ``bắn'' vào}
+\srow{Tác nhân chính}{Log Sender}
+\srow{Điều kiện trước}{Có token ingest}
+\srow{Kích hoạt}{Gửi \code{POST /api/v1/ingest}}
+\srow{Điều kiện sau}{Sự kiện được lưu, chấm điểm, cảnh báo nếu bất thường}
+\srow{Luồng chính}{Gửi lô; API kiểm tra; lưu; gọi ML Service; gán mức độ; đẩy WebSocket}
+\srow{Luồng thay thế}{Một số sự kiện lỗi: trả trong \code{rejected[]}}
+\srow{Luồng ngoại lệ}{Token sai: 401; ML Service lỗi: dự phòng}
+\srow{FR liên quan}{FR-ING-002..006}
+\end{spectable}
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{sequencediagram}
+\newthread{s}{:Log Sender}
+\newinst[2.4]{a}{:API}
+\newinst[2.4]{m}{:ML Service}
+\newinst[2.4]{d}{:PostgreSQL}
+\newinst[2.4]{w}{:Dashboard}
+\begin{call}{s}{POST /ingest}{a}{202}
+\begin{call}{a}{lưu sự kiện}{d}{OK}
+\end{call}
+\begin{call}{a}{/predict (200 ms)}{m}{điểm, SHAP}
+\end{call}
+\begin{callself}{a}{mức độ, gom cảnh báo}{}
+\end{callself}
+\mess{a}{/topic/alerts}{w}
+\end{call}
+\end{sequencediagram}}
+\caption{Sơ đồ tuần tự (Sequence Diagram) - UC-09: Gửi log trực tiếp}\label{fig:seqUC-09}
+\end{figure}
+
+\subsection{UC-10 - So sánh mô hình}
+
+\begin{spectable}
+\srow{Mục tiêu}{Đánh giá công bằng các mô hình}
+\srow{Tác nhân chính}{ANALYST, VIEWER}
+\srow{Điều kiện trước}{Artifact có metric}
+\srow{Kích hoạt}{Mở trang So sánh mô hình}
+\srow{Điều kiện sau}{Người dùng thấy bảng metric, đường cong, ma trận}
+\srow{Luồng chính}{Chọn kịch bản, biến thể; xem bảng; bật/tắt mô hình trên ROC/PR; kéo thanh ngưỡng}
+\srow{Luồng thay thế}{Mô hình N/A: hiển thị lý do}
+\srow{Luồng ngoại lệ}{Thiếu dữ liệu kịch bản: trạng thái rỗng}
+\srow{FR liên quan}{FR-CMP-001..003}
+\end{spectable}
+
+\subsection{UC-11 - Xem heatmap ATT\&CK}
+
+\begin{spectable}
+\srow{Mục tiêu}{Thấy độ phủ phát hiện theo kỹ thuật}
+\srow{Tác nhân chính}{ANALYST, VIEWER}
+\srow{Điều kiện trước}{Có ánh xạ ATT\&CK}
+\srow{Kích hoạt}{Mở trang ATT\&CK}
+\srow{Điều kiện sau}{Heatmap hiển thị; có thể đi sang danh sách cảnh báo}
+\srow{Luồng chính}{Chọn chế độ, kịch bản; xem heatmap; bấm ô}
+\srow{Luồng thay thế}{T3: chế độ Phát hiện/Bỏ sót}
+\srow{Luồng ngoại lệ}{Không có technique: trạng thái rỗng}
+\srow{FR liên quan}{FR-ATK-001..002, FR-XAI-002}
+\end{spectable}
+
+\subsection{UC-12 - Upload và phân tích tệp}
+
+\begin{spectable}
+\srow{Mục tiêu}{Phân tích dữ liệu ngoài luồng demo}
+\srow{Tác nhân chính}{ANALYST}
+\srow{Điều kiện trước}{Đã đăng nhập; tệp theo DR-02}
+\srow{Kích hoạt}{Tải tệp lên}
+\srow{Điều kiện sau}{Kết quả dưới kịch bản UPLOAD-<jobId>}
+\srow{Luồng chính}{Chọn tệp, track; kiểm tra; xếp hàng; chấm điểm theo lô; xem kết quả; xóa khi xong}
+\srow{Luồng thay thế}{Một số dòng lỗi: bỏ dòng lỗi}
+\srow{Luồng ngoại lệ}{Quá lớn/thiếu cột/lỗi $>$ 20\%: từ chối}
+\srow{FR liên quan}{FR-UPL-001..003}
+\end{spectable}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\linewidth]{act_uc12.pdf}
+\caption{Sơ đồ hoạt động (Activity Diagram) - UC-12: Upload và phân tích tệp}\label{fig:actUC-12}
+\end{figure}
+
+\subsection{UC-13 - Xuất cảnh báo CSV}
+
+\begin{spectable}
+\srow{Mục tiêu}{Lấy dữ liệu cảnh báo ra ngoài}
+\srow{Tác nhân chính}{ANALYST}
+\srow{Điều kiện trước}{Có quyền xuất}
+\srow{Kích hoạt}{Bấm Xuất CSV}
+\srow{Điều kiện sau}{Tệp CSV theo bộ lọc}
+\srow{Luồng chính}{Áp bộ lọc; bấm xuất; tải tệp}
+\srow{Luồng thay thế}{--}
+\srow{Luồng ngoại lệ}{Quá 100.000 dòng: từ chối}
+\srow{FR liên quan}{FR-ALT-004}
+\end{spectable}
+
+\subsection{UC-14 - Khám phá benchmark}
+
+\begin{spectable}
+\srow{Mục tiêu}{Kiểm chứng benchmark của nhóm}
+\srow{Tác nhân chính}{ANALYST, VIEWER}
+\srow{Điều kiện trước}{Artifact có thống kê}
+\srow{Kích hoạt}{Mở trang Benchmark}
+\srow{Điều kiện sau}{Người dùng thấy thống kê, datasheet, kết luận rò rỉ}
+\srow{Luồng chính}{Xem thống kê nguồn/split; mở datasheet; xem kết luận adversarial validation}
+\srow{Luồng thay thế}{--}
+\srow{Luồng ngoại lệ}{Thiếu tệp: N/A}
+\srow{FR liên quan}{FR-BEN-001..002, FR-DAT-010..011}
+\end{spectable}
+
+\clearpage

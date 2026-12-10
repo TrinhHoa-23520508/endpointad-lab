@@ -1,0 +1,43 @@
+% =====================================================================
+%  KẾ HOẠCH THỰC HIỆN VÀ DANH MỤC BƯỚC THỦ CÔNG — ENDPOINTAD LAB
+%  Biên dịch: XeLaTeX (chạy 2 lần). Overleaf: Compiler = XeLaTeX
+% =====================================================================
+\documentclass[12pt,a4paper]{article}
+\usepackage{uitdoc}
+\usepackage{pgfgantt}
+\graphicspath{{figures/}{./}}
+
+% ---------- THÔNG TIN CẦN ĐIỀN (MAN-DOC-001) ----------
+\renewcommand{\DocKind}{TÀI LIỆU KẾ HOẠCH THỰC HIỆN}
+\renewcommand{\ProjectName}{ENDPOINTAD LAB -- DANH MỤC BƯỚC THỦ CÔNG}
+\renewcommand{\HeaderLeft}{Kế hoạch thực hiện - EndpointAD Lab}
+\renewcommand{\FacultyName}{Khoa ……………………………}          % TODO
+\renewcommand{\FacultyShort}{Khoa ……………………………}         % TODO
+\renewcommand{\CourseCode}{……}                            % TODO
+\renewcommand{\CourseName}{……………………………………}            % TODO
+\renewcommand{\Lecturer}{……………………………}                  % TODO
+\renewcommand{\GroupName}{Nhóm ……}                       % TODO
+\renewcommand{\Members}{Trịnh Hòa - 2352xxxx\\ …………………… - ……………\\ …………………… - ……………\\ …………………… - ……………}
+
+\begin{document}
+\makeuitcover
+\pagenumbering{roman}
+\setcounter{page}{2}
+\input{chapters/00_revision}
+\tableofcontents
+\clearpage
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+\input{chapters/01_intro}
+\input{chapters/02_overview}
+\input{chapters/03_automation}
+\input{chapters/04_manual_steps}
+\input{chapters/05_gates}
+\input{chapters/06_risks}
+\startappendix
+\input{chapters/A_templates}
+\input{chapters/B_acceptance}
+\input{chapters/C_demo_day}
+\end{document}

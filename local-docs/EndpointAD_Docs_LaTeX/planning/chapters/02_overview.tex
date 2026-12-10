@@ -1,0 +1,136 @@
+\section{Tổng quan kế hoạch}
+
+\subsection{Mục tiêu và phạm vi}
+Hoàn thành toàn bộ yêu cầu High và tối thiểu 80\% yêu cầu Medium của SRS trước cổng G4 (22:00 ngày 30/11/2026), đóng băng kết quả thực nghiệm trước cổng G3 (22:00 ngày 29/11/2026) và nộp bài ngày 01/12/2026, với mục tiêu điểm 9: benchmark gộp có kiểm soát rò rỉ, so sánh 6 mô hình + ensemble theo giao thức chặt, giải thích SHAP/ATT\&CK/LLM, dashboard 11 trang chạy thời gian thực.
+
+\subsection{Nhân sự và vai trò}
+
+\begin{longtable}{|L{0.16\linewidth}|L{0.36\linewidth}|L{0.38\linewidth}|}
+\caption{Vai trò và đầu ra chính}\label{tab:roles}\\
+\hline
+\hd{Vai trò} & \hd{Trách nhiệm} & \hd{Đầu ra chính} \\ \hline
+\endfirsthead
+\hline
+\hd{Vai trò} & \hd{Trách nhiệm} & \hd{Đầu ra chính} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+TN (Trưởng nhóm) & Chốt quyết định TBD, giữ cổng chất lượng, làm việc với giảng viên, đóng băng kết quả, nộp bài. Có thể kiêm một vai trò TV. & Biên bản quyết định, tag \code{results-v1}, bài nộp \\ \hline
+TV1 -- Dữ liệu & Tải dữ liệu, ETL, schema, split, cấy, kiểm tra rò rỉ, datasheet & \code{EndpointAD-Bench}, \code{datasheet.md} \\ \hline
+TV2 -- Học máy & Đặc trưng, 6 mô hình, ensemble, metric, SHAP, ATT\&CK, LLM, ML Service & Artifact, \code{metrics.json}, \code{ml-service} \\ \hline
+TV3 -- Backend/DevOps & Spring Boot API, PostgreSQL, WebSocket, phát lại, upload, Docker Compose, bảo mật & \code{api}, \code{docker-compose.yml} \\ \hline
+TV4 -- Frontend/Tài liệu & React dashboard 11 trang, ảnh chụp, video, slide, tổng hợp báo cáo & \code{web}, slide, video \\ \hline
+\end{longtable}
+
+Với nhóm 3 người: TV1 kiêm dữ liệu và mô hình cổ điển; TV2 làm mô hình chuỗi, ensemble, SHAP, LLM và ML Service; TV3 làm backend và các trang P0/P1 của frontend; bỏ các yêu cầu Low.
+
+\subsection{Mốc và cổng chất lượng}
+
+\begin{longtable}{|L{0.068\linewidth}|L{0.117\linewidth}|L{0.322\linewidth}|L{0.371\linewidth}|}
+\caption{Mốc và cổng chất lượng}\label{tab:gates}\\
+\hline
+\hd{Cổng} & \hd{Thời điểm} & \hd{Ý nghĩa} & \hd{Bước thủ công phải xong} \\ \hline
+\endfirsthead
+\hline
+\hd{Cổng} & \hd{Thời điểm} & \hd{Ý nghĩa} & \hd{Bước thủ công phải xong} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+G0 & D1 12:00 & Môi trường và hợp đồng & MAN-ACC-001, 004, 005; MAN-SYS-001 \\ \hline
+G1 & D1 18:00 & Dữ liệu sẵn sàng, TBD-01 chốt & MAN-DATA-001, 002 (003), 004, 005 \\ \hline
+G2 & D2 22:00 & MVP demo được (Demo 1 với giảng viên) & MAN-REV-001, 006; MAN-EXP-001; MAN-ADV-001 \\ \hline
+G3 & D5 22:00 & Đóng băng tính năng và kết quả & MAN-REV-002, 003, 005; MAN-EXP-003, 004, 006 \\ \hline
+G4 & D6 22:00 & Đóng băng mã & MAN-SYS-002, 003, 004, 005 \\ \hline
+G5 & D7 & Nộp bài & MAN-DOC-001, 002, 005, 006 \\ \hline
+\end{longtable}
+
+\subsection{Biểu đồ Gantt}
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{ganttchart}[
+  hgrid, vgrid, x unit=1.9cm, y unit chart=0.62cm, y unit title=0.7cm,
+  title label font=\bfseries, bar label font=\normalsize, group label font=\bfseries,
+  milestone label font=\itshape,
+  bar/.append style={fill=uitblue!25, draw=uitblue},
+  group/.append style={fill=uitblue!70, draw=uitblue},
+  milestone/.append style={fill=orange, draw=orange!70!black},
+  bar height=0.55, group peaks width=0.15, milestone left shift=0.1, milestone right shift=-0.1]{1}{7}
+\gantttitle{Tuần 25/11 -- 01/12/2026}{7} \\
+\gantttitle{D1 T4}{1}\gantttitle{D2 T5}{1}\gantttitle{D3 T6}{1}\gantttitle{D4 T7}{1}\gantttitle{D5 CN}{1}\gantttitle{D6 T2}{1}\gantttitle{D7 T3}{1} \\
+\ganttgroup{Dữ liệu (TV1)}{1}{4} \\
+\ganttbar{Tải dữ liệu, checksum}{1}{1} \\
+\ganttbar{ETL, schema, split, dedup}{1}{2} \\
+\ganttbar{Cấy T3, rò rỉ, datasheet}{3}{4} \\
+\ganttgroup{Học máy (TV2)}{1}{5} \\
+\ganttbar{Baseline cổ điển}{1}{2} \\
+\ganttbar{DeepLog, LSTM (Colab)}{3}{3} \\
+\ganttbar{Ensemble, SHAP, ATT\&CK, LLM}{4}{5} \\
+\ganttgroup{Backend (TV3)}{1}{6} \\
+\ganttbar{Khung, DB, import, REST}{1}{3} \\
+\ganttbar{ML Service, ingest, replay, upload}{4}{5} \\
+\ganttbar{Tích hợp, máy sạch}{6}{6} \\
+\ganttgroup{Frontend (TV4)}{1}{6} \\
+\ganttbar{Khung, Tổng quan, Cảnh báo}{1}{2} \\
+\ganttbar{So sánh, ATT\&CK, Host, Benchmark}{3}{4} \\
+\ganttbar{Phát lại, Upload, hoàn thiện}{5}{6} \\
+\ganttgroup{Tài liệu, trình bày}{6}{7} \\
+\ganttbar{Báo cáo, video, tổng duyệt}{6}{7} \\
+\ganttmilestone{G0 + G1: môi trường, dữ liệu}{1} \\
+\ganttmilestone{G2: MVP, Demo 1}{2} \\
+\ganttmilestone{G3: đóng băng kết quả}{5} \\
+\ganttmilestone{G4: đóng băng mã}{6} \\
+\ganttmilestone{G5: nộp bài}{7}
+\end{ganttchart}}
+\caption{Biểu đồ Gantt 7 ngày theo luồng công việc}\label{fig:gantt}
+\end{figure}
+
+\clearpage
+\subsection{Lịch theo ngày}
+
+\begin{longtable}{|L{0.16\linewidth}|L{0.5\linewidth}|L{0.24\linewidth}|}
+\caption{Lịch theo ngày: việc kỹ thuật và bước thủ công đến hạn}\label{tab:daily}\\
+\hline
+\hd{Ngày} & \hd{Việc kỹ thuật chính (có thể tự động hóa một phần)} & \hd{Bước thủ công bắt đầu/đến hạn} \\ \hline
+\endfirsthead
+\hline
+\hd{Ngày} & \hd{Việc kỹ thuật chính (có thể tự động hóa một phần)} & \hd{Bước thủ công bắt đầu/đến hạn} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+\textbf{D1}\newline Thứ Tư 25/11/2026 & TV1: ETL BETH. TV2: môi trường Python, Isolation Forest/RF trên BETH. TV3: khung Spring Boot, Flyway, Docker Compose. TV4: khung React, layout, mock. & MAN-ACC-001, MAN-ACC-002, MAN-ACC-003, MAN-ACC-004, MAN-ACC-005, MAN-DATA-001, MAN-DATA-002, MAN-DATA-003, MAN-DATA-004, MAN-DATA-005, MAN-DATA-006, MAN-SYS-001, MAN-ADV-001, MAN-ADV-002, MAN-ADV-003 \\ \hline
+\textbf{D2}\newline Thứ Năm 26/11/2026 & TV1: ETL LMD-2023, split, dedup. TV2: 4 mô hình cổ điển cả hai track, xuất artifact v0. TV3: import job, /overview, /alerts. TV4: Tổng quan, Cảnh báo với API thật. & MAN-ACC-006, MAN-REV-001, MAN-REV-002, MAN-REV-003, MAN-REV-004, MAN-REV-006, MAN-EXP-001, MAN-ADV-004, MAN-DOC-001 \\ \hline
+\textbf{D3}\newline Thứ Sáu 27/11/2026 & TV1: cấy T3, adversarial validation. TV2: DeepLog, LSTM có giám sát (Colab), 3 seed. TV3: /models, /metrics, /curves, /events, /hosts. TV4: So sánh mô hình, ngăn chi tiết. & MAN-REV-005, MAN-EXP-002, MAN-SYS-006 \\ \hline
+\textbf{D4}\newline Thứ Bảy 28/11/2026 & TV1: datasheet, thống kê. TV2: ensemble, ablation, SHAP, ATT\&CK. TV3: ML Service /predict /explain, ingest, dự phòng. TV4: ATT\&CK heatmap, Host, Benchmark. & MAN-EXP-003, MAN-EXP-004, MAN-EXP-005 \\ \hline
+\textbf{D5}\newline Chủ nhật 29/11/2026 & TV2: LLM top-50, đóng băng. TV3: phát lại, chèn tấn công, upload, JWT. TV4: Phát lại, Upload, Đăng nhập, panel giải thích. & MAN-EXP-006, MAN-EXP-007 \\ \hline
+\textbf{D6}\newline Thứ Hai 30/11/2026 & Tích hợp, sửa lỗi, làm đẹp giao diện; viết báo cáo (chương Dữ liệu, Phương pháp, Thực nghiệm, Hệ thống). & MAN-SYS-002, MAN-SYS-003, MAN-SYS-004, MAN-SYS-005, MAN-DOC-002, MAN-DOC-003, MAN-DOC-004 \\ \hline
+\textbf{D7}\newline Thứ Ba 01/12/2026 & Slide, README, tổng duyệt, nộp. & MAN-DOC-005, MAN-DOC-006 \\ \hline
+\end{longtable}
+
+Họp ngắn 15 phút lúc 9:00 (việc trong ngày, bước thủ công đến hạn) và 21:00 (cập nhật trạng thái, rủi ro). Việc nào trễ quá nửa ngày phải chuyển sang phương án dự phòng ghi trong bước tương ứng.
+
+\subsection{Ma trận RACI cho các quyết định chính}
+
+\begin{longtable}{|L{0.389\linewidth}|C{0.087\linewidth}|C{0.087\linewidth}|C{0.087\linewidth}|C{0.087\linewidth}|C{0.087\linewidth}|}
+\caption{Ma trận RACI}\label{tab:raci}\\
+\hline
+\hd{Quyết định} & \hd{TN} & \hd{TV1} & \hd{TV2} & \hd{TV3} & \hd{TV4} \\ \hline
+\endfirsthead
+\hline
+\hd{Quyết định} & \hd{TN} & \hd{TV1} & \hd{TV2} & \hd{TV3} & \hd{TV4} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+Chốt nguồn dữ liệu Windows (TBD-01) & A & R & C & I & I \\ \hline
+Chốt LLM (TBD-02) & A & I & R & C & I \\ \hline
+Duyệt ánh xạ ATT\&CK, danh sách T3 & A & C & R & I & I \\ \hline
+Quyết định khi rò rỉ (WARN/FAIL) & A, R & C & C & I & I \\ \hline
+Đóng băng kết quả & A, R & C & C & I & I \\ \hline
+Ký hợp đồng API & A & I & C & R & C \\ \hline
+Rà soát bí mật trước phát hành & A & I & I & R & C \\ \hline
+Đánh giá giao diện & I & I & I & C & A, R \\ \hline
+Làm việc với giảng viên & A, R & C & C & C & C \\ \hline
+Nộp bài & A, R & I & I & I & C \\ \hline
+\end{longtable}
+
+\clearpage

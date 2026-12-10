@@ -1,0 +1,34 @@
+\section{Rủi ro và phương án dự phòng}
+
+{\small
+\begin{longtable}{|L{0.054\linewidth}|L{0.215\linewidth}|L{0.090\linewidth}|L{0.090\linewidth}|L{0.269\linewidth}|L{0.108\linewidth}|}
+\caption{Bảng rủi ro}\label{tab:risks}\\
+\hline
+\hd{Mã} & \hd{Rủi ro} & \hd{Khả năng} & \hd{Ảnh hưởng} & \hd{Giảm thiểu / dự phòng} & \hd{Dấu hiệu} \\ \hline
+\endfirsthead
+\hline
+\hd{Mã} & \hd{Rủi ro} & \hd{Khả năng} & \hd{Ảnh hưởng} & \hd{Giảm thiểu / dự phòng} & \hd{Dấu hiệu} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+R1 & Không tải được LMD-2023 hoặc giấy phép không cho phép & Trung bình & Cao & MAN-DATA-002 có hạn chót 18:00 D1; dự phòng ATLASv2 (MAN-DATA-003) & Chưa có tệp lúc 15:00 D1 \\ \hline
+R2 & Hạn mức LLM bị hết khi demo & Trung bình & Trung bình & Tạo sẵn top-50, cache; khóa dự phòng (MAN-ACC-003) & 429 khi tạo sẵn \\ \hline
+R3 & Dữ liệu cấy bị nhận ra (rò rỉ) & Cao & Cao & Lọc chỉ kênh Sysmon, căn thời gian; MAN-REV-005; trình bày trung thực & AUC $>$ 0,90 \\ \hline
+R4 & Mô hình chuỗi không kịp hoặc không hội tụ & Trung bình & Trung bình & Ngân sách 30 phút/seed; giảm dữ liệu; 1 seed; ensemble bỏ mô hình lỗi & Quá ngân sách D3 \\ \hline
+R5 & Kết quả ``quá đẹp'' do lỗi đặc trưng/split & Trung bình & Cao & Kiểm thử toàn vẹn; MAN-EXP-003 & F1 $\ge$ 0,99 \\ \hline
+R6 & Tích hợp FE--BE--ML trễ & Cao & Cao & Hợp đồng ký D1; mock; dữ liệu tính sẵn; FE đọc JSON tĩnh nếu cần & API chưa có lúc D3 \\ \hline
+R7 & Lộ khóa/dữ liệu khi push hoặc nộp & Thấp & Rất cao & \code{.gitignore}; MAN-SYS-005; thu hồi khóa & Công cụ quét phát hiện \\ \hline
+R8 & Hệ thống lỗi khi demo (máy, mạng, Docker) & Trung bình & Cao & Dự phòng điểm tính sẵn; máy thứ hai; video (MAN-DOC-004) & Lỗi ở tổng duyệt \\ \hline
+R9 & Giảng viên yêu cầu đổi hướng sau Demo 1 & Trung bình & Trung bình & Demo sớm D2--D3; quản lý thay đổi Phụ lục I.3 SRS & Biên bản họp \\ \hline
+R10 & Thành viên vắng/ốm & Thấp & Cao & Phân vai nhóm 3 người (Mục 2.2); tài liệu hóa trong kho & Vắng họp 9:00 \\ \hline
+\end{longtable}
+}
+
+\subsection{Quy trình khi một bước thủ công bị chặn}
+\begin{enumerate}
+  \item Người phụ trách báo ngay trong nhóm chat với mã bước, nguyên nhân, thời điểm dự kiến gỡ (không chờ tới buổi họp).
+  \item Nếu dự kiến trễ quá nửa ngày hoặc vượt hạn chót của cổng: trưởng nhóm kích hoạt phương án dự phòng ghi trong bước.
+  \item Nếu phương án dự phòng thay đổi yêu cầu: ghi thay đổi theo Phụ lục I.3 của SRS và cập nhật Phụ lục F.
+  \item Ghi sự kiện vào \code{docs/decisions.md} (ngày, mã bước, quyết định, người quyết định).
+\end{enumerate}
+\clearpage

@@ -1,0 +1,32 @@
+\section{Quy tắc nghiệp vụ}
+BR diễn đạt chính sách về phạm vi, dữ liệu, tính hợp lệ thực nghiệm và bảo mật. Cột FR liên quan được sinh tự động từ Chương 3.
+
+{\small
+\begin{longtable}{|L{0.064\linewidth}|L{0.312\linewidth}|L{0.128\linewidth}|L{0.083\linewidth}|L{0.092\linewidth}|L{0.147\linewidth}|}
+\caption{Danh mục quy tắc nghiệp vụ}\label{tab:br}\\
+\hline
+\hd{ID} & \hd{Quy tắc nghiệp vụ} & \hd{Loại} & \hd{Tính chất} & \hd{Nguồn} & \hd{FR liên quan} \\ \hline
+\endfirsthead
+\hline
+\hd{ID} & \hd{Quy tắc nghiệp vụ} & \hd{Loại} & \hd{Tính chất} & \hd{Nguồn} & \hd{FR liên quan} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+BR-01 & Chỉ dùng dữ liệu công khai; nhóm không tự thu thập hoặc tự sinh log thô. & Constraint & Static & R-01 & FR-DAT-001, FR-DAT-002 \\ \hline
+BR-02 & Không phát hành lại dữ liệu thô; chỉ phát hành script, chỉ số tổng hợp và datasheet; định danh được ẩn danh. & Constraint & Static & R-08, R-09, R-10 & FR-DAT-005, FR-DAT-011, FR-BEN-001 \\ \hline
+BR-03 & Nhãn, metadata nguồn và định danh kỹ thuật (Mục 4.6) không bao giờ là đặc trưng mô hình. & Constraint & Static & R-14, R-15 & FR-DAT-004, FR-DAT-010, FR-MDL-001 \\ \hline
+BR-04 & Ngưỡng và trọng số ensemble chỉ được chọn trên validation; T3 dùng lại ngưỡng T1. & Constraint & Static & R-14 & FR-MDL-004, FR-MDL-005, FR-CMP-001, FR-CMP-003 \\ \hline
+BR-05 & Chia tập theo host (BETH) hoặc theo thời gian/khối thời gian (LMD-2023); không chia ngẫu nhiên theo sự kiện. & Constraint & Static & R-14 & FR-DAT-001, FR-DAT-006, FR-DAT-007, FR-DAT-008 \\ \hline
+BR-06 & Sự kiện cấy chỉ xuất hiện trong test; technique cấy không được có trong train/val; luôn gắn \code{label_source=injected}. & Constraint & Static & R-03 & FR-DAT-003, FR-DAT-009, FR-DAT-010, FR-RPL-002, FR-ATK-002, FR-BEN-002 \\ \hline
+BR-07 & Phát lại chỉ dùng dữ liệu test của artifact hoạt động. & Constraint & Static & R-03 & FR-ING-002, FR-RPL-001, FR-RPL-002, FR-RPL-003 \\ \hline
+BR-08 & Số liệu trên dashboard và báo cáo lấy từ artifact đã đóng băng có phiên bản; không sửa tay. & Constraint & Static & R-02 & FR-DAT-011, FR-MDL-009, FR-ING-001, FR-ING-003, FR-ING-004 \\ \hline
+BR-09 & LLM chỉ diễn giải, không quyết định nhãn; diễn giải luôn hiển thị cùng SHAP và huy hiệu bám sát. & Constraint & Static & R-21 & FR-XAI-001, FR-XAI-003, FR-XAI-004, FR-ALT-002 \\ \hline
+BR-10 & Ba vai trò ADMIN, ANALYST, VIEWER; quyền theo Bảng~\ref{tab:perm}; không tự đăng ký. & Constraint & Static & R-02 & FR-AUT-001, FR-AUT-002, FR-AUT-003, FR-AUT-004 \\ \hline
+BR-11 & Mỗi cảnh báo có đúng một trạng thái theo máy trạng thái; mức độ được gán khi tạo và không đổi khi cài đặt thay đổi. & Computation & Dynamic & R-04 & FR-ING-005, FR-ALT-003, FR-UPL-002, FR-SET-001 \\ \hline
+BR-12 & Mỗi technique gán cho sự kiện phải có nguồn (nhãn cấy, nhãn gốc, luật đã duyệt) và mức tin cậy. & Inference & Static & R-12 & FR-DAT-003, FR-XAI-002, FR-ATK-001 \\ \hline
+BR-13 & Bí mật (khóa LLM, khóa JWT, mật khẩu DB, token ingest) chỉ nằm phía máy chủ; không xuất ra trình duyệt, log, tệp. & Constraint & Static & R-03 & FR-XAI-003, FR-ALT-004 \\ \hline
+BR-14 & Metric/giá trị không tính được hiển thị N/A kèm lý do; không thay bằng 0. & Fact & Static & R-05 & FR-MDL-002, FR-MDL-003, FR-MDL-006, FR-OVR-001, FR-ALT-002, FR-CMP-001 \\ \hline
+\end{longtable}
+}
+
+\clearpage

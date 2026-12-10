@@ -1,0 +1,56 @@
+% =====================================================================
+%  ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS) — ENDPOINTAD LAB
+%  Đề tài: Phát hiện bất thường trong log của thiết bị đầu cuối (endpoint)
+%  Biên dịch: XeLaTeX (chạy 2 lần để cập nhật mục lục).
+%  Overleaf: Menu -> Settings -> Compiler: XeLaTeX
+% =====================================================================
+\documentclass[12pt,a4paper]{article}
+\usepackage{uitdoc}
+\usepackage{pgf-umlsd}
+\graphicspath{{figures/}{./}}
+
+% ---------- THÔNG TIN CẦN ĐIỀN (xem MAN-DOC-001 trong tài liệu Planning) ----------
+\renewcommand{\DocKind}{TÀI LIỆU ĐẶC TẢ SRS}
+\renewcommand{\ProjectName}{ENDPOINTAD LAB}
+\renewcommand{\HeaderLeft}{Đặc tả Yêu cầu Phần mềm - EndpointAD Lab}
+\renewcommand{\FacultyName}{Khoa ……………………………}          % TODO: tên khoa quản lý môn học
+\renewcommand{\FacultyShort}{Khoa ……………………………}         % TODO: dùng ở chân trang
+\renewcommand{\CourseCode}{……}                            % TODO: mã môn học
+\renewcommand{\CourseName}{……………………………………}            % TODO: tên môn học
+\renewcommand{\Lecturer}{……………………………}                  % TODO: giảng viên hướng dẫn
+\renewcommand{\GroupName}{Nhóm ……}                       % TODO
+\renewcommand{\Members}{Trịnh Hòa - 2352xxxx\\ …………………… - ……………\\ …………………… - ……………\\ …………………… - ……………}
+
+\begin{document}
+\makeuitcover
+
+\pagenumbering{roman}
+\setcounter{page}{2}
+\input{chapters/00_revision}
+\tableofcontents
+\clearpage
+\listoffigures
+\clearpage
+\listoftables
+\clearpage
+
+\pagenumbering{arabic}
+\setcounter{page}{1}
+\input{chapters/01_introduction}
+\input{chapters/02_overview}
+\input{chapters/03_features}
+\input{chapters/04_data}
+\input{chapters/05_interfaces}
+\input{chapters/06_quality}
+
+\startappendix
+\input{chapters/A_glossary}
+\input{chapters/B_analysis}
+\input{chapters/C_usecases}
+\input{chapters/D_metrics}
+\input{chapters/E_traceability}
+\input{chapters/F_open_issues}
+\input{chapters/G_business_rules}
+\input{chapters/H_boundaries}
+\input{chapters/I_acceptance}
+\end{document}

@@ -1,0 +1,90 @@
+\section{Mẫu và lệnh tham chiếu}
+\subsection{Mẫu tệp .env.example}
+\begin{Verbatim}[fontsize=\small,frame=single,framesep=6pt]
+# ---- PostgreSQL ----
+POSTGRES_DB=endpointad
+POSTGRES_USER=endpointad
+POSTGRES_PASSWORD=<đặt mật khẩu mạnh>
+# ---- API (Spring Boot) ----
+JWT_SECRET=<openssl rand -base64 48>
+INGEST_TOKEN=<openssl rand -hex 24>
+SEED_ADMIN_PASSWORD=<>=10 ký tự, có chữ và số>
+SEED_ANALYST_PASSWORD=<...>
+SEED_VIEWER_PASSWORD=<...>
+ML_SERVICE_URL=http://ml:8000
+ML_TIMEOUT_MS=200
+# ---- Pipeline / ML Service ----
+ANON_KEY=<openssl rand -base64 48>
+ARTIFACT_DIR=/artifacts
+LLM_PROVIDER=gemini            # gemini | groq | openrouter  (TBD-02)
+LLM_MODEL=<tên mô hình chép từ bảng điều khiển>
+LLM_API_KEY=<khóa API - KHÔNG commit>
+LLM_FALLBACK_PROVIDER=groq
+LLM_FALLBACK_API_KEY=<...>
+\end{Verbatim}
+
+\subsection{Lệnh tải và kiểm tra dữ liệu}
+\begin{Verbatim}[fontsize=\small,frame=single,framesep=6pt]
+# BETH (MAN-DATA-001)
+export KAGGLE_API_TOKEN=<token>          # hoặc ~/.kaggle/kaggle.json (chmod 600)
+kaggle datasets download -d katehighnam/beth-dataset -p data/raw/beth --unzip
+wc -l data/raw/beth/labelled_*_data.csv
+
+# EVTX-ATTACK-SAMPLES (MAN-DATA-004)
+git clone --depth 1 https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES \
+    data/raw/evtx_attack
+git -C data/raw/evtx_attack rev-parse HEAD >> docs/data_sources.md
+
+# LMD-2023 (MAN-DATA-002): làm theo README của kho tác giả
+#   https://github.com/ChristosSmiliotopoulos/Lateral-Movement-Dataset--LMD_Collections
+
+# Checksum (MAN-DATA-005)
+find data/raw -type f \( -name "*.csv" -o -name "*.evtx" -o -name "*.zip" \) \
+    -exec sha256sum {} \; | sort -k2 > data/raw/CHECKSUMS.txt
+
+# Kiểm tra bí mật trước khi push/nộp (MAN-SYS-005)
+gitleaks detect --source . --verbose
+git ls-files | grep -E '\.(env|parquet|evtx|pt|joblib)$' || echo "OK: sạch"
+\end{Verbatim}
+
+\subsection{Email mẫu đặt lịch demo (MAN-ADV-001)}
+\begin{Verbatim}[fontsize=\small,frame=single,framesep=6pt,breaklines=true]
+Tiêu đề: [<Mã môn>] Nhóm <số> - Xin lịch demo đồ án "Phát hiện bất thường
+         trong log thiết bị đầu cuối"
+
+Kính gửi Thầy/Cô <tên>,
+
+Nhóm <số> xin phép được trình bày bản demo đầu tiên của đồ án để nhận
+định hướng. Nhóm đã gộp dữ liệu công khai BETH (Linux) và LMD-2023
+(Windows Sysmon) thành một benchmark, chạy so sánh các mô hình có sẵn và
+dựng dashboard theo dõi cảnh báo.
+
+Nhóm xin đề xuất hai khung giờ:
+  - <thứ, ngày, giờ> (trực tiếp/trực tuyến)
+  - <thứ, ngày, giờ>
+Thời lượng dự kiến: 15 phút (10 phút trình bày, 5 phút hỏi đáp).
+Đính kèm: bản tóm tắt đồ án và tài liệu SRS.
+
+Nhóm mong Thầy/Cô định hướng thêm về: (1) ưu tiên nhánh Linux hay Windows;
+(2) mức độ sử dụng LLM; (3) yêu cầu định dạng báo cáo cuối kỳ.
+
+Trân trọng,
+<Họ tên trưởng nhóm> - <MSSV> - <số điện thoại>
+\end{Verbatim}
+
+\subsection{Mẫu biên bản làm việc với giảng viên (MAN-ADV-002)}
+\begin{longtable}{|L{0.28\linewidth}|L{0.62\linewidth}|}
+\caption{Mẫu biên bản họp}\\
+\hline \hd{Mục} & \hd{Nội dung}\\ \hline
+\endfirsthead
+\hline \hd{Mục} & \hd{Nội dung}\\ \hline
+\endhead
+Thời gian, hình thức & \\ \hline
+Thành phần & \\ \hline
+Nội dung đã trình bày & \\ \hline
+Góp ý của giảng viên & \\ \hline
+Quyết định (TBD-06, TBD-07, khác) & \\ \hline
+Việc cần làm (mã yêu cầu, người, hạn) & \\ \hline
+Xác nhận của giảng viên (email/ngày) & \\ \hline
+\end{longtable}
+\clearpage

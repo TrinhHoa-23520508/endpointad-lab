@@ -1,0 +1,109 @@
+\section{Cổng chất lượng}
+Một cổng chỉ được coi là qua khi tất cả tiêu chí được đánh dấu và trưởng nhóm ghi tên, giờ vào biên bản cổng. Không qua cổng: kích hoạt phương án dự phòng của bước bị trễ và thông báo ở buổi họp 21:00.
+
+\subsection{G0 - Môi trường và hợp đồng (D1 12:00)}
+
+\begin{longtable}{|C{0.06\linewidth}|L{0.84\linewidth}|}
+\caption{Tiêu chí cổng G0}\\
+\hline
+\hd{\cbox} & \hd{Tiêu chí} \\ \hline
+\endfirsthead
+\hline
+\hd{\cbox} & \hd{Tiêu chí} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+\cbox & Kho mã riêng tư, bảo vệ nhánh, \code{.gitignore} đúng (MAN-ACC-001). \\ \hline
+\cbox & \code{.env} trên 4 máy, \code{docker compose config} không lỗi (MAN-ACC-004, 005). \\ \hline
+\cbox & \code{openapi.yaml} đã ký; mock server chạy (MAN-SYS-001). \\ \hline
+\end{longtable}
+
+\subsection{G1 - Dữ liệu sẵn sàng (D1 18:00)}
+
+\begin{longtable}{|C{0.06\linewidth}|L{0.84\linewidth}|}
+\caption{Tiêu chí cổng G1}\\
+\hline
+\hd{\cbox} & \hd{Tiêu chí} \\ \hline
+\endfirsthead
+\hline
+\hd{\cbox} & \hd{Tiêu chí} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+\cbox & BETH, LMD-2023 (hoặc quyết định ATLASv2), EVTX-ATTACK-SAMPLES có trên máy dữ liệu (MAN-DATA-001..004). \\ \hline
+\cbox & TBD-01 có quyết định bằng văn bản. \\ \hline
+\cbox & \code{CHECKSUMS.txt} và \code{data_sources.md} hoàn chỉnh (MAN-DATA-005). \\ \hline
+\end{longtable}
+
+\subsection{G2 - MVP demo được (D2 22:00)}
+
+\begin{longtable}{|C{0.06\linewidth}|L{0.84\linewidth}|}
+\caption{Tiêu chí cổng G2}\\
+\hline
+\hd{\cbox} & \hd{Tiêu chí} \\ \hline
+\endfirsthead
+\hline
+\hd{\cbox} & \hd{Tiêu chí} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+\cbox & Benchmark v0 qua MAN-REV-001 và MAN-REV-006. \\ \hline
+\cbox & Bốn mô hình cổ điển có kết quả T1/T2; artifact v0 nạp được (FR-ING-001). \\ \hline
+\cbox & Trang Tổng quan, Cảnh báo, chi tiết rút gọn chạy với dữ liệu thật. \\ \hline
+\cbox & Lịch demo với giảng viên đã xác nhận (MAN-ADV-001); cấu hình thực nghiệm đã chốt (MAN-EXP-001). \\ \hline
+\end{longtable}
+
+\subsection{G3 - Đóng băng tính năng và kết quả (D5 22:00)}
+
+\begin{longtable}{|C{0.06\linewidth}|L{0.84\linewidth}|}
+\caption{Tiêu chí cổng G3}\\
+\hline
+\hd{\cbox} & \hd{Tiêu chí} \\ \hline
+\endfirsthead
+\hline
+\hd{\cbox} & \hd{Tiêu chí} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+\cbox & Mọi FR High của nhóm DAT, MDL, XAI, ING, RPL đạt. \\ \hline
+\cbox & Kết luận rò rỉ đã ký (MAN-REV-005); ánh xạ ATT\&CK đã duyệt (MAN-REV-002); T3 đã chốt (MAN-REV-003). \\ \hline
+\cbox & Kết quả đã qua kiểm tra hợp lý (MAN-EXP-003), diễn giải LLM demo đã kiểm (MAN-EXP-004). \\ \hline
+\cbox & Tag \code{results-v1}; dashboard khớp \code{metrics.json} 100\% (MAN-EXP-006). \\ \hline
+\end{longtable}
+
+\subsection{G4 - Đóng băng mã (D6 22:00)}
+
+\begin{longtable}{|C{0.06\linewidth}|L{0.84\linewidth}|}
+\caption{Tiêu chí cổng G4}\\
+\hline
+\hd{\cbox} & \hd{Tiêu chí} \\ \hline
+\endfirsthead
+\hline
+\hd{\cbox} & \hd{Tiêu chí} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+\cbox & Mọi FR High đạt; $\ge$ 80\% FR Medium đạt (Phụ lục B). \\ \hline
+\cbox & Đánh giá giao diện, trình duyệt, máy sạch đạt (MAN-SYS-002..004). \\ \hline
+\cbox & Rà bí mật 0 phát hiện (MAN-SYS-005). \\ \hline
+\cbox & Video dự phòng đã quay (MAN-DOC-004). \\ \hline
+\end{longtable}
+
+\subsection{G5 - Nộp bài (D7)}
+
+\begin{longtable}{|C{0.06\linewidth}|L{0.84\linewidth}|}
+\caption{Tiêu chí cổng G5}\\
+\hline
+\hd{\cbox} & \hd{Tiêu chí} \\ \hline
+\endfirsthead
+\hline
+\hd{\cbox} & \hd{Tiêu chí} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+\cbox & Bìa đầy đủ (MAN-DOC-001); báo cáo đã duyệt số liệu (MAN-DOC-002). \\ \hline
+\cbox & Tổng duyệt 2 lần (MAN-DOC-005). \\ \hline
+\cbox & Tệp nộp mở được, có bằng chứng (MAN-DOC-006). \\ \hline
+\end{longtable}
+
+\clearpage

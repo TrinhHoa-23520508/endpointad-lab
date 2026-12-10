@@ -1,0 +1,15 @@
+\section{Nghiệm thu và quản lý thay đổi}
+\subsection{Điều kiện nghiệm thu}
+Một FR được chấp nhận khi luồng chính, ngoại lệ, quyền và dữ liệu sau thao tác đạt tiêu chí chấp nhận của FR đó trên môi trường đã chốt. Một NFR được chấp nhận khi phép đo đạt ngưỡng. Bản phát hành 1 tuần được nghiệm thu khi: (1) 100\% FR mức High đạt; (2) $\ge$ 80\% FR mức Medium đạt; (3) toàn bộ NFR-SEC, NFR-REP-002, NFR-DAT-001, NFR-DAT-002, NFR-REL-001, NFR-AVL-001 đạt; (4) mọi TBD trong Phụ lục F đã chốt hoặc được ghi rõ ảnh hưởng; (5) các cổng G0--G5 của tài liệu Planning đã qua. Kết quả thực nghiệm là dữ liệu đầu ra, không thay thế bằng chứng nghiệm thu chức năng.
+
+\subsection{Môi trường và bằng chứng nghiệm thu}
+Trước nghiệm thu, nhóm xác nhận: phiên bản Docker, Java, Python, Node; trình duyệt; \code{run_id} artifact hoạt động; nhà cung cấp/mô hình LLM; cấu hình \code{.env} (không ghi giá trị bí mật). Bằng chứng tối thiểu: mã kiểm thử hoặc mã kịch bản demo, cấu hình, dữ liệu vào, kết quả quan sát (ảnh/log/tệp đo), trạng thái Pass/Fail/Blocked, người và ngày thực hiện. Checklist nghiệm thu chi tiết nằm trong tài liệu Planning (Phụ lục B của Planning).
+
+\subsection{Quy trình quản lý thay đổi}
+Mọi thay đổi FR, NFR, BR, hợp đồng dữ liệu hoặc giao thức thực nghiệm sau baseline 24/11/2026 tuân thủ 4 bước:
+\begin{enumerate}
+  \item \textbf{Ghi nhận yêu cầu thay đổi:} mã yêu cầu bị ảnh hưởng, nguyên nhân (ví dụ chốt TBD, góp ý giảng viên sau Demo 1, giới hạn kỹ thuật phát hiện khi cài đặt) và người đề xuất.
+  \item \textbf{Phân tích tác động:} đối chiếu ma trận truy vết (Phụ lục E) để xác định UC, hợp đồng dữ liệu, artifact và kiểm thử bị ảnh hưởng; ước lượng công sức so với lịch 1 tuần.
+  \item \textbf{Phê duyệt và bảo toàn dữ liệu lịch sử:} thay đổi chỉ áp dụng khi trưởng nhóm đồng ý (và giảng viên nếu thay đổi phạm vi); kết quả đã đóng băng không bị ghi đè -- thay đổi thực nghiệm tạo \code{run_id} mới.
+  \item \textbf{Cập nhật tài liệu và lịch sử phiên bản:} cập nhật nội dung, tiêu chí chấp nhận, truy vết và thêm một dòng vào bảng Lịch sử phiên bản ở đầu tài liệu.
+\end{enumerate}

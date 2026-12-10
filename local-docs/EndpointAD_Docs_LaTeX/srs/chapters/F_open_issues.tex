@@ -1,0 +1,23 @@
+\section{Quyết định chưa xác nhận}
+Các quyết định dưới đây phải được chốt trước thời hạn ghi trong bảng. Khi chốt, cập nhật yêu cầu liên quan theo Phụ lục I.3. Không chạy thực nghiệm chính thức với cấu hình phụ thuộc TBD chưa chốt.
+
+\begin{longtable}{|L{0.083\linewidth}|L{0.371\linewidth}|L{0.158\linewidth}|L{0.111\linewidth}|L{0.130\linewidth}|}
+\caption{Open Issues}\label{tab:tbd}\\
+\hline
+\hd{ID} & \hd{Quyết định cần chốt} & \hd{Tác động} & \hd{Hạn chót} & \hd{Bước thủ công} \\ \hline
+\endfirsthead
+\hline
+\hd{ID} & \hd{Quyết định cần chốt} & \hd{Tác động} & \hd{Hạn chót} & \hd{Bước thủ công} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+TBD-01 & Xác nhận tải được LMD-2023 và giấy phép sử dụng từ kho của tác giả; nếu không, chuyển nhánh Windows sang ATLASv2 (một kịch bản single-host). & FR-DAT-002; lịch D1--D2 & 18:00 25/11/2026 & MAN-DATA-002, MAN-DATA-003 \\ \hline
+TBD-02 & Chọn nhà cung cấp và mô hình LLM chính thức (mặc định Gemini API bậc miễn phí; dự phòng Groq hoặc OpenRouter) và hạn mức thực tế của dự án. & FR-XAI-003 & 12:00 26/11/2026 & MAN-ACC-003 \\ \hline
+TBD-03 & Danh sách 4--6 technique cho T3 (đề xuất: T1003.001, T1059.001, T1053.005, T1218.011, T1047) sau khi kiểm tra tệp mẫu tồn tại và không trùng technique của LMD-2023. & FR-DAT-003, FR-DAT-009, FR-ATK-002 & 22:00 26/11/2026 & MAN-REV-003 \\ \hline
+TBD-04 & Thông tin trang bìa: tên khoa, mã và tên môn học, giảng viên hướng dẫn, thành viên và MSSV. & Trang bìa, chân trang & Trước nộp & MAN-DOC-001 \\ \hline
+TBD-05 & Mốc phân mức độ cuối cùng sau khi xem phân bố biên $m$ trên test (mặc định 0,25/0,5/0,75). & FR-ING-005, FR-SET-001 & 22:00 28/11/2026 & MAN-EXP-005 \\ \hline
+TBD-06 & Có dùng nhãn \code{sus} của BETH làm nhãn yếu để huấn luyện mô hình có giám sát cho T2 hay giữ N/A. & FR-MDL-002, FR-MDL-003 & Sau Demo 1 & MAN-ADV-002 \\ \hline
+TBD-07 & Định hướng của giảng viên sau Demo 1 (ưu tiên Linux hay Windows, mức đầu tư LLM, yêu cầu định dạng báo cáo). & Toàn bộ & Sau Demo 1 & MAN-ADV-002, MAN-ADV-003 \\ \hline
+\end{longtable}
+
+\clearpage

@@ -1,0 +1,39 @@
+digraph G {
+  rankdir=LR; nodesep=0.25; ranksep=1.1;
+  node [fontname="TeX Gyre Termes", fontsize=12];
+  edge [arrowhead=none, arrowtail=none, color="#555555"];
+  subgraph cluster_left { style=invis;
+    AN [shape=box, style="rounded,filled", fillcolor="#FFF2E0", label="«actor»\nANALYST"];
+    VW [shape=box, style="rounded,filled", fillcolor="#FFF2E0", label="«actor»\nVIEWER"];
+    AD [shape=box, style="rounded,filled", fillcolor="#FFF2E0", label="«actor»\nADMIN"];
+  }
+  subgraph cluster_sys { label="EndpointAD Lab"; fontname="TeX Gyre Termes"; fontsize=14; color="#003366"; penwidth=1.6; style=rounded;
+    node [shape=ellipse, style=filled, fillcolor="#EEF3FA", color="#003366"];
+    U1 [label="UC-01 Đăng nhập/đăng xuất"];
+    U2 [label="UC-02 Quản lý tài khoản"];
+    U5 [label="UC-05 Nạp artifact"];
+    U6 [label="UC-06 Theo dõi tổng quan"];
+    U7 [label="UC-07 Điều tra & phân loại cảnh báo"];
+    U8 [label="UC-08 Phát lại & chèn tấn công"];
+    U10 [label="UC-10 So sánh mô hình"];
+    U11 [label="UC-11 Xem heatmap ATT&CK"];
+    U12 [label="UC-12 Upload & phân tích tệp"];
+    U13 [label="UC-13 Xuất cảnh báo CSV"];
+    U14 [label="UC-14 Khám phá benchmark"];
+    U9 [label="UC-09 Gửi log trực tiếp"];
+    U3 [label="UC-03 Xây dựng benchmark"];
+    U4 [label="UC-04 Huấn luyện & đánh giá"];
+  }
+  subgraph cluster_right { style=invis;
+    LS [shape=box, style="rounded,filled", fillcolor="#EAEAEA", label="«system»\nLog Sender"];
+    RS [shape=box, style="rounded,filled", fillcolor="#FFF2E0", label="«actor»\nRESEARCHER"];
+    LLM [shape=box, style="rounded,filled", fillcolor="#EAEAEA", label="«external»\nNhà cung cấp LLM"];
+    ML [shape=box, style="rounded,filled", fillcolor="#EAEAEA", label="«system»\nML Service"];
+  }
+  AN -> {U1 U6 U7 U8 U10 U11 U12 U13 U14};
+  VW -> {U1 U6 U10 U11 U14};
+  AD -> {U1 U2 U5};
+  U9 -> LS [dir=back];
+  U3 -> RS [dir=back]; U4 -> RS [dir=back];
+  U7 -> LLM; U7 -> ML; U8 -> ML; U9 -> ML; U12 -> ML;
+}

@@ -1,0 +1,25 @@
+digraph G {
+  rankdir=LR; compound=true; nodesep=0.4; ranksep=0.8;
+  node [fontname="TeX Gyre Termes", fontsize=12, shape=box, style="rounded,filled", fillcolor="#F6F9FD", color="#003366"];
+  edge [fontname="TeX Gyre Termes", fontsize=10, color="#333333", arrowsize=0.8];
+  BR [label="Trình duyệt\n(Chrome/Edge/Firefox)", fillcolor="#FFF2E0"];
+  LS [label="log_sender.py\n(Log Sender)", fillcolor="#FFF2E0"];
+  subgraph cluster_dc { label="Docker Compose (máy demo)"; fontname="TeX Gyre Termes"; style="rounded,dashed"; color="#666666";
+    WEB [label="web\nnginx + React build\n:8080"];
+    API [label="api\nSpring Boot 3 / Java 21\nREST + STOMP :8081", fillcolor="#FFF7E6"];
+    ML [label="ml\nFastAPI / Python 3.12\n/predict /explain (nội bộ)", fillcolor="#EAF3FF"];
+    DB [label="db\nPostgreSQL 16", shape=cylinder, fillcolor="#F1ECFA"];
+    VOL [label="volume /artifacts\n(chỉ đọc)", shape=folder, fillcolor="#F4F4F4"];
+  }
+  LLM [label="Nhà cung cấp LLM\n(HTTPS)", fillcolor="#EAEAEA"];
+  PIPE [label="Pipeline ML ngoại tuyến\n(Python CLI / Colab)", fillcolor="#EAF3FF"];
+  BR -> WEB [label="HTTPS/HTTP"];
+  WEB -> API [label="/api, /ws (proxy)"];
+  LS -> API [label="POST /api/v1/ingest"];
+  API -> DB [label="JDBC"];
+  API -> ML [label="HTTP JSON\n(timeout 200 ms)"];
+  ML -> VOL [label="tải mô hình"];
+  API -> VOL [label="nạp artifact"];
+  ML -> LLM [label="diễn giải top-k"];
+  PIPE -> VOL [label="xuất artifacts/<run_id>/"];
+}

@@ -1,0 +1,41 @@
+\section{Ranh giới giữa tự động hóa và thủ công}
+Nguyên tắc chung: mọi việc \emph{lặp lại, có quy tắc rõ và kiểm chứng được bằng máy} phải được viết thành script (để tái lập -- NFR-REP-001); mọi việc thuộc năm loại lý do dưới đây phải có con người thực hiện hoặc ký duyệt, kể cả khi có công cụ hỗ trợ.
+
+\begin{longtable}{|L{0.08\linewidth}|L{0.27\linewidth}|L{0.55\linewidth}|}
+\caption{Năm lý do bắt buộc có con người}\label{tab:reasons}\\
+\hline
+\hd{Mã} & \hd{Lý do} & \hd{Ví dụ trong đồ án} \\ \hline
+\endfirsthead
+\hline
+\hd{Mã} & \hd{Lý do} & \hd{Ví dụ trong đồ án} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+L1 & Pháp lý, điều khoản, giấy phép & Chấp nhận điều khoản Kaggle, đọc giấy phép LMD-2023 và GPL-3.0 của EVTX-ATTACK-SAMPLES, quyết định không phân phối lại dữ liệu. \\ \hline
+L2 & Danh tính và bí mật & Tạo tài khoản, API token Kaggle, khóa LLM, sinh và trao tay \code{.env}, thu hồi khóa khi lộ. \\ \hline
+L3 & Phán đoán chuyên môn và trách nhiệm học thuật & Duyệt ánh xạ schema và ATT\&CK, chọn kỹ thuật T3, quyết định khi rò rỉ, kiểm tra kết quả ``quá đẹp'', đóng băng số liệu, viết và ký báo cáo. \\ \hline
+L4 & Tương tác giữa người với người & Đặt lịch, trình bày và nhận góp ý của giảng viên, thống nhất hợp đồng giữa các thành viên, đánh giá giao diện bằng người dùng thử. \\ \hline
+L5 & Kiểm chứng cuối cùng trên môi trường thật & Chạy trên máy sạch, kiểm tra trình duyệt và máy chiếu, đọc kiểm diễn giải LLM, rà bí mật trước khi nộp, xác nhận tệp nộp mở được. \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{0.3\linewidth}|L{0.32\linewidth}|L{0.28\linewidth}|}
+\caption{Phân định việc tự động và việc thủ công}\label{tab:autovsman}\\
+\hline
+\hd{Hoạt động} & \hd{Tự động (script/CI/trợ lý AI)} & \hd{Bắt buộc thủ công} \\ \hline
+\endfirsthead
+\hline
+\hd{Hoạt động} & \hd{Tự động (script/CI/trợ lý AI)} & \hd{Bắt buộc thủ công} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+Thu thập dữ liệu & Kiểm checksum, giải nén, đếm dòng & Tạo tài khoản, đọc giấy phép, tải (MAN-DATA-*) \\ \hline
+Chuẩn hóa, chia tập, cấy & Toàn bộ ETL theo cấu hình & Duyệt ánh xạ, duyệt split, chọn T3 (MAN-REV-001, 003, 006) \\ \hline
+Kiểm tra rò rỉ & Tính AUC, xuất báo cáo & Quyết định PASS/WARN/FAIL và biện pháp (MAN-REV-005) \\ \hline
+Huấn luyện, đánh giá & Chạy mô hình, tính metric, vẽ hình & Chốt cấu hình, giám sát Colab, kiểm tra hợp lý, đóng băng (MAN-EXP-001..003, 006) \\ \hline
+Giải thích & SHAP, luật ATT\&CK, gọi LLM, tính bám sát & Duyệt luật ATT\&CK, đọc kiểm diễn giải (MAN-REV-002, MAN-EXP-004) \\ \hline
+Phát triển hệ thống & Sinh khung mã, kiểm thử, lint, build Docker & Ký hợp đồng API, review mã trọng yếu (MAN-SYS-001, 006) \\ \hline
+Phát hành & Quét bí mật, kiểm tra nhất quán số liệu & Đọc kết quả quét, quyết định phát hành (MAN-SYS-005) \\ \hline
+Báo cáo, trình bày & Sinh bảng/hình từ artifact, gợi ý câu chữ & Viết, duyệt, khai báo dùng AI, quay video, trình bày, nộp (MAN-DOC-*) \\ \hline
+\end{longtable}
+
+\clearpage

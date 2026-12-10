@@ -1,0 +1,18 @@
+digraph G { rankdir=TB; nodesep=0.3; ranksep=0.32;
+  node [fontname="TeX Gyre Termes", fontsize=11.5, shape=box, style="rounded,filled", fillcolor="#F6F9FD", color="#003366"];
+  edge [fontname="TeX Gyre Termes", fontsize=10, arrowsize=0.7];
+  s [shape=circle, label="", width=0.2, style=filled, fillcolor=black];
+  e [shape=doublecircle, label="", width=0.16, style=filled, fillcolor=black];
+  a1 [label="Đọc configs/exp.yaml, kiểm tra danh sách đặc trưng (BR-03)"];
+  a2 [label="Trích đặc trưng chỉ từ train"];
+  a3 [label="Với mỗi kịch bản × mô hình × seed: huấn luyện"];
+  d1 [shape=diamond, label="Đủ điều kiện?\n(nhãn dương...)", fillcolor="#FFF7E6"];
+  n1 [label="Ghi N/A + lý do"];
+  a4 [label="Chuẩn hóa ECDF và chọn τ trên validation (P1/P2)"];
+  a5 [label="Chấm điểm test (full/dedup)"];
+  a6 [label="Ensemble: lưới trọng số trên validation"];
+  a7 [label="Metric, đường cong, lưới ma trận nhầm lẫn,\nablation, SHAP, ATT&CK, LLM top-50"];
+  a8 [label="Xuất artifacts/<run_id>/ + validate_artifact.py"];
+  s -> a1 -> a2 -> a3 -> d1; d1 -> n1 [label="không"]; d1 -> a4 [label="có"]; n1 -> a6;
+  a4 -> a5 -> a6 -> a7 -> a8 -> e;
+}

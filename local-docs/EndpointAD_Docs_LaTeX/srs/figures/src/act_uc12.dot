@@ -1,0 +1,17 @@
+digraph G { rankdir=TB; nodesep=0.3; ranksep=0.32;
+  node [fontname="TeX Gyre Termes", fontsize=11.5, shape=box, style="rounded,filled", fillcolor="#F6F9FD", color="#003366"];
+  edge [fontname="TeX Gyre Termes", fontsize=10, arrowsize=0.7];
+  s [shape=circle, label="", width=0.2, style=filled, fillcolor=black];
+  e [shape=doublecircle, label="", width=0.16, style=filled, fillcolor=black];
+  a1 [label="ANALYST chọn tệp CSV và track"];
+  d1 [shape=diamond, label="≤ 50 MiB,\n≤ 200.000 dòng,\nđủ cột?", fillcolor="#FFF7E6"];
+  x1 [label="UPLOAD_TOO_LARGE /\nUPLOAD_SCHEMA_INVALID", fillcolor="#FBE9E9"];
+  a2 [label="Kiểm tra từng dòng"];
+  d2 [shape=diamond, label="Lỗi dòng\n> 20%?", fillcolor="#FFF7E6"];
+  x2 [label="REJECTED + danh sách lỗi", fillcolor="#FBE9E9"];
+  a3 [label="QUEUED → RUNNING: chấm điểm theo lô 5.000"];
+  a4 [label="Tạo cảnh báo, cập nhật tiến độ ≥ 2 giây/lần"];
+  a5 [label="COMPLETED: mở kết quả với kịch bản UPLOAD-<jobId>"];
+  s -> a1 -> d1; d1 -> x1 [label="không"]; x1 -> e; d1 -> a2 [label="có"];
+  a2 -> d2; d2 -> x2 [label="có"]; x2 -> e; d2 -> a3 [label="không"]; a3 -> a4 -> a5 -> e;
+}

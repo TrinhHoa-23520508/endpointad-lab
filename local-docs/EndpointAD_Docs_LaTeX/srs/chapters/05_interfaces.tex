@@ -1,0 +1,129 @@
+\section{Yêu cầu giao diện ngoài}
+
+\subsection{Giao diện người dùng}
+Hệ thống phải cung cấp ứng dụng web một trang (SPA) bằng tiếng Việt, bố cục thanh điều hướng bên trái, thanh trên chứa bộ chọn kịch bản, khoảng thời gian, trạng thái kết nối thời gian thực và tài khoản. Giao diện mặc định tông tối kiểu SOC, có chế độ sáng (FR-SET-002). Mức độ dùng thống nhất cả màu lẫn chữ: Critical (đỏ), High (cam), Medium (vàng), Low (xanh dương). Mọi trang có trạng thái đang tải, rỗng và lỗi; giá trị không tính được hiển thị N/A kèm chú thích. Thời gian hiển thị theo giờ Việt Nam (UTC+07:00) và có tooltip giá trị UTC.
+
+\begin{longtable}{|L{0.137\linewidth}|L{0.156\linewidth}|L{0.410\linewidth}|L{0.176\linewidth}|}
+\caption{Các trang giao diện}\label{tab:pages}\\
+\hline
+\hd{Trang} & \hd{Đường dẫn} & \hd{Thành phần chính} & \hd{FR} \\ \hline
+\endfirsthead
+\hline
+\hd{Trang} & \hd{Đường dẫn} & \hd{Thành phần chính} & \hd{FR} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+Đăng nhập & \code{/login} & Biểu mẫu, thông báo lỗi chung & FR-AUT-001 \\ \hline
+Tổng quan & \code{/} & KPI, dòng thời gian có brush, donut mức độ, top host, top technique, luồng cảnh báo mới & FR-OVR-001..003 \\ \hline
+Cảnh báo & \code{/alerts} & Bảng lọc/tìm/phân trang, ngăn chi tiết (log gốc, điểm từng mô hình, SHAP, ATT\&CK, LLM, ngữ cảnh), phân loại, xuất CSV & FR-ALT-001..004, FR-XAI-001..004 \\ \hline
+Host & \code{/hosts}, \code{/hosts/:id} & Bảng host, điểm rủi ro, dòng thời gian theo host & FR-HST-001..002 \\ \hline
+So sánh mô hình & \code{/models} & Bảng metric mean $\pm$ std, ROC/PR chồng, ma trận nhầm lẫn, thanh trượt ngưỡng, chú thích giao thức & FR-CMP-001..003 \\ \hline
+ATT\&CK & \code{/attack} & Heatmap tactic $\times$ technique, hai chế độ, liên kết sang Cảnh báo & FR-ATK-001..002 \\ \hline
+Phát lại & \code{/replay} & Chọn kịch bản/tốc độ/chế độ, Play/Pause/Stop/Seek, tiến độ, thư viện tấn công, nút Chèn tấn công, biểu đồ sự kiện chạy, toast cảnh báo & FR-RPL-001..003, FR-ING-006 \\ \hline
+Upload & \code{/upload} & Kéo thả tệp, báo lỗi theo dòng, danh sách job, tiến độ & FR-UPL-001..003 \\ \hline
+Benchmark & \code{/benchmark} & Thống kê nguồn/split, datasheet, kết luận rò rỉ & FR-BEN-001..002 \\ \hline
+Quản trị & \code{/admin} & Tài khoản, nạp artifact, cài đặt mức độ, nhật ký audit & FR-AUT-004, FR-ING-001, FR-SET-001 \\ \hline
+Giới thiệu & \code{/about} & Giải thích điểm, mức độ, metric, giới hạn dữ liệu (Mục 2.6) & Mục 2.6 \\ \hline
+\end{longtable}
+
+
+\subsection{Giao diện phần cứng}
+Hệ thống không yêu cầu thiết bị chuyên dụng. Máy chạy demo đáp ứng cấu hình tại Mục 2.4. Huấn luyện học sâu có thể dùng GPU (ví dụ Google Colab); hệ thống phục vụ chạy hoàn toàn trên CPU.
+
+\subsection{Giao diện phần mềm}
+Hình~\ref{fig:arch} mô tả thành phần triển khai. Hợp đồng REST được công bố bằng OpenAPI 3 tại \code{/v3/api-docs}; mọi endpoint nghiệp vụ có tiền tố \code{/api/v1}, nhận và trả JSON UTF-8, thời gian ISO 8601 UTC, phân trang dạng \code{?page=0&size=20&sort=ts,desc}. DTO REST dùng camelCase; riêng đối tượng \code{endpoint_event} giữ snake\_case. Cổng: \code{web} 8080 (nginx phục vụ giao diện và proxy \code{/api}, \code{/ws}, \code{/swagger-ui}), \code{api} 8081 (Log Sender, Swagger), \code{ml} 8000 chỉ trong mạng Docker. Hình dạng JSON chi tiết: \code{docs/contracts/API_CONTRACT.md} và \code{ML_SERVICE_CONTRACT.md}.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig_arch_tikz}
+\caption{Sơ đồ triển khai thành phần (Deployment Diagram)}\label{fig:arch}
+\end{figure}
+
+{\small
+\begin{longtable}{|L{0.117\linewidth}|L{0.459\linewidth}|L{0.147\linewidth}|L{0.156\linewidth}|}
+\caption{Hợp đồng REST của API nghiệp vụ}\label{tab:api}\\
+\hline
+\hd{Phương thức} & \hd{Đường dẫn} & \hd{Vai trò} & \hd{FR} \\ \hline
+\endfirsthead
+\hline
+\hd{Phương thức} & \hd{Đường dẫn} & \hd{Vai trò} & \hd{FR} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+POST & \code{/api/v1/auth/login, /logout, /refresh; GET /api/v1/auth/me} & Mọi vai trò & FR-AUT-001..002 \\ \hline
+GET, POST, PATCH & \code{/api/v1/admin/users[/{id}]} & ADMIN & FR-AUT-004 \\ \hline
+POST, GET & \code{/api/v1/admin/imports[/{id}]; POST /{id}/activate} & ADMIN & FR-ING-001 \\ \hline
+POST & \code{/api/v1/ingest (header X-Ingest-Token)} & INGEST & FR-ING-002 \\ \hline
+GET & \code{/api/v1/overview; /api/v1/timeline} & VIEWER+ & FR-OVR-001..003 \\ \hline
+GET & \code{/api/v1/alerts; /api/v1/alerts/{id}; /api/v1/alerts/export.csv} & VIEWER+ (export: ANALYST+) & FR-ALT-001, 002, 004 \\ \hline
+PATCH & \code{/api/v1/alerts/{id}/status; POST /api/v1/alerts/status:batch} & ANALYST+ & FR-ALT-003 \\ \hline
+POST & \code{/api/v1/alerts/{id}/explanations/llm} & ANALYST+ & FR-XAI-003 \\ \hline
+GET & \code{/api/v1/events/{uid}; /api/v1/events/{uid}/context} & VIEWER+ & FR-ALT-002 \\ \hline
+GET & \code{/api/v1/hosts; /api/v1/hosts/{id}/timeline} & VIEWER+ & FR-HST-001..002 \\ \hline
+GET & \code{/api/v1/models; /api/v1/metrics; /api/v1/curves; /api/v1/confusion-grid} & VIEWER+ & FR-CMP-001..003 \\ \hline
+GET & \code{/api/v1/attack/heatmap?mode=count|coverage} & VIEWER+ & FR-ATK-001..002 \\ \hline
+POST & \code{/api/v1/replay/sessions; /{id}/play|pause|stop|seek|speed|inject; GET /api/v1/replay/attack-library} & ANALYST+ & FR-RPL-001..003 \\ \hline
+POST, GET, DELETE & \code{/api/v1/uploads[/{id}]} & ANALYST+ & FR-UPL-001..003 \\ \hline
+GET & \code{/api/v1/benchmark/stats; /api/v1/benchmark/datasheet; /api/v1/benchmark/leakage} & VIEWER+ & FR-BEN-001..002 \\ \hline
+GET, PUT & \code{/api/v1/settings} & GET: VIEWER+; PUT: ADMIN & FR-SET-001 \\ \hline
+GET & \code{/api/v1/admin/audit; /api/v1/admin/imports/available} & ADMIN & Mục 4.10, FR-ING-001 \\ \hline
+GET & \code{/api/v1/replay/hosts; /api/v1/replay/sessions[/{id}]; /api/v1/benchmark/split} & ANALYST+ / VIEWER+ & FR-RPL-001..002, FR-BEN-001 \\ \hline
+GET & \code{/api/v1/system/status} (trạng thái ML/LLM, artifact hoạt động) & VIEWER+ & NFR-REL-001, NFR-OBS-001 \\ \hline
+\end{longtable}
+}
+
+\begin{longtable}{|L{0.098\linewidth}|L{0.127\linewidth}|L{0.488\linewidth}|L{0.166\linewidth}|}
+\caption{Hợp đồng nội bộ của ML Service}\label{tab:mlapi}\\
+\hline
+\hd{Phương thức} & \hd{Đường dẫn} & \hd{Vào $\rightarrow$ ra} & \hd{FR} \\ \hline
+\endfirsthead
+\hline
+\hd{Phương thức} & \hd{Đường dẫn} & \hd{Vào $\rightarrow$ ra} & \hd{FR} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+POST & \code{/predict} & \{\code{track}, \code{events[]}\} $\rightarrow$ \{\code{predictions[]}: \code{event_uid}, \code{scores\{model:norm\}}, \code{ensemble}, \code{is_anomaly}, \code{shap_top5}, \code{attack_candidates}\} & FR-ING-003, FR-XAI-001..002 \\ \hline
+POST & \code{/explain} & \{\code{alert}, \code{events}, \code{shap}, \code{candidates}\} $\rightarrow$ \code{llm_text}, \code{faithfulness}, \code{tokens}, \code{latency_ms} & FR-XAI-003..004 \\ \hline
+GET & \code{/models}, \code{/health} & Registry đang tải, phiên bản artifact, trạng thái & FR-ING-003 \\ \hline
+POST & \code{/reload} & \{\code{run_id}\} $\rightarrow$ nạp artifact mới rồi hoán đổi nguyên tử; lỗi giữ bản cũ (\code{ARTIFACT_INCOMPLETE}) & FR-ING-001 \\ \hline
+\end{longtable}
+
+Phản hồi lỗi dùng định dạng thống nhất (tương thích RFC 9457 Problem Details):
+\begin{Verbatim}[fontsize=\small,frame=single,framesep=6pt]
+{ "code": "INPUT_INVALID", "status": 400,
+  "message": "Tham số không hợp lệ",
+  "details": [ { "field": "events[3].ts", "reason": "missing" } ],
+  "traceId": "8f2c1e0a..." }
+\end{Verbatim}
+Ví dụ yêu cầu ingest (Log Sender):
+\begin{Verbatim}[fontsize=\small,frame=single,framesep=6pt]
+POST /api/v1/ingest   X-Ingest-Token: <token>
+{ "track": "W",
+  "events": [ { "ts": "2026-11-20T09:14:03.120Z", "host_id": "h_a91f02c4",
+      "os_family": "windows", "log_channel": "sysmon", "event_code": "1",
+      "event_category": "process", "user": "u_7c2e11aa",
+      "process_name": "powershell.exe", "parent_process_name": "winword.exe",
+      "command_line": "powershell -nop -w hidden -enc JAB...", "num_args": 5 } ] }
+-> 202 { "accepted": 1, "rejected": [], "event_uids": ["3b9d..."] }
+\end{Verbatim}
+
+\begin{longtable}{|L{0.27\linewidth}|L{0.48\linewidth}|L{0.15\linewidth}|}
+\caption{Kênh STOMP/WebSocket (endpoint /ws)}\label{tab:ws}\\
+\hline
+\hd{Kênh} & \hd{Nội dung} & \hd{FR} \\ \hline
+\endfirsthead
+\hline
+\hd{Kênh} & \hd{Nội dung} & \hd{FR} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+\code{/topic/events} & Lô sự kiện đã chấm điểm (\code{event_uid}, \code{ts}, \code{host_id}, \code{ensemble}, \code{is_anomaly}, \code{score_source}), tối đa 4 lần/giây & FR-ING-006 \\ \hline
+\code{/topic/alerts} & Cảnh báo mới/cập nhật (\code{id}, \code{severity}, \code{status}, \code{host_id}, \code{techniques}) & FR-ING-005, FR-ALT-003 \\ \hline
+\code{/topic/replay/\{sessionId\}} & Trạng thái phiên, con trỏ, thời gian mô phỏng, độ trễ xử lý & FR-RPL-001 \\ \hline
+\code{/topic/uploads/\{jobId\}} & Trạng thái và tiến độ job & FR-UPL-002 \\ \hline
+\end{longtable}
+
+
+\subsection{Giao diện truyền thông}
+Trình duyệt giao tiếp với hệ thống qua HTTP trên mạng cục bộ của máy demo (HTTPS khi triển khai ngoài máy cục bộ). WebSocket xác thực bằng access token trong thông điệp \code{CONNECT}. API nghiệp vụ gọi ML Service qua HTTP nội bộ mạng Docker với thời gian chờ 200 ms cho \code{/predict} trên luồng thời gian thực (lô $\le$ 100 sự kiện), 10 giây cho job upload và tác vụ chấm lại, 25 giây cho \code{/explain}. ML Service gọi nhà cung cấp LLM qua HTTPS; khi nhận 429, tôn trọng \code{Retry-After}; khi hết hạn mức, ngừng gửi yêu cầu mới và trả \code{LLM_QUOTA_EXCEEDED}. Dữ liệu gửi LLM chỉ gồm trường đã ẩn danh (FR-DAT-005) và không chứa nhãn thật.
+\clearpage

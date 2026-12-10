@@ -1,0 +1,41 @@
+\section{Thuật ngữ}
+
+\begin{longtable}{|L{0.28\linewidth}|L{0.62\linewidth}|}
+\caption{Thuật ngữ dùng trong SRS}\label{tab:glossary}\\
+\hline
+\hd{Thuật ngữ} & \hd{Giải nghĩa trong hệ thống} \\ \hline
+\endfirsthead
+\hline
+\hd{Thuật ngữ} & \hd{Giải nghĩa trong hệ thống} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+Endpoint (thiết bị đầu cuối) & Máy tính người dùng hoặc máy chủ phát sinh log hệ điều hành. \\ \hline
+Sysmon & Dịch vụ System Monitor của Microsoft Sysinternals ghi sự kiện tiến trình, mạng, tệp, registry vào Windows Event Log. \\ \hline
+eBPF & Cơ chế nhân Linux cho phép theo dõi system call; BETH thu log bằng eBPF. \\ \hline
+EVTX & Định dạng tệp Windows Event Log. \\ \hline
+endpoint\_event & Schema chuẩn hóa chung của dự án (Mục 4.6). \\ \hline
+Track W / Track L & Nhánh dữ liệu Windows (LMD-2023, mẫu cấy) / Linux (BETH). \\ \hline
+Kịch bản T1, T2, T3 & Ba thiết lập đánh giá tại Bảng~\ref{tab:scenarios}. \\ \hline
+Split & Phân chia train (huấn luyện), val (validation -- chọn ngưỡng/trọng số), test (kiểm tra). \\ \hline
+Cửa sổ (window) & Chuỗi 50 sự kiện liên tiếp cùng host, bước 25 (FR-DAT-006). \\ \hline
+Log key & Ký hiệu rời rạc đại diện loại sự kiện, dùng cho mô hình chuỗi (FR-MDL-001). \\ \hline
+Cấy tấn công (injection) & Chèn chuỗi sự kiện tấn công từ nguồn khác vào tập test (FR-DAT-009). \\ \hline
+Adversarial validation & Huấn luyện bộ phân loại phân biệt dữ liệu cấy và dữ liệu nền để phát hiện dấu hiệu nguồn (FR-DAT-010). \\ \hline
+Rò rỉ dữ liệu (leakage) & Thông tin của tập test hoặc nhãn lọt vào quá trình huấn luyện/chọn ngưỡng làm kết quả bị thổi phồng. \\ \hline
+ECDF & Hàm phân phối tích lũy thực nghiệm; dùng chuẩn hóa điểm về [0, 1] theo validation. \\ \hline
+$\tau$, $\tau_{ens}$ & Ngưỡng của một mô hình / của ensemble trên thang điểm chuẩn hóa. \\ \hline
+Chính sách P1 / P2 & Chọn ngưỡng cực đại F1 trên validation / theo phân vị 99\% khi validation thiếu mẫu dương. \\ \hline
+Ensemble & Kết hợp có trọng số điểm chuẩn hóa của nhiều mô hình (FR-MDL-005). \\ \hline
+SHAP & Phương pháp phân bổ đóng góp của từng đặc trưng vào đầu ra mô hình (R-18). \\ \hline
+Faithfulness (bám sát) & Tỷ lệ đặc trưng LLM nhắc tới nằm trong top-5 SHAP (FR-XAI-004). \\ \hline
+MITRE ATT\&CK & Khung tri thức tactic/technique của đối thủ (R-12). \\ \hline
+Tactic / Technique & Mục tiêu của kẻ tấn công (ví dụ Credential Access) / cách thực hiện (ví dụ T1003.001 LSASS Memory). \\ \hline
+Artifact & Thư mục kết quả có phiên bản do pipeline xuất (Mục 4.8). \\ \hline
+Phát lại (replay) & Phát sự kiện tập test theo thời gian mô phỏng vào luồng xử lý (FR-RPL-001). \\ \hline
+Điểm tính sẵn (precomputed) & Điểm do pipeline tính trước, dùng làm dự phòng (FR-ING-004). \\ \hline
+N/A & Không áp dụng hoặc không đủ điều kiện tính; không đồng nghĩa với 0. \\ \hline
+MAN-XXX-NNN & Bước bắt buộc có con người thực hiện, đặc tả trong tài liệu Planning (R-22). \\ \hline
+\end{longtable}
+
+\clearpage

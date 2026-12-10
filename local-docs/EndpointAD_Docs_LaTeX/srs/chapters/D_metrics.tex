@@ -1,0 +1,146 @@
+\section{Định nghĩa metric}
+Mọi metric lưu giá trị, trạng thái (OK/N/A), tử số, mẫu số, \code{run_id}, seed và biến thể (\code{full}/\code{dedup}). Giá trị 0 chỉ dùng khi mẫu số hợp lệ và tử số bằng 0; N/A khi không áp dụng hoặc không đủ điều kiện. Metric ngưỡng phụ thuộc tính tại $\tau$ chọn trên validation. Không so sánh trực tiếp metric giữa các kịch bản khác dữ liệu.
+
+\subsection{Precision}
+
+\begin{spectable}
+\srow{Mục đích}{Tỷ lệ cảnh báo đúng trong các sự kiện bị đánh dấu}
+\srow{Công thức}{$TP/(TP+FP)$}
+\srow{Cấp đo}{Sự kiện (T1, T3) hoặc sự kiện suy từ cửa sổ}
+\srow{Điều kiện, N/A và so sánh}{N/A khi $TP+FP=0$}
+\srow{Dữ liệu cần lưu}{Giá trị, tử số, mẫu số, \code{run_id}, seed, biến thể; công cụ \code{tools/verify_metrics.py} tính lại độc lập}
+\end{spectable}
+
+\subsection{Recall (Detection rate)}
+
+\begin{spectable}
+\srow{Mục đích}{Tỷ lệ sự kiện bất thường được phát hiện}
+\srow{Công thức}{$TP/(TP+FN)$}
+\srow{Cấp đo}{Sự kiện}
+\srow{Điều kiện, N/A và so sánh}{N/A khi không có mẫu dương}
+\srow{Dữ liệu cần lưu}{Giá trị, tử số, mẫu số, \code{run_id}, seed, biến thể; công cụ \code{tools/verify_metrics.py} tính lại độc lập}
+\end{spectable}
+
+\subsection{F1}
+
+\begin{spectable}
+\srow{Mục đích}{Trung bình điều hòa Precision và Recall}
+\srow{Công thức}{$2PR/(P+R)$}
+\srow{Cấp đo}{Sự kiện}
+\srow{Điều kiện, N/A và so sánh}{N/A khi P hoặc R là N/A}
+\srow{Dữ liệu cần lưu}{Giá trị, tử số, mẫu số, \code{run_id}, seed, biến thể; công cụ \code{tools/verify_metrics.py} tính lại độc lập}
+\end{spectable}
+
+\subsection{FPR và Specificity}
+
+\begin{spectable}
+\srow{Mục đích}{Tỷ lệ báo động giả trên sự kiện bình thường}
+\srow{Công thức}{$FPR = FP/(FP+TN)$; $Spec = 1-FPR$}
+\srow{Cấp đo}{Sự kiện}
+\srow{Điều kiện, N/A và so sánh}{N/A khi không có mẫu âm}
+\srow{Dữ liệu cần lưu}{Giá trị, tử số, mẫu số, \code{run_id}, seed, biến thể; công cụ \code{tools/verify_metrics.py} tính lại độc lập}
+\end{spectable}
+
+\subsection{AUC-ROC}
+
+\begin{spectable}
+\srow{Mục đích}{Khả năng xếp hạng độc lập ngưỡng}
+\srow{Công thức}{Diện tích dưới đường TPR--FPR (\code{sklearn.metrics.roc_auc_score})}
+\srow{Cấp đo}{Sự kiện}
+\srow{Điều kiện, N/A và so sánh}{N/A khi chỉ có một lớp}
+\srow{Dữ liệu cần lưu}{Giá trị, tử số, mẫu số, \code{run_id}, seed, biến thể; công cụ \code{tools/verify_metrics.py} tính lại độc lập}
+\end{spectable}
+
+\subsection{AUC-PR (Average Precision)}
+
+\begin{spectable}
+\srow{Mục đích}{Phù hợp dữ liệu mất cân bằng}
+\srow{Công thức}{\code{average_precision_score}}
+\srow{Cấp đo}{Sự kiện}
+\srow{Điều kiện, N/A và so sánh}{N/A khi không có mẫu dương}
+\srow{Dữ liệu cần lưu}{Giá trị, tử số, mẫu số, \code{run_id}, seed, biến thể; công cụ \code{tools/verify_metrics.py} tính lại độc lập}
+\end{spectable}
+
+\subsection{Precision@100}
+
+\begin{spectable}
+\srow{Mục đích}{Chất lượng 100 cảnh báo điểm cao nhất (góc nhìn người phân tích)}
+\srow{Công thức}{Số mẫu dương trong top-100 / 100}
+\srow{Cấp đo}{Sự kiện}
+\srow{Điều kiện, N/A và so sánh}{N/A khi test $<$ 100 sự kiện}
+\srow{Dữ liệu cần lưu}{Giá trị, tử số, mẫu số, \code{run_id}, seed, biến thể; công cụ \code{tools/verify_metrics.py} tính lại độc lập}
+\end{spectable}
+
+\subsection{Recall theo technique (T3)}
+
+\begin{spectable}
+\srow{Mục đích}{Phát hiện kỹ thuật chưa thấy}
+\srow{Công thức}{$TP_t/(TP_t+FN_t)$ với sự kiện có \code{attack_technique}=$t$}
+\srow{Cấp đo}{Sự kiện cấy}
+\srow{Điều kiện, N/A và so sánh}{Chỉ T3}
+\srow{Dữ liệu cần lưu}{Giá trị, tử số, mẫu số, \code{run_id}, seed, biến thể; công cụ \code{tools/verify_metrics.py} tính lại độc lập}
+\end{spectable}
+
+\subsection{Thời gian huấn luyện / suy luận}
+
+\begin{spectable}
+\srow{Mục đích}{Chi phí tính toán}
+\srow{Công thức}{Giây đồng hồ thực; suy luận cho 1.000 mẫu, lấy trung vị 5 lần}
+\srow{Cấp đo}{Giây}
+\srow{Điều kiện, N/A và so sánh}{Ghi cấu hình máy trong manifest}
+\srow{Dữ liệu cần lưu}{Giá trị, tử số, mẫu số, \code{run_id}, seed, biến thể; công cụ \code{tools/verify_metrics.py} tính lại độc lập}
+\end{spectable}
+
+\subsection{AUC adversarial validation}
+
+\begin{spectable}
+\srow{Mục đích}{Mức nhận biết được dữ liệu cấy}
+\srow{Công thức}{AUC trung bình 5-fold của bộ phân loại cấy/nền trên đặc trưng phi nội dung}
+\srow{Cấp đo}{--}
+\srow{Điều kiện, N/A và so sánh}{PASS $\le$ 0,75 $<$ WARN $\le$ 0,90 $<$ FAIL}
+\srow{Dữ liệu cần lưu}{Giá trị, tử số, mẫu số, \code{run_id}, seed, biến thể; công cụ \code{tools/verify_metrics.py} tính lại độc lập}
+\end{spectable}
+
+\subsection{Faithfulness}
+
+\begin{spectable}
+\srow{Mục đích}{Mức bám sát của diễn giải LLM}
+\srow{Công thức}{|cited $\cap$ top-5 SHAP| / |cited|}
+\srow{Cấp đo}{Diễn giải}
+\srow{Điều kiện, N/A và so sánh}{0 khi cited rỗng}
+\srow{Dữ liệu cần lưu}{Giá trị, tử số, mẫu số, \code{run_id}, seed, biến thể; công cụ \code{tools/verify_metrics.py} tính lại độc lập}
+\end{spectable}
+
+\subsection{Tỷ lệ trùng với train}
+
+\begin{spectable}
+\srow{Mục đích}{Mức trùng lặp có thể thổi phồng kết quả}
+\srow{Công thức}{Số mẫu test có \code{dup_in_train} / số mẫu test}
+\srow{Cấp đo}{Sự kiện/cửa sổ}
+\srow{Điều kiện, N/A và so sánh}{--}
+\srow{Dữ liệu cần lưu}{Giá trị, tử số, mẫu số, \code{run_id}, seed, biến thể; công cụ \code{tools/verify_metrics.py} tính lại độc lập}
+\end{spectable}
+
+\subsection{Giao thức thực nghiệm và điều kiện so sánh}
+Chất lượng phát hiện không được kết luận từ một metric duy nhất. So sánh các mô hình phải dùng cùng benchmark, cùng split, cùng bộ biến đổi đặc trưng, cùng chính sách ngưỡng và cùng công cụ tính metric. Báo cáo theo từng kịch bản trước khi tổng hợp. Mọi khẳng định ``tốt hơn'' phải kèm mean $\pm$ std qua ba seed; chênh lệch nhỏ hơn tổng độ lệch chuẩn được mô tả là ``tương đương''.
+
+\begin{longtable}{|L{0.2\linewidth}|L{0.46\linewidth}|L{0.24\linewidth}|}
+\caption{Giao thức thực nghiệm}\label{tab:protocol}\\
+\hline
+\hd{Thành phần} & \hd{Baseline nghiên cứu} & \hd{Bằng chứng cần lưu} \\ \hline
+\endfirsthead
+\hline
+\hd{Thành phần} & \hd{Baseline nghiên cứu} & \hd{Bằng chứng cần lưu} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+Câu hỏi nghiên cứu & RQ1: mô hình nào tốt nhất trên log endpoint khi đánh giá đúng? RQ2: ensemble khác loại có hơn từng mô hình? RQ3: có phát hiện kỹ thuật chưa thấy? RQ4: giải thích có bám sát? & Bảng metric, ablation, heatmap T3, faithfulness \\ \hline
+Dữ liệu & EndpointAD-Bench: T1 (LMD-2023), T2 (BETH), T3 (LMD + cấy) & \code{datasheet.md}, \code{split_report.json} \\ \hline
+Biến so sánh & Mô hình (6 + ensemble); giữ cố định dữ liệu, đặc trưng, chính sách ngưỡng & \code{manifest.json} \\ \hline
+Lặp & 3 seed \{13, 42, 2026\} & \code{metrics.json} khóa \code{aggregate} \\ \hline
+Kiểm soát rò rỉ & BR-03 đến BR-06; dedup; adversarial validation & \code{leakage_report.json}; 4 kiểm thử toàn vẹn \\ \hline
+Ngưỡng & P1 (T1), P2 (T2), dùng lại T1 (T3) & \code{model_registry.json} \\ \hline
+Diễn giải kết quả & Không suy rộng sang môi trường doanh nghiệp thật; nêu giới hạn dữ liệu cấy & Chương Thảo luận của báo cáo \\ \hline
+\end{longtable}
+
+\clearpage

@@ -1,0 +1,104 @@
+\section{Giới thiệu}
+
+\subsection{Mục đích}
+SRS quy định hành vi quan sát được, ranh giới dữ liệu, hợp đồng giao tiếp và điều kiện đánh giá của \textbf{EndpointAD Lab} --- hệ thống phát hiện bất thường trong log của thiết bị đầu cuối (endpoint). Tài liệu làm căn cứ cho thiết kế, cài đặt pipeline học máy, cài đặt backend/frontend, kiểm thử, viết báo cáo đồ án và nghiệm thu. Tài liệu đồng thời là nguồn sự thật duy nhất khi triển khai: mọi thành phần mã nguồn phải truy vết được về ít nhất một yêu cầu trong tài liệu này.
+
+\subsection{Quy ước tài liệu}
+``Phải'' (SHALL) biểu thị yêu cầu bắt buộc; ``nên'' (SHOULD) là khuyến nghị và ``có thể'' (MAY) là tùy chọn.
+
+FR, NFR, BR, UC và DR là mã yêu cầu chức năng, yêu cầu phi chức năng, quy tắc nghiệp vụ, use case và hợp đồng dữ liệu. Mã FR có dạng \code{FR-XXX-NNN}, trong đó \code{XXX} là nhóm tính năng (AUT, DAT, MDL, XAI, ING, RPL, OVR, ALT, HST, CMP, ATK, UPL, BEN, SET). Mức ưu tiên gồm \textbf{High}, \textbf{Medium} hoặc \textbf{Low}. \code{TBD-NN} là quyết định còn chờ chốt (Phụ lục F); \code{MAN-XXX-NNN} là bước thủ công được đặc tả trong tài liệu Planning; N/A là không áp dụng hoặc không thể đo hợp lệ (không đồng nghĩa với 0). Mã yêu cầu giữ ổn định sau khi tài liệu được phê duyệt; yêu cầu bị loại bỏ được đánh dấu ``Đã hủy'' thay vì tái sử dụng mã.
+
+Định danh kỹ thuật (tên trường, tên bảng, endpoint API, tên tệp) được viết bằng phông chữ đơn cách, ví dụ \code{endpoint_event.host_id}. Thời gian luôn hiểu là UTC theo chuẩn ISO 8601 trừ khi ghi rõ giờ Việt Nam (UTC+07:00).
+
+\subsection{Đối tượng đọc}
+Nhóm thực hiện đồ án, giảng viên hướng dẫn, người cài đặt pipeline dữ liệu và mô hình, người cài đặt backend (Spring Boot) và frontend (React), người kiểm thử, và người đánh giá kết quả nghiên cứu. Người cài đặt dùng FR/NFR và hợp đồng dữ liệu tại Chương 4--5; người kiểm thử dùng tiêu chí chấp nhận và ma trận truy vết (Phụ lục E); người đánh giá nghiên cứu dùng định nghĩa metric và giao thức thực nghiệm (Phụ lục D).
+
+\subsection{Phạm vi sản phẩm}
+EndpointAD Lab là ứng dụng web chạy cục bộ bằng Docker Compose, gồm ba khối: (i) \textbf{pipeline học máy ngoại tuyến} (Python) gộp các bộ dữ liệu log endpoint công khai thành một benchmark chuẩn hóa, huấn luyện và đánh giá nhiều mô hình phát hiện bất thường có sẵn, tạo giải thích và ánh xạ MITRE ATT\&CK; (ii) \textbf{dịch vụ chấm điểm trực tuyến} (FastAPI) và \textbf{API nghiệp vụ} (Spring Boot) nhận sự kiện log, chấm điểm, sinh cảnh báo và đẩy thời gian thực; (iii) \textbf{dashboard} (React) cho người phân tích theo dõi, điều tra, so sánh mô hình và trình diễn.
+
+Mục tiêu \textbf{G-01} là tạo sản phẩm demo dùng được, trình diễn trọn vẹn luồng ``log vào $\rightarrow$ phát hiện $\rightarrow$ giải thích $\rightarrow$ cảnh báo''; \textbf{G-02} là tạo kết quả nghiên cứu có thể truy vết và tái lập (benchmark gộp, so sánh 6 mô hình và ensemble theo giao thức chặt); \textbf{G-03} là bảo đảm tính trung thực và an toàn: không rò rỉ dữ liệu giữa tập huấn luyện và kiểm tra, không phát hành lại dữ liệu vi phạm giấy phép, không để lộ khóa API.
+
+Nhóm \textbf{không tự thu thập hoặc tự sinh log thô}; toàn bộ dữ liệu lấy từ bộ dữ liệu công khai (BR-01). Mô hình là các mô hình đã công bố, được cài đặt lại hoặc dùng thư viện có sẵn; đóng góp của nhóm nằm ở cách gộp dữ liệu, giao thức đánh giá, ensemble, lớp giải thích và hệ thống trực quan hóa.
+
+\begin{longtable}{|L{0.33\linewidth}|L{0.37\linewidth}|L{0.18\linewidth}|}
+\caption{Ranh giới phạm vi bản phát hành 1 tuần}\label{tab:scope}\\
+\hline
+\hd{Trong phạm vi} & \hd{Ngoài phạm vi} & \hd{Căn cứ}\\ \hline
+\endfirsthead
+\hline
+\hd{Trong phạm vi} & \hd{Ngoài phạm vi} & \hd{Căn cứ}\\ \hline
+\endhead
+Gộp BETH (Linux) và LMD-2023 (Windows Sysmon) về schema \code{endpoint_event}; cấy mẫu tấn công EVTX-ATTACK-SAMPLES vào tập kiểm tra & Tự thu thập log, dựng testbed tấn công, dùng log từ máy thật của nhóm làm dữ liệu đánh giá & R-01, R-02, BR-01\\ \hline
+Sáu mô hình (Isolation Forest, PCA/LOF, Random Forest, XGBoost, DeepLog, LSTM có giám sát) và một ensemble & Huấn luyện LLM, LogBERT/NeuralLog, provenance-graph IDS (Kairos, MAGIC, Flash) & R-02, R-03\\ \hline
+Giải thích SHAP, ánh xạ ATT\&CK, diễn giải LLM cho top-$k$ cảnh báo & Dùng LLM làm bộ phát hiện chính; tự động phản ứng/chặn tấn công & R-03, BR-09\\ \hline
+Chấm điểm trực tuyến qua API, phát lại tập kiểm tra theo thời gian thực, dashboard 11 trang & Tác tử (agent) cài trên máy người dùng, SIEM/EDR sản xuất, đa tenant & R-02, R-04\\ \hline
+Ba vai trò ADMIN, ANALYST, VIEWER; tài khoản tạo sẵn & Tự đăng ký, xác minh email, SSO & R-02\\ \hline
+\end{longtable}
+
+Thứ tự ưu tiên khi có khác biệt: quyết định đã phê duyệt trong SRS này; yêu cầu của người yêu cầu (nhóm và giảng viên hướng dẫn) được ghi nhận; thiết kế kỹ thuật; rồi các trao đổi chưa được cập nhật vào tài liệu. Góp ý của giảng viên sau buổi demo (MAN-ADV-002) được đưa vào tài liệu theo Phụ lục I.3, không áp dụng ngầm.
+
+\subsection{Tài liệu tham khảo}
+\begin{longtable}{|L{0.1\linewidth}|L{0.5\linewidth}|L{0.29\linewidth}|}
+\caption{Nguồn tham khảo}\label{tab:refs}\\
+\hline
+\hd{Mã} & \hd{Nguồn} & \hd{Vai trò trong tài liệu}\\ \hline
+\endfirsthead
+\hline
+\hd{Mã} & \hd{Nguồn} & \hd{Vai trò trong tài liệu}\\ \hline
+\endhead
+R-01 & Yêu cầu đề tài ngày 17/11/2026: dùng dataset công khai và ``xào nấu'' thành của nhóm, dùng mô hình có sẵn và so sánh nhiều mô hình, kết hợp các bài báo liên quan, làm demo sớm cho giảng viên, có frontend dashboard đầy đủ tính năng. & Nguồn yêu cầu ưu tiên cao nhất.\\ \hline
+R-02 & Yêu cầu bổ sung ngày 24/11/2026: hoàn thành trong 1 tuần, mục tiêu điểm 9, dashboard đẹp và nhiều tính năng; khi demo ``bắn log'' và hệ thống tự nhận biết. & Phạm vi 1 tuần, luồng demo thời gian thực.\\ \hline
+R-03 & Báo cáo nghiên cứu nội bộ ``Phát hiện bất thường log endpoint'' (17/11/2026): dataset, mô hình, bài báo, kiến trúc. & Căn cứ chọn dataset, mô hình, giao thức đánh giá.\\ \hline
+R-04 & Tài liệu tóm tắt đồ án (24/11/2026): bài toán, input, output, giải pháp. & Căn cứ vấn đề và nhu cầu (Mục 1.7).\\ \hline
+R-05 & Mẫu SRS ``LLM Test Quality Lab'' (môn SE113, 2026); COS SRS và COS Use Cases (Karl Wiegers). & Tham khảo bố cục, văn phong; không sao chép nghiệp vụ.\\ \hline
+R-06 & ISO/IEC/IEEE 29148:2018, \url{https://www.iso.org/standard/72089.html} & Chuẩn kỹ thuật yêu cầu; dùng để kiểm soát chất lượng và truy vết, chưa tuyên bố tuân thủ.\\ \hline
+R-07 & IEEE 830-1998, \url{https://standards.ieee.org/ieee/830/1222/} & Khung ba phần chính của SRS.\\ \hline
+R-08 & BETH Dataset (Highnam và cộng sự, 2021), \url{https://www.kaggle.com/datasets/katehighnam/beth-dataset} & Nguồn log Linux (eBPF) có nhãn \code{sus}/\code{evil}.\\ \hline
+R-09 & Smiliotopoulos, Kambourakis, Barbatsalou. \emph{On the detection of lateral movement through supervised machine learning and an open-source tool to create turnkey datasets from Sysmon logs}. Int. J. Inf. Secur. 22:1893--1919 (2023), DOI 10.1007/s10207-023-00725-8; kho dữ liệu \url{https://github.com/ChristosSmiliotopoulos/Lateral-Movement-Dataset--LMD_Collections}; công cụ ETCExp \url{https://github.com/ChristosSmiliotopoulos/evtx_To_CSV_ExportTool} & Nguồn log Windows Sysmon LMD-2023 (Normal/EoRS/EoHT); khả năng tải cần xác nhận (TBD-01).\\ \hline
+R-10 & EVTX-ATTACK-SAMPLES (S. Bousseaden), \url{https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES}, giấy phép GPL-3.0 & Mẫu tấn công Windows theo tactic ATT\&CK để cấy vào tập kiểm tra.\\ \hline
+R-11 & ATLASv2 (Riddle và cộng sự, 2024), arXiv:2401.01341 & Phương án dự phòng cho nhánh Windows nếu TBD-01 thất bại.\\ \hline
+R-12 & MITRE ATT\&CK Enterprise Matrix, \url{https://attack.mitre.org/} & Danh mục tactic/technique dùng cho ánh xạ và heatmap.\\ \hline
+R-13 & Microsoft Sysinternals Sysmon, \url{https://learn.microsoft.com/sysinternals/downloads/sysmon} & Ý nghĩa Event ID Sysmon.\\ \hline
+R-14 & Le, V.-H., Zhang, H. \emph{Log-based Anomaly Detection with Deep Learning: How Far Are We?} ICSE 2022, arXiv:2202.04301 & Giao thức chia theo thời gian, cảnh báo kết quả bị thổi phồng.\\ \hline
+R-15 & Yu, B. và cộng sự. \emph{Deep Learning or Classical Machine Learning? An Empirical Study on Log-Based Anomaly Detection}. ICSE 2024 & Baseline cổ điển là đối thủ thật; khử trùng lặp.\\ \hline
+R-16 & Du, M. và cộng sự. \emph{DeepLog}. ACM CCS 2017; Zhang, X. và cộng sự. \emph{LogRobust}. ESEC/FSE 2019 & Mô hình chuỗi.\\ \hline
+R-17 & He, P. và cộng sự. Drain (ICWS 2017); Drain3, \url{https://github.com/logpai/Drain3} & Trích template log văn bản tự do.\\ \hline
+R-18 & Lundberg, S., Lee, S.-I. \emph{A Unified Approach to Interpreting Model Predictions} (SHAP). NeurIPS 2017 & Giải thích đóng góp đặc trưng.\\ \hline
+R-19 & OTRF OSSEM, \url{https://github.com/OTRF/OSSEM} & Định hướng schema chuẩn hóa log bảo mật.\\ \hline
+R-20 & Landauer, M. và cộng sự. \emph{Deep Learning for Anomaly Detection in Log Data: A Survey}. Machine Learning with Applications, 2023 & Phân loại kiểu bất thường, cơ sở cho ensemble khác loại.\\ \hline
+R-21 & CORTEX (NeurIPS 2025), arXiv:2510.00311 & Chi phí/độ trễ của LLM trong phân loại cảnh báo; cơ sở giới hạn LLM ở top-$k$.\\ \hline
+R-22 & Tài liệu Planning ``Kế hoạch thực hiện và danh mục bước thủ công -- EndpointAD Lab'' v1.0 & Các bước thủ công \code{MAN-*} được tham chiếu trong SRS.\\ \hline
+\end{longtable}
+
+\subsection{Bố cục tài liệu}
+Tài liệu được tổ chức theo cấu trúc mẫu COS SRS (Karl Wiegers) kết hợp ISO/IEC/IEEE 29148:2018, gồm 6 chương chính và các phụ lục:
+\begin{itemize}
+  \item \textbf{Chương 1 -- Giới thiệu:} mục đích, quy ước, đối tượng đọc, phạm vi, tài liệu tham khảo, bố cục và nguồn gốc vấn đề/nhu cầu (Problem-Based Analysis).
+  \item \textbf{Chương 2 -- Mô tả tổng quan:} góc nhìn sản phẩm, nhóm chức năng, lớp người dùng, môi trường vận hành, ràng buộc, tài liệu người dùng, giả định và phụ thuộc.
+  \item \textbf{Chương 3 -- Tính năng hệ thống:} 14 nhóm tính năng (3.1--3.14), mỗi nhóm gồm \emph{Mô tả và mức độ ưu tiên} và \emph{Yêu cầu chức năng} (FR-XXX-NNN); kèm ma trận CRUD (3.15), máy trạng thái (3.16), ma trận quyền (3.17) và danh mục mã lỗi (3.18).
+  \item \textbf{Chương 4 -- Yêu cầu dữ liệu:} mô hình dữ liệu logic, từ điển dữ liệu, kiểm tra/toàn vẹn/lưu giữ, schema chuẩn hóa \code{endpoint_event}, hợp đồng CSV upload, hợp đồng artifact học máy, đặc tả báo cáo và audit.
+  \item \textbf{Chương 5 -- Yêu cầu giao diện ngoài:} giao diện người dùng, phần cứng, phần mềm (hợp đồng REST/WebSocket) và truyền thông.
+  \item \textbf{Chương 6 -- Thuộc tính chất lượng:} NFR-XXX-NNN về hiệu năng, bảo mật, tin cậy, sẵn sàng, dễ dùng, bảo trì, khả chuyển, tương thích, tái lập, toàn vẹn dữ liệu và quan sát.
+  \item \textbf{Phụ lục A--I:} thuật ngữ (A), mô hình phân tích (B), use case (C), định nghĩa metric và giao thức thực nghiệm (D), ma trận truy vết (E), quyết định chưa xác nhận (F), quy tắc nghiệp vụ (G), ranh giới và giả định (H), nghiệm thu và quản lý thay đổi (I).
+\end{itemize}
+
+\subsection{Nguồn gốc vấn đề và nhu cầu}
+Các mã CP/CN dưới đây được phân tích từ yêu cầu đề tài (R-01, R-02) và tài liệu tóm tắt (R-04). Phương pháp Problem-Based SRS được dùng để kiểm tra chuỗi \emph{vấn đề $\rightarrow$ nhu cầu $\rightarrow$ yêu cầu}; mỗi FR/NFR truy vết về ít nhất một CN tại Phụ lục E.
+
+\begin{longtable}{|L{0.3\linewidth}|L{0.5\linewidth}|L{0.1\linewidth}|}
+\caption{Vấn đề và nhu cầu suy ra từ mục tiêu dự án}\label{tab:cpcn}\\
+\hline
+\hd{Vấn đề (WHY)} & \hd{Nhu cầu (WHAT)} & \hd{Nguồn}\\ \hline
+\endfirsthead
+\hline
+\hd{Vấn đề (WHY)} & \hd{Nhu cầu (WHAT)} & \hd{Nguồn}\\ \hline
+\endhead
+CP.01: Log endpoint có khối lượng quá lớn, người phân tích không thể đọc thủ công. & CN.01.1: ANALYST cần danh sách cảnh báo đã xếp hạng, lọc và tìm kiếm được. CN.01.2: ANALYST cần bức tranh tổng quan theo thời gian, host và mức độ. & R-01, R-04\\ \hline
+CP.02: Phát hiện dựa trên luật/chữ ký bỏ lọt tấn công mới hoặc dùng công cụ hợp lệ của hệ thống. & CN.02.1: Hệ thống cần phát hiện dựa trên hành vi (không giám sát, bán giám sát, có giám sát). CN.02.2: Nhóm cần đo khả năng phát hiện kỹ thuật chưa thấy khi huấn luyện. & R-03, R-04\\ \hline
+CP.03: Thiếu benchmark log endpoint có nhãn; các bộ dữ liệu rời rạc, mỗi bộ một định dạng. & CN.03.1: Cần chuẩn hóa nhiều nguồn về một schema chung. CN.03.2: Cần datasheet và script tái tạo benchmark. & R-01, R-03\\ \hline
+CP.04: Kết quả học sâu dễ bị thổi phồng do chia dữ liệu ngẫu nhiên, trùng lặp, chọn ngưỡng trên tập kiểm tra. & CN.04.1: Cần giao thức đánh giá chặt (chia theo thời gian/host, ngưỡng trên validation, khử trùng lặp, nhiều seed). CN.04.2: Cần so sánh công bằng nhiều mô hình kèm baseline đơn giản. & R-03, R-14, R-15\\ \hline
+CP.05: Mô hình là ``hộp đen'', người phân tích không biết vì sao sự kiện bị đánh dấu. & CN.05.1: Cần giải thích đóng góp đặc trưng cho từng cảnh báo. CN.05.2: Cần diễn giải ngôn ngữ tự nhiên có kiểm soát, bám theo giải thích định lượng. & R-03, R-04\\ \hline
+CP.06: Cảnh báo thiếu ngữ cảnh kỹ thuật tấn công, khó ưu tiên và báo cáo. & CN.06.1: Cần ánh xạ cảnh báo sang technique MITRE ATT\&CK. CN.06.2: Cần trực quan hóa độ phủ phát hiện theo tactic/technique. & R-04, R-12\\ \hline
+CP.07: Cần demo thuyết phục trong 1 tuần, không được treo hay sai số liệu khi trình bày. & CN.07.1: Cần luồng ``bắn log'' thời gian thực ổn định, có cơ chế dự phòng. CN.07.2: Cần triển khai bằng một lệnh và số liệu dashboard khớp kết quả thực nghiệm. & R-02\\ \hline
+\end{longtable}
+\clearpage

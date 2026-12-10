@@ -1,0 +1,97 @@
+\section{Ma trận truy vết yêu cầu}
+Mục tiêu G-01/G-02/G-03 được định nghĩa tại Mục 1.4; CN tại Mục 1.7. Cột Test Case ID ghi ``Chưa thiết kế'' vì Test Case Specification chưa được lập; đây không phải bằng chứng đã chạy kiểm thử. Ma trận được sinh từ cùng nguồn dữ liệu với Chương 3 để bảo đảm nhất quán mã.
+
+{\small
+\begin{longtable}{|L{0.122\linewidth}|L{0.226\linewidth}|L{0.148\linewidth}|L{0.113\linewidth}|L{0.113\linewidth}|L{0.104\linewidth}|}
+\caption{Ma trận FR/NFR $\rightarrow$ nhu cầu/mục tiêu $\rightarrow$ UC $\rightarrow$ kiểm chứng}\label{tab:trace}\\
+\hline
+\hd{Req. ID} & \hd{Requirement Name} & \hd{Need / Goal} & \hd{Use Case} & \hd{Verification Method} & \hd{Test Case ID} \\ \hline
+\endfirsthead
+\hline
+\hd{Req. ID} & \hd{Requirement Name} & \hd{Need / Goal} & \hd{Use Case} & \hd{Verification Method} & \hd{Test Case ID} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+FR-AUT-001 & Đăng nhập & CN.07.1; G-01, G-03 & UC-01 & Test & Chưa thiết kế \\ \hline
+FR-AUT-002 & Đăng xuất và hết phiên & G-03 & UC-01 & Test & Chưa thiết kế \\ \hline
+FR-AUT-003 & Phân quyền theo vai trò & G-03 & UC-01, UC-02, UC-07 & Test & Chưa thiết kế \\ \hline
+FR-AUT-004 & Quản lý tài khoản & G-03 & UC-02 & Test & Chưa thiết kế \\ \hline
+FR-DAT-001 & Nạp dữ liệu BETH & CN.03.1; G-02 & UC-03 & Test & Chưa thiết kế \\ \hline
+FR-DAT-002 & Nạp dữ liệu LMD-2023 & CN.03.1; G-02 & UC-03 & Test & Chưa thiết kế \\ \hline
+FR-DAT-003 & Chuyển đổi mẫu tấn công EVTX & CN.02.2, CN.06.1; G-02 & UC-03 & Test & Chưa thiết kế \\ \hline
+FR-DAT-004 & Chuẩn hóa về schema endpoint\_event & CN.03.1; G-02 & UC-03 & Test & Chưa thiết kế \\ \hline
+FR-DAT-005 & Ẩn danh định danh & G-03 & UC-03 & Test & Chưa thiết kế \\ \hline
+FR-DAT-006 & Tạo cửa sổ theo host & CN.04.1; G-02 & UC-03 & Test & Chưa thiết kế \\ \hline
+FR-DAT-007 & Chia tập train/validation/test & CN.04.1; G-02 & UC-03 & Test & Chưa thiết kế \\ \hline
+FR-DAT-008 & Khử trùng lặp & CN.04.1; G-02 & UC-03 & Test & Chưa thiết kế \\ \hline
+FR-DAT-009 & Cấy tấn công cho kịch bản T3 & CN.02.2; G-02 & UC-03 & Test & Chưa thiết kế \\ \hline
+FR-DAT-010 & Kiểm tra rò rỉ bằng adversarial validation & CN.04.1; G-03 & UC-03, UC-14 & Test & Chưa thiết kế \\ \hline
+FR-DAT-011 & Sinh datasheet và thống kê benchmark & CN.03.2; G-02 & UC-03, UC-14 & Test & Chưa thiết kế \\ \hline
+FR-MDL-001 & Trích xuất đặc trưng & CN.04.2; G-02 & UC-04 & Test & Chưa thiết kế \\ \hline
+FR-MDL-002 & Huấn luyện mô hình cổ điển & CN.02.1, CN.04.2; G-02 & UC-04 & Test & Chưa thiết kế \\ \hline
+FR-MDL-003 & Huấn luyện mô hình chuỗi & CN.02.1, CN.04.2; G-02 & UC-04 & Test & Chưa thiết kế \\ \hline
+FR-MDL-004 & Chuẩn hóa điểm và chọn ngưỡng trên validation & CN.04.1; G-02 & UC-04 & Test & Chưa thiết kế \\ \hline
+FR-MDL-005 & Ensemble của nhóm & CN.04.2; G-02 & UC-04 & Test & Chưa thiết kế \\ \hline
+FR-MDL-006 & Tính metric và đường cong & CN.04.2; G-02 & UC-04, UC-10 & Test & Chưa thiết kế \\ \hline
+FR-MDL-007 & Lặp nhiều seed và tổng hợp & CN.04.1; G-02 & UC-04, UC-10 & Test & Chưa thiết kế \\ \hline
+FR-MDL-008 & Ablation ensemble & CN.04.2; G-02 & UC-04, UC-10 & Test & Chưa thiết kế \\ \hline
+FR-MDL-009 & Xuất artifact và registry mô hình & CN.07.2; G-02 & UC-04, UC-05 & Test & Chưa thiết kế \\ \hline
+FR-XAI-001 & Giải thích SHAP top-5 & CN.05.1; G-01 & UC-07 & Test & Chưa thiết kế \\ \hline
+FR-XAI-002 & Ánh xạ technique MITRE ATT\&CK & CN.06.1; G-01 & UC-07, UC-11 & Test & Chưa thiết kế \\ \hline
+FR-XAI-003 & Diễn giải bằng LLM cho top-k cảnh báo & CN.05.2; G-01 & UC-07 & Test & Chưa thiết kế \\ \hline
+FR-XAI-004 & Kiểm tra bám sát của diễn giải & CN.05.2; G-02 & UC-07 & Test & Chưa thiết kế \\ \hline
+FR-ING-001 & Nạp artifact tính sẵn & CN.07.2; G-01, G-02 & UC-05 & Test & Chưa thiết kế \\ \hline
+FR-ING-002 & Tiếp nhận sự kiện qua API & CN.07.1; G-01 & UC-09 & Test & Chưa thiết kế \\ \hline
+FR-ING-003 & Chấm điểm trực tuyến & CN.02.1, CN.07.1; G-01 & UC-08, UC-09 & Test & Chưa thiết kế \\ \hline
+FR-ING-004 & Dự phòng điểm tính sẵn & CN.07.1; G-01 & UC-08, UC-09 & Test & Chưa thiết kế \\ \hline
+FR-ING-005 & Phân mức độ và tạo cảnh báo & CN.01.1; G-01 & UC-07, UC-08, UC-09 & Test & Chưa thiết kế \\ \hline
+FR-ING-006 & Đẩy sự kiện thời gian thực & CN.07.1; G-01 & UC-06, UC-08, UC-09 & Test & Chưa thiết kế \\ \hline
+FR-RPL-001 & Tạo và điều khiển phiên phát lại & CN.07.1; G-01 & UC-08 & Test & Chưa thiết kế \\ \hline
+FR-RPL-002 & Chèn kịch bản tấn công & CN.02.2, CN.07.1; G-01 & UC-08 & Test & Chưa thiết kế \\ \hline
+FR-RPL-003 & Giới hạn nguồn phát lại & CN.04.1; G-03 & UC-08 & Test & Chưa thiết kế \\ \hline
+FR-OVR-001 & Thẻ chỉ số KPI & CN.01.2; G-01 & UC-06 & Test & Chưa thiết kế \\ \hline
+FR-OVR-002 & Biểu đồ dòng thời gian & CN.01.2; G-01 & UC-06 & Test & Chưa thiết kế \\ \hline
+FR-OVR-003 & Phân bố và top-N & CN.01.2, CN.06.2; G-01 & UC-06 & Test & Chưa thiết kế \\ \hline
+FR-ALT-001 & Danh sách cảnh báo & CN.01.1; G-01 & UC-07 & Test & Chưa thiết kế \\ \hline
+FR-ALT-002 & Chi tiết cảnh báo và sự kiện & CN.05.1, CN.06.1; G-01 & UC-07 & Test & Chưa thiết kế \\ \hline
+FR-ALT-003 & Phân loại cảnh báo & CN.01.1; G-01 & UC-07 & Test & Chưa thiết kế \\ \hline
+FR-ALT-004 & Xuất cảnh báo CSV & CN.01.1; G-01 & UC-13 & Test & Chưa thiết kế \\ \hline
+FR-HST-001 & Danh sách host và điểm rủi ro & CN.01.2; G-01 & UC-06, UC-07 & Test & Chưa thiết kế \\ \hline
+FR-HST-002 & Dòng thời gian theo host & CN.01.2; G-01 & UC-07 & Test & Chưa thiết kế \\ \hline
+FR-CMP-001 & Bảng metric theo kịch bản & CN.04.2; G-02 & UC-10 & Test & Chưa thiết kế \\ \hline
+FR-CMP-002 & Đường ROC, PR và ma trận nhầm lẫn & CN.04.2; G-02 & UC-10 & Test & Chưa thiết kế \\ \hline
+FR-CMP-003 & Thanh trượt ngưỡng & CN.04.2; G-01 & UC-10 & Test & Chưa thiết kế \\ \hline
+FR-ATK-001 & Heatmap theo số cảnh báo & CN.06.2; G-01 & UC-11 & Test & Chưa thiết kế \\ \hline
+FR-ATK-002 & Chế độ Phát hiện/Bỏ sót cho T3 & CN.02.2, CN.06.2; G-02 & UC-11 & Test & Chưa thiết kế \\ \hline
+FR-UPL-001 & Tải lên và kiểm tra tệp & CN.07.1; G-01 & UC-12 & Test & Chưa thiết kế \\ \hline
+FR-UPL-002 & Chạy phân tích bất đồng bộ & CN.07.1; G-01 & UC-12 & Test & Chưa thiết kế \\ \hline
+FR-UPL-003 & Xem và dọn kết quả upload & G-03 & UC-12 & Test & Chưa thiết kế \\ \hline
+FR-BEN-001 & Thống kê nguồn và split & CN.03.2; G-02 & UC-14 & Test & Chưa thiết kế \\ \hline
+FR-BEN-002 & Datasheet và kết quả kiểm tra rò rỉ & CN.03.2, CN.04.1; G-03 & UC-14 & Test & Chưa thiết kế \\ \hline
+FR-SET-001 & Ngưỡng mức độ & CN.01.1; G-01 & UC-02 & Test & Chưa thiết kế \\ \hline
+FR-SET-002 & Giao diện sáng/tối & G-01 & UC-06 & Demo & Chưa thiết kế \\ \hline
+NFR-PERF-001 & (xem Chương 6) & CN.01.1; G-01 & -- & Theo NFR & Chưa thiết kế \\ \hline
+NFR-PERF-002 & (xem Chương 6) & CN.07.1; G-01 & -- & Theo NFR & Chưa thiết kế \\ \hline
+NFR-PERF-003 & (xem Chương 6) & CN.07.1; G-01 & -- & Theo NFR & Chưa thiết kế \\ \hline
+NFR-PERF-004 & (xem Chương 6) & CN.07.1; G-01 & -- & Theo NFR & Chưa thiết kế \\ \hline
+NFR-SEC-001 & (xem Chương 6) & G-03 & -- & Theo NFR & Chưa thiết kế \\ \hline
+NFR-SEC-002 & (xem Chương 6) & G-03 & -- & Theo NFR & Chưa thiết kế \\ \hline
+NFR-SEC-003 & (xem Chương 6) & G-03 & -- & Theo NFR & Chưa thiết kế \\ \hline
+NFR-REL-001 & (xem Chương 6) & CN.07.1; G-01 & -- & Theo NFR & Chưa thiết kế \\ \hline
+NFR-REL-002 & (xem Chương 6) & CN.07.2; G-01 & -- & Theo NFR & Chưa thiết kế \\ \hline
+NFR-AVL-001 & (xem Chương 6) & CN.07.2; G-01 & -- & Theo NFR & Chưa thiết kế \\ \hline
+NFR-USB-001 & (xem Chương 6) & CN.01.1, CN.05.1; G-01 & -- & Theo NFR & Chưa thiết kế \\ \hline
+NFR-USB-002 & (xem Chương 6) & G-01 & -- & Theo NFR & Chưa thiết kế \\ \hline
+NFR-MNT-001 & (xem Chương 6) & CN.04.2; G-02 & -- & Theo NFR & Chưa thiết kế \\ \hline
+NFR-MNT-002 & (xem Chương 6) & G-02 & -- & Theo NFR & Chưa thiết kế \\ \hline
+NFR-PRT-001 & (xem Chương 6) & CN.07.2; G-01 & -- & Theo NFR & Chưa thiết kế \\ \hline
+NFR-CMP-001 & (xem Chương 6) & G-01 & -- & Theo NFR & Chưa thiết kế \\ \hline
+NFR-REP-001 & (xem Chương 6) & CN.03.2; G-02 & -- & Theo NFR & Chưa thiết kế \\ \hline
+NFR-REP-002 & (xem Chương 6) & CN.04.1; G-02, G-03 & -- & Theo NFR & Chưa thiết kế \\ \hline
+NFR-DAT-001 & (xem Chương 6) & G-03 & -- & Theo NFR & Chưa thiết kế \\ \hline
+NFR-DAT-002 & (xem Chương 6) & CN.07.2; G-02 & -- & Theo NFR & Chưa thiết kế \\ \hline
+NFR-OBS-001 & (xem Chương 6) & G-01 & -- & Theo NFR & Chưa thiết kế \\ \hline
+\end{longtable}
+}
+
+\clearpage

@@ -1,0 +1,32 @@
+\section{Giới thiệu}
+
+\subsection{Mục đích}
+Tài liệu xác định kế hoạch hoàn thiện đồ án \textbf{EndpointAD Lab} trong 7 ngày và liệt kê \textbf{mọi bước bắt buộc phải có con người thực hiện hoặc ra quyết định} (human-in-the-loop). Tài liệu bổ sung cho SRS v1.0: SRS mô tả hệ thống \emph{phải làm gì}; Planning mô tả \emph{ai phải làm gì, khi nào}, đặc biệt các việc không thể hoặc không được phép giao cho script, CI hay trợ lý AI.
+
+\subsection{Quy ước tài liệu}
+Mã bước thủ công có dạng \code{MAN-XXX-NNN}, trong đó \code{XXX} là nhóm: ACC (tài khoản, bí mật, môi trường), DATA (thu thập dữ liệu), REV (rà soát và quyết định dữ liệu), EXP (thực nghiệm), SYS (hệ thống và phát hành), ADV (giảng viên hướng dẫn), DOC (tài liệu và nộp bài). Mức bắt buộc gồm: \textbf{Bắt buộc} (không làm thì không qua cổng chất lượng), \textbf{Có điều kiện} (chỉ bắt buộc khi điều kiện kích hoạt xảy ra) và \textbf{Khuyến nghị}. Vai trò: TN -- trưởng nhóm; TV1 -- dữ liệu; TV2 -- học máy; TV3 -- backend/DevOps; TV4 -- frontend/tài liệu. Ký hiệu RACI: R (thực hiện), A (chịu trách nhiệm cuối), C (tham vấn), I (được thông báo). Ngày D1--D7 tương ứng 25/11--01/12/2026; giờ là giờ Việt Nam (UTC+07:00).
+
+\subsection{Đối tượng đọc}
+Toàn bộ thành viên nhóm (thực hiện các bước), trưởng nhóm (theo dõi cổng chất lượng) và giảng viên hướng dẫn (nắm tiến độ và các điểm cần định hướng).
+
+\subsection{Quan hệ với SRS}
+Mỗi bước thủ công tham chiếu FR, NFR, BR hoặc TBD trong SRS. SRS dẫn ngược về các bước này ở các mục: Giả định (2.7), FR-DAT-002/003/009/010, FR-XAI-002/003, Phụ lục F (TBD) và Phụ lục I (nghiệm thu). Khi một bước thủ công dẫn tới thay đổi yêu cầu, áp dụng quy trình Phụ lục I.3 của SRS.
+
+\begin{longtable}{|L{0.1\linewidth}|L{0.5\linewidth}|L{0.3\linewidth}|}
+\caption{Tài liệu tham khảo của kế hoạch}\label{tab:planrefs}\\
+\hline
+\hd{Mã} & \hd{Tài liệu} & \hd{Vai trò} \\ \hline
+\endfirsthead
+\hline
+\hd{Mã} & \hd{Tài liệu} & \hd{Vai trò} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+P-01 & Đặc tả Yêu cầu Phần mềm (SRS) -- EndpointAD Lab v1.0, 24/11/2026 & Nguồn sự thật cho yêu cầu \\ \hline
+P-02 & Báo cáo nghiên cứu ``Phát hiện bất thường log endpoint'', 17/11/2026 & Căn cứ dataset, mô hình, rủi ro \\ \hline
+P-03 & Tài liệu tóm tắt đồ án và kế hoạch 7 ngày, 24/11/2026 & Phạm vi 1 tuần, phân vai \\ \hline
+P-04 & Trang dữ liệu: Kaggle BETH; kho LMD\_Collections; EVTX-ATTACK-SAMPLES; ATLASv2 & Quy trình tải dữ liệu \\ \hline
+P-05 & Tài liệu Google AI Studio về hạn mức Gemini API; tài liệu Kaggle API & Quy trình tài khoản và khóa \\ \hline
+\end{longtable}
+
+\clearpage

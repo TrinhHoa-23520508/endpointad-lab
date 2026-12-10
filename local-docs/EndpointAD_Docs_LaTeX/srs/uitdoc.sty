@@ -1,0 +1,196 @@
+% =====================================================================
+%  uitdoc.sty  —  Style dùng chung cho tài liệu đồ án (SRS & Planning)
+%  Mô phỏng bố cục mẫu SRS "LLM Test Quality Lab" (UIT, 2026).
+%  Biên dịch bằng XeLaTeX (Overleaf: Menu -> Compiler -> XeLaTeX).
+% =====================================================================
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{uitdoc}[2026/11/24 UIT project document style]
+
+% ---------- Font & ngôn ngữ ----------
+\RequirePackage{fontspec}
+\setmainfont{TeX Gyre Termes}          % tương đương Times / VnNimbusRomanNo9L của mẫu
+\setmonofont{Latin Modern Mono}[Scale=0.98]
+\RequirePackage{setspace}
+\setstretch{1.22}
+\RequirePackage[a4paper,left=2.5cm,right=2.5cm,top=2.9cm,bottom=2.9cm,
+                headheight=15pt,headsep=0.9cm,footskip=1.2cm]{geometry}
+\RequirePackage{microtype}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\emergencystretch=2em
+\sloppy
+
+% ---------- Màu ----------
+\RequirePackage[table]{xcolor}
+\definecolor{uitblue}{RGB}{0,32,96}       % tiêu đề mục (mẫu: #002060)
+\definecolor{uitblue2}{RGB}{0,51,102}     % tên dự án, liên kết (mẫu: #003366)
+\definecolor{tblhead}{RGB}{230,230,230}   % nền hàng tiêu đề bảng
+\definecolor{tblzebra}{RGB}{247,247,247}
+\definecolor{notegray}{RGB}{90,90,90}
+
+% ---------- Gói hỗ trợ ----------
+\RequirePackage{graphicx}
+\RequirePackage{array,longtable,tabularx,booktabs,multirow,makecell}
+\RequirePackage{enumitem}
+\setlist{itemsep=2pt,topsep=3pt,parsep=0pt}
+\setlist[itemize]{label=\textbullet,leftmargin=1.6em}
+\setlist[enumerate]{leftmargin=1.8em}
+\RequirePackage{amsmath,amssymb}
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,shapes.multipart,fit,calc,backgrounds}
+\RequirePackage{float}
+\RequirePackage{caption}
+\captionsetup{labelsep=colon,font=normalsize,skip=6pt}
+\captionsetup[table]{position=above}
+\captionsetup[figure]{position=below}
+\RequirePackage[obeyspaces,spaces]{url}
+\urlstyle{tt}
+\def\UrlBreaks{\do\_\do\/\do\.\do\-\do\:\do\=\do\&\do\?\do\,\do\|\do\(\do\)\do\[\do\]\do\{\do\}\do\A\do\B\do\C\do\D\do\E\do\F\do\G\do\H\do\I\do\J\do\K\do\L\do\M\do\N\do\O\do\P\do\Q\do\R\do\S\do\T\do\U\do\V\do\W\do\X\do\Y\do\Z}
+\DeclareUrlCommand\code{\urlstyle{tt}}   % \code{ten_bien} cho định danh có dấu gạch dưới
+\RequirePackage{fancyhdr}
+\RequirePackage{titlesec}
+\RequirePackage{tocloft}
+\RequirePackage{fvextra}
+\RequirePackage{pifont}
+\RequirePackage[hidelinks=false,colorlinks=true,linkcolor=uitblue2,urlcolor=uitblue2,
+                citecolor=uitblue2,bookmarksnumbered=true,unicode=true]{hyperref}
+
+% ---------- Tên tiếng Việt ----------
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\listfigurename}{Danh sách hình vẽ}
+\renewcommand{\listtablename}{Danh sách bảng}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\refname}{Tài liệu tham khảo}
+
+% ---------- Siêu dữ liệu tài liệu (đặt trong main.tex) ----------
+\newcommand{\DocKind}{TÀI LIỆU}            % ví dụ: TÀI LIỆU ĐẶC TẢ SRS
+\newcommand{\ProjectName}{PROJECT}         % ví dụ: ENDPOINTAD LAB
+\newcommand{\HeaderLeft}{Tài liệu}         % chữ nghiêng đầu trang
+\newcommand{\FacultyName}{Khoa ……………}     % ví dụ: Khoa Mạng máy tính và Truyền thông
+\newcommand{\FacultyShort}{Khoa ……………}
+\newcommand{\CourseCode}{……}
+\newcommand{\CourseName}{……………………}
+\newcommand{\Lecturer}{……………………}
+\newcommand{\GroupName}{Nhóm ……}
+\newcommand{\Members}{……………………}
+\newcommand{\CoverYear}{2026}
+
+% ---------- Đầu trang / chân trang ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\itshape \HeaderLeft}
+\fancyhead[R]{\itshape Trang \thepage}
+\fancyfoot[L]{\itshape \FacultyShort{} - Trường ĐH Công nghệ Thông tin}
+\fancyfoot[R]{\itshape Môn học \CourseCode}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyhead[L]{\itshape \HeaderLeft}%
+  \fancyhead[R]{\itshape Trang \thepage}%
+  \fancyfoot[L]{\itshape \FacultyShort{} - Trường ĐH Công nghệ Thông tin}%
+  \fancyfoot[R]{\itshape Môn học \CourseCode}}
+
+% ---------- Tiêu đề mục ----------
+\setcounter{secnumdepth}{4}
+\setcounter{tocdepth}{3}
+\titleformat{\section}{\Large\bfseries\color{uitblue}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\large\bfseries\color{uitblue}}{\thesubsection.}{0.5em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection.}{0.5em}{}
+\titleformat{\paragraph}[hang]{\normalsize\bfseries}{\theparagraph.}{0.5em}{}
+\titlespacing*{\section}{0pt}{14pt}{10pt}
+\titlespacing*{\subsection}{0pt}{12pt}{6pt}
+\titlespacing*{\subsubsection}{0pt}{10pt}{5pt}
+\titlespacing*{\paragraph}{0pt}{12pt}{8pt}
+\newcommand{\newsectionpage}{\clearpage}
+
+% Phụ lục: "Phụ lục A. Thuật ngữ"
+\newcommand{\startappendix}{%
+  \clearpage
+  \setcounter{section}{0}%
+  \renewcommand{\thesection}{\Alph{section}}%
+  \titleformat{\section}{\Large\bfseries\color{uitblue}}{Phụ lục \thesection.}{0.5em}{}%
+  \addtocontents{toc}{\protect\renewcommand{\protect\cftsecpresnum}{}}%
+}
+
+% ---------- Mục lục ----------
+\renewcommand{\cfttoctitlefont}{\Large\bfseries\color{uitblue}}
+\renewcommand{\cftloftitlefont}{\Large\bfseries\color{uitblue}}
+\renewcommand{\cftlottitlefont}{\Large\bfseries\color{uitblue}}
+\renewcommand{\cftsecfont}{\bfseries}
+\renewcommand{\cftsecpagefont}{\bfseries}
+\setlength{\cftbeforesecskip}{8pt}
+\renewcommand{\cftfigpresnum}{}
+\renewcommand{\cfttabpresnum}{}
+\setlength{\cftfignumwidth}{2.6em}
+\setlength{\cfttabnumwidth}{2.6em}
+\setlength{\cftsubsecnumwidth}{2.8em}
+\setlength{\cftsubsubsecnumwidth}{3.6em}
+
+% ---------- Trang bìa ----------
+\newcommand{\makeuitcover}{%
+  \begin{titlepage}
+  \thispagestyle{empty}
+  \begin{center}
+    \vspace*{0.4cm}
+    {\large\bfseries ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH\\[4pt]
+     TRƯỜNG ĐẠI HỌC CÔNG NGHỆ THÔNG TIN\\[4pt]
+     \MakeUppercase{\FacultyName}\par}
+    \vspace{1.5cm}
+    \IfFileExists{uit_logo.png}{\includegraphics[width=4.6cm]{uit_logo.png}}{%
+      \IfFileExists{../common/uit_logo.png}{\includegraphics[width=4.6cm]{../common/uit_logo.png}}{}}\par
+    \vspace{1.7cm}
+    {\fontsize{24}{30}\selectfont\bfseries \DocKind\par}
+    \vspace{0.6cm}
+    {\Large\bfseries\color{uitblue2} \ProjectName\par}
+    \vspace{1.2cm}
+    \begin{tabular}{@{}>{\bfseries}l l@{}}
+      Môn học: & \CourseCode{} - \CourseName \\
+      Giảng viên hướng dẫn: & \Lecturer \\
+      Nhóm thực hiện: & \GroupName \\
+      Thông tin các thành viên: & \begin{tabular}[t]{@{}l@{}}\Members\end{tabular}
+    \end{tabular}
+    \vfill
+    {\large\bfseries TP. HỒ CHÍ MINH - NĂM \CoverYear\par}
+    \vspace*{0.2cm}
+  \end{center}
+  \end{titlepage}
+}
+
+% ---------- Bảng tiện ích ----------
+% Hàng tiêu đề bảng xám, chữ đậm
+\newcommand{\hd}[1]{\cellcolor{tblhead}\textbf{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\setlength{\LTpre}{6pt}
+\setlength{\LTpost}{8pt}
+\renewcommand{\arraystretch}{1.18}
+
+% Bảng đặc tả 2 cột (Trường | Nội dung) cho FR/NFR/UC/BR...
+\newenvironment{spectable}{%
+  \par\vspace{2pt}
+  \begin{longtable}{|>{\bfseries\raggedright\arraybackslash}p{0.27\linewidth}|>{\raggedright\arraybackslash}p{0.655\linewidth}|}
+  \hline
+  \hd{Trường} & \hd{Nội dung}\\ \hline
+  \endfirsthead
+  \hline
+  \hd{Trường} & \hd{Nội dung}\\ \hline
+  \endhead
+  \hline
+  \endfoot
+  \hline
+  \endlastfoot
+}{%
+  \end{longtable}\vspace{2pt}
+}
+\newcommand{\srow}[2]{#1 & #2 \\ \hline}
+
+% Ghi chú nhỏ nghiêng
+\newcommand{\note}[1]{{\small\itshape\color{notegray}#1}}
+% Mã yêu cầu
+\newcommand{\rid}[1]{\textbf{#1}}
+% Ô đánh dấu checklist
+\newcommand{\cbox}{\ding{113}}
+
+\endinput

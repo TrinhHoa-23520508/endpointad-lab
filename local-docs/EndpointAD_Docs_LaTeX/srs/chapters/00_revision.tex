@@ -1,0 +1,42 @@
+\section*{Lịch sử phiên bản}
+\addcontentsline{toc}{section}{Lịch sử phiên bản}
+
+\begin{longtable}{|L{0.1\linewidth}|L{0.13\linewidth}|L{0.18\linewidth}|L{0.43\linewidth}|}
+\caption{Lịch sử phiên bản tài liệu}\\
+\hline
+\hd{Phiên bản} & \hd{Ngày} & \hd{Người cập nhật} & \hd{Nội dung thay đổi}\\ \hline
+\endfirsthead
+\hline
+\hd{Phiên bản} & \hd{Ngày} & \hd{Người cập nhật} & \hd{Nội dung thay đổi}\\ \hline
+\endhead
+1.0 & 24/11/2026 & Nhóm thực hiện & Bản baseline đầu tiên. Tổng hợp yêu cầu đề tài (R-01, R-02), kết quả nghiên cứu dataset/model/bài báo (R-03) và tài liệu tóm tắt đồ án (R-04). Chốt phạm vi bản 1 tuần: BETH + LMD-2023 + EVTX-ATTACK-SAMPLES, 6 mô hình + ensemble, dashboard 11 trang.\\ \hline
+1.1 & 11/12/2026 & Nhóm thực hiện & Cập nhật theo mã nguồn đã triển khai (Phụ lục I.3, bảng~\ref{tab:v11}): Python 3.12; API dùng Spring JDBC; cổng 8080/8081; định dạng thật của LMD-2023 và chính sách chia \code{interleaved_blocks}; tên tệp đầu ra pipeline; điểm mô hình chuỗi nhân quả; chọn seed trực tuyến theo validation; mã \code{PAYLOAD_TOO_LARGE}; lô chấm điểm 100/500; endpoint bổ sung; công cụ \code{fetch_datasets}, notebook Colab, \code{import_artifact}, \code{model_report}, \code{check_dashboard_consistency}.\\ \hline
+\end{longtable}
+
+\textbf{Trạng thái tài liệu:} Phiên bản 1.1 -- mô tả đúng hệ thống đã triển khai. Các mục đánh dấu ``chờ duyệt'' trong bảng~\ref{tab:v11} vẫn cần trưởng nhóm xác nhận (MAN-REV) trước khi đóng băng kết quả. Mọi thay đổi sau ngày 24/11/2026 tuân theo quy trình tại Phụ lục I.3 và phải được ghi thêm một dòng vào bảng trên.
+
+\textbf{Vai trò của tài liệu:} Đây là \emph{nguồn sự thật duy nhất} (single source of truth) cho việc triển khai đồ án. Khi mã nguồn, giao diện hoặc kết quả thực nghiệm khác với tài liệu, nhóm phải sửa mã cho khớp tài liệu, hoặc cập nhật tài liệu theo Phụ lục I.3 trước khi sửa mã. Các bước bắt buộc phải có con người thực hiện được tách riêng trong tài liệu \emph{Kế hoạch thực hiện và danh mục bước thủ công} (Planning), với mã \code{MAN-xxx-nnn}.
+
+\begin{longtable}{|L{0.05\linewidth}|L{0.25\linewidth}|L{0.42\linewidth}|L{0.15\linewidth}|}
+\caption{Thay đổi so với bản 1.0 (v1.1)}\label{tab:v11}\\
+\hline
+\hd{\#} & \hd{Bản 1.0} & \hd{Bản 1.1 (theo mã nguồn)} & \hd{Trạng thái}\\ \hline
+\endfirsthead
+\hline
+\hd{\#} & \hd{Bản 1.0} & \hd{Bản 1.1 (theo mã nguồn)} & \hd{Trạng thái}\\ \hline
+\endhead
+1 & Python 3.11 & Python 3.12 cho pipeline và ML Service (xgboost 3.4.1, shap 0.54.1 chỉ có bản cho $\ge$ 3.12; mô hình pickle phải nạp đúng phiên bản thư viện lúc huấn luyện) & Đã áp dụng\\ \hline
+2 & Spring Data JPA & Spring JDBC (\code{JdbcTemplate}) trên lược đồ Flyway; nạp artifact bằng DuckDB $\rightarrow$ CSV $\rightarrow$ PostgreSQL \code{COPY} & Đã áp dụng\\ \hline
+3 & Cổng ghi trong sơ đồ & \code{web} 8080 (nginx, proxy \code{/api}, \code{/ws}), \code{api} 8081, \code{ml} 8000 chỉ trong mạng Docker & Đã áp dụng\\ \hline
+4 & Tên trường JSON chưa chốt & DTO REST camelCase; riêng \code{endpoint_event} giữ snake\_case & Đã áp dụng\\ \hline
+5 & \code{event_uid} LIVE chưa định nghĩa & \code{sha256("live|host|ts|code|process|cmd")}; T1/T3 trùng uid khi nạp lưu là \code{sha256(scenario|uid)} & Đã áp dụng\\ \hline
+6 & Điểm sự kiện của mô hình chuỗi = max các cửa sổ & Điểm nhân quả: chỉ dùng $\le$ 50 key trước đó cùng host, để điểm tính sẵn = điểm trực tuyến (FR-MDL-003, FR-DAT-006) & Đã áp dụng\\ \hline
+7 & Lô ingest quá lớn: \code{INPUT_INVALID} 413 & \code{PAYLOAD_TOO_LARGE} 413 & Đã áp dụng\\ \hline
+8 & Upload chấm theo lô 5.000 dòng & 500 dòng/lô (giới hạn một lời gọi \code{/predict}); luồng thời gian thực gửi $\le$ 100 sự kiện/lời gọi (200 ms) & Đã áp dụng\\ \hline
+9 & Chấm trực tuyến dùng seed 42 & \code{online_seed: auto}: chọn seed có AUC-PR validation của ensemble cao nhất (hòa $\rightarrow$ 42), không dùng test & Chờ duyệt\\ \hline
+10 & Chia LMD: thời gian 60/20/20, dự phòng 10 khối & LMD-2023 thật có mọi tấn công trong 2 ngày cuối nên cả hai cách đều \code{SPLIT_INFEASIBLE}; thêm dự phòng thứ ba \code{interleaved_blocks} (100 khối, 6/2/2 xen kẽ) & Chờ duyệt MAN-REV-006\\ \hline
+11 & Đặc trưng độ dài chuỗi chính xác & Độ dài theo bậc log2, bỏ độ dài \code{process_name} khi kiểm rò rỉ & Chờ duyệt MAN-REV-005\\ \hline
+12 & Luật ATT\&CK LOW phải đã duyệt & Hồ sơ demo bật \code{include_draft_rules} (ghi vào \code{manifest.deviations}); hồ sơ thật tắt & Đã áp dụng cho demo\\ \hline
+13 & Tên tệp \code{beth_raw}, \code{lmd_raw}, \code{endpoint_event}, \code{windows}, \code{test_T3.parquet} & Đầu ra thực tế: \code{track_W.parquet}, \code{track_L.parquet}, \code{injected_T3.parquet} + \code{bench/*}; cửa sổ/luồng key dựng trong \code{pipeline.models} & Đã áp dụng\\ \hline
+\end{longtable}
+\clearpage

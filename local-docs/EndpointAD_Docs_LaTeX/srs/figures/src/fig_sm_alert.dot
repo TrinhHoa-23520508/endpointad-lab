@@ -1,0 +1,17 @@
+digraph G {
+  rankdir=LR; bgcolor="white";
+  node [fontname="TeX Gyre Termes", fontsize=13, shape=box, style="rounded,filled", fillcolor="#EEF3FA", color="#003366", penwidth=1.3];
+  edge [fontname="TeX Gyre Termes", fontsize=11, color="#333333", arrowsize=0.8];
+  start [shape=circle, label="", width=0.22, style=filled, fillcolor=black];
+  NEW; ACK [label="ACKNOWLEDGED"]; RES [label="RESOLVED"]; FP [label="FALSE_POSITIVE"];
+  end1 [shape=doublecircle, label="", width=0.18, style=filled, fillcolor=black];
+  start -> NEW [label="sự kiện bất thường\nđầu tiên (FR-ING-005)"];
+  NEW -> NEW [label="sự kiện mới\ntrong khoảng gom"];
+  NEW -> ACK [label="Xác nhận"];
+  NEW -> RES [label="Đóng"];
+  ACK -> RES [label="Đóng"];
+  NEW -> FP [label="Báo động giả"];
+  ACK -> FP [label="Báo động giả"];
+  ACK -> ACK [label="sự kiện mới"];
+  RES -> end1; FP -> end1;
+}

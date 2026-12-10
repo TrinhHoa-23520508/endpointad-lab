@@ -1,0 +1,1772 @@
+\section{Tính năng hệ thống}
+Mỗi yêu cầu dưới đây có mã FR-XXX-NNN, mệnh đề bắt buộc, mức ưu tiên, nguồn, tác nhân, điều kiện trước, kích hoạt, đầu vào, hành vi, đầu ra, ngoại lệ, tiêu chí chấp nhận dạng \emph{Cho trước -- Khi -- Thì} và liên kết truy vết. ``High'' là điều kiện cốt lõi cho luồng demo hoặc cho độ đúng/an toàn của kết quả; ``Medium'' hỗ trợ thao tác, phân tích, trình diễn và thuộc phạm vi nghiệm thu mục tiêu điểm 9; ``Low'' là tiện ích mở rộng.
+
+\begin{longtable}{|L{0.195\linewidth}|L{0.137\linewidth}|L{0.342\linewidth}|L{0.205\linewidth}|}
+\caption{Quy tắc trường đầu vào dùng chung}\label{tab:inputrules}\\
+\hline
+\hd{Nhóm/trường} & \hd{Kiểu; bắt buộc} & \hd{Ràng buộc đã chốt} & \hd{Khi không hợp lệ} \\ \hline
+\endfirsthead
+\hline
+\hd{Nhóm/trường} & \hd{Kiểu; bắt buộc} & \hd{Ràng buộc đã chốt} & \hd{Khi không hợp lệ} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+AUT: tên đăng nhập, mật khẩu, token & String; bắt buộc & Tên đăng nhập 3--32 ký tự \code{[a-z0-9._-]}; mật khẩu 10--128 ký tự, có chữ và số; JWT ký HS256, hạn 60 phút; refresh token 24 giờ; token ingest 32--64 ký tự. & \code{AUTH_INVALID_CREDENTIALS}, \code{AUTH_TOKEN_EXPIRED}, \code{ACCESS_DENIED}; không tạo phiên. \\ \hline
+DAT: tệp nguồn, cấu hình pipeline & Tệp/YAML; bắt buộc & Tệp nằm đúng thư mục \code{data/raw/<source>/}; checksum SHA-256 khớp \code{data/raw/CHECKSUMS.txt}; YAML hợp lệ theo \code{configs/schema/*.json}. & \code{DATA_SOURCE_MISSING}, \code{DATA_SCHEMA_MISMATCH}, \code{CONFIG_INVALID}; dừng bước, không ghi đè kết quả cũ. \\ \hline
+MDL: seed, siêu tham số, danh sách đặc trưng & Int/YAML; bắt buộc & Seed thuộc \{13, 42, 2026\}; siêu tham số theo Bảng~\ref{tab:hparams} hoặc ghi lệch trong \code{manifest.json}; đặc trưng không thuộc danh sách cấm BR-03. & \code{CONFIG_INVALID}, \code{FEATURE_FORBIDDEN}; mô hình không đủ điều kiện ghi N/A. \\ \hline
+XAI: alert, lời nhắc, đầu ra LLM & ID/JSON; theo thao tác & Lời nhắc có \code{prompt_version}; đầu vào $\le$ 4.000 token; đầu ra khớp JSON schema; \code{summary} $\le$ 120 từ; nhiệt độ 0,2. & \code{LLM_UNAVAILABLE}, \code{LLM_QUOTA_EXCEEDED}, \code{LLM_OUTPUT_INVALID}; vẫn hiển thị SHAP. \\ \hline
+ING: lô sự kiện, artifact & JSON/thư mục; bắt buộc & Lô 1--500 sự kiện, $\le$ 2 MiB; mỗi sự kiện có trường bắt buộc tại Mục 4.6; \code{ts} không quá 24 giờ trong tương lai; artifact khớp hợp đồng phiên bản \code{1.0}. & \code{INPUT_INVALID}, \code{IMPORT_DUPLICATE}, \code{IMPORT_VERSION_MISMATCH}; sự kiện lỗi không được lưu. \\ \hline
+RPL: kịch bản, tốc độ, lệnh & Enum; bắt buộc & \code{scenario} $\in$ \{T1, T2, T3\}; \code{speed} $\in$ \{1, 10, 50, 100\}; \code{seekPercent} 0--100; lệnh hợp lệ theo máy trạng thái. & \code{REPLAY_INVALID_STATE}, \code{REPLAY_SOURCE_FORBIDDEN}, \code{REPLAY_INJECT_UNSUPPORTED}. \\ \hline
+FLT: bộ lọc, phân trang, sắp xếp & Query string; tùy chọn & \code{from} $<$ \code{to}, khoảng $\le$ 90 ngày; \code{size} $\in$ \{20, 50, 100\}; \code{sort} thuộc danh sách cột cho phép; chuỗi tìm kiếm $\le$ 200 ký tự. & \code{INPUT_INVALID}; giữ bộ lọc cũ trên giao diện. \\ \hline
+ALT: trạng thái, ghi chú & Enum/string & Trạng thái đích hợp lệ theo Mục 3.16; ghi chú $\le$ 500 ký tự; thao tác hàng loạt $\le$ 100 cảnh báo. & \code{ALERT_INVALID_STATE}, \code{ACCESS_DENIED}. \\ \hline
+UPL: tệp CSV & Tệp; bắt buộc & UTF-8, phân cách phẩy, $\le$ 50 MiB, $\le$ 200.000 dòng; cột bắt buộc theo Mục 4.7. & \code{UPLOAD_TOO_LARGE}, \code{UPLOAD_SCHEMA_INVALID}; dòng lỗi được liệt kê. \\ \hline
+SET: mốc mức độ, khoảng gom & Số thực/int & $0<b_1<b_2<b_3<1$; khoảng gom 10--600 giây. & \code{INPUT_INVALID}; giữ cài đặt cũ. \\ \hline
+\end{longtable}
+
+Bảng~\ref{tab:inputrules} là quy tắc chung. Mỗi FR chỉ áp dụng những trường ở dòng ``Đầu vào''. Mã lỗi được định nghĩa tại Mục 3.18 ``Danh mục lỗi và cách phục hồi''; định dạng phản hồi lỗi tại Mục 5.3.
+
+\subsection{Xác thực và phân quyền}
+
+\subsubsection{Mô tả và mức độ ưu tiên}
+
+\textbf{Mô tả và mức độ ưu tiên:}
+
+Chức năng xác thực cho phép người dùng đã được cấp tài khoản đăng nhập, đăng xuất và làm việc trong phạm vi quyền của vai trò. Hệ thống không hỗ trợ tự đăng ký; tài khoản do ADMIN tạo hoặc được khởi tạo sẵn khi hệ thống khởi động từ biến môi trường (MAN-ACC-004).
+
+Các yêu cầu High thuộc phạm vi cốt lõi và bắt buộc triển khai. Yêu cầu Medium được đưa vào phạm vi nghiệm thu của bản phát hành 1 tuần.
+
+\textbf{Chuỗi kích thích và phản hồi:}
+
+Khi người dùng gửi thông tin đăng nhập, hệ thống kiểm tra và cấp phiên; khi người dùng gọi bất kỳ API nghiệp vụ nào, hệ thống kiểm tra token và vai trò trước khi xử lý. Khi thông tin không hợp lệ hoặc vai trò không đủ quyền, hệ thống từ chối với mã lỗi chuẩn và không tiết lộ dữ liệu.
+
+\subsubsection{Yêu cầu chức năng}
+
+\paragraph{FR-AUT-001 - Đăng nhập}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải đối chiếu tên đăng nhập và mật khẩu với bản băm đã lưu và chỉ cấp access token (JWT, hạn 60 phút) cùng refresh token (cookie \code{HttpOnly}, hạn 24 giờ) khi hợp lệ.}
+\srow{Mô tả}{Mở phiên làm việc cho ADMIN, ANALYST hoặc VIEWER.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-01, R-02}
+\srow{Tác nhân}{ADMIN, ANALYST, VIEWER}
+\srow{Điều kiện trước}{Tài khoản tồn tại và đang ở trạng thái hoạt động.}
+\srow{Kích hoạt}{Người dùng gửi biểu mẫu đăng nhập (\code{POST /api/v1/auth/login}).}
+\srow{Đầu vào}{Tên đăng nhập, mật khẩu.}
+\srow{Quy tắc trường đầu vào}{Nhóm AUT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Đối chiếu tên đăng nhập và mật khẩu với bản băm đã lưu và chỉ cấp access token (JWT, hạn 60 phút) cùng refresh token (cookie \code{HttpOnly}, hạn 24 giờ) khi hợp lệ.}
+\srow{Đầu ra/điều kiện sau}{Access token, refresh token, thông tin vai trò; giao diện chuyển tới trang Tổng quan.}
+\srow{Ngoại lệ}{Sai thông tin: trả \code{AUTH_INVALID_CREDENTIALS}, không nêu trường sai. Sai liên tiếp 5 lần trong 10 phút: khóa đăng nhập tài khoản 5 phút (\code{AUTH_LOCKED}).}
+\srow{Tiêu chí chấp nhận}{Cho trước: Tài khoản tồn tại và đang ở trạng thái hoạt động. Khi: Người dùng gửi biểu mẫu đăng nhập (\code{POST /api/v1/auth/login}). Thì: Đăng nhập đúng mở phiên và gọi được \code{GET /api/v1/auth/me}; đăng nhập sai không mở phiên; lần sai thứ 5 làm tài khoản bị khóa tạm.}
+\srow{Nhu cầu/Mục tiêu}{CN.07.1; G-01, G-03}
+\srow{Use Case liên quan}{UC-01}
+\srow{Business Rule liên quan}{BR-10}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-AUT-002 - Đăng xuất và hết phiên}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải thu hồi refresh token khi người dùng đăng xuất và từ chối mọi yêu cầu dùng access token đã hết hạn hoặc refresh token đã thu hồi.}
+\srow{Mô tả}{Kết thúc phiên theo yêu cầu hoặc khi hết hạn.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-01, R-02}
+\srow{Tác nhân}{ADMIN, ANALYST, VIEWER}
+\srow{Điều kiện trước}{Người dùng đang có phiên hợp lệ hoặc phiên vừa hết hạn.}
+\srow{Kích hoạt}{Người dùng bấm Đăng xuất hoặc hệ thống phát hiện token hết hạn.}
+\srow{Đầu vào}{Refresh token (cookie), access token.}
+\srow{Quy tắc trường đầu vào}{Nhóm AUT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Thu hồi refresh token khi người dùng đăng xuất và từ chối mọi yêu cầu dùng access token đã hết hạn hoặc refresh token đã thu hồi.}
+\srow{Đầu ra/điều kiện sau}{Phiên kết thúc; giao diện chuyển về trang đăng nhập.}
+\srow{Ngoại lệ}{Token đã hết hạn: trả \code{AUTH_TOKEN_EXPIRED}; thao tác đăng xuất lặp lại là idempotent.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Người dùng đang có phiên hợp lệ hoặc phiên vừa hết hạn. Khi: Người dùng bấm Đăng xuất hoặc hệ thống phát hiện token hết hạn. Thì: Sau đăng xuất, gọi API bằng token cũ bị từ chối với mã 401; giao diện tự chuyển về trang đăng nhập khi nhận 401.}
+\srow{Nhu cầu/Mục tiêu}{G-03}
+\srow{Use Case liên quan}{UC-01}
+\srow{Business Rule liên quan}{BR-10}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-AUT-003 - Phân quyền theo vai trò}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải kiểm tra vai trò ở phía máy chủ cho mọi endpoint theo Ma trận quyền tại Mục 3.17 trước khi đọc hoặc ghi dữ liệu.}
+\srow{Mô tả}{Giới hạn thao tác theo vai trò ADMIN, ANALYST, VIEWER và token \code{INGEST}.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-01, R-02}
+\srow{Tác nhân}{ADMIN, ANALYST, VIEWER, Log Sender}
+\srow{Điều kiện trước}{Yêu cầu mang token hợp lệ.}
+\srow{Kích hoạt}{Bất kỳ yêu cầu nào tới API nghiệp vụ.}
+\srow{Đầu vào}{Token, phương thức HTTP, đường dẫn.}
+\srow{Quy tắc trường đầu vào}{Nhóm AUT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Kiểm tra vai trò ở phía máy chủ cho mọi endpoint theo Ma trận quyền tại Mục 3.17 trước khi đọc hoặc ghi dữ liệu.}
+\srow{Đầu ra/điều kiện sau}{Yêu cầu được xử lý hoặc bị từ chối.}
+\srow{Ngoại lệ}{Vai trò không đủ quyền: trả \code{ACCESS_DENIED} (403) và ghi audit; không thay đổi dữ liệu.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Yêu cầu mang token hợp lệ. Khi: Bất kỳ yêu cầu nào tới API nghiệp vụ. Thì: VIEWER gọi \code{PATCH /api/v1/alerts/\{id\}/status} nhận 403; ANALYST gọi \code{POST /api/v1/admin/users} nhận 403; token \code{INGEST} chỉ gọi được \code{POST /api/v1/ingest}. Giao diện ẩn nút không đủ quyền nhưng không được dựa vào việc ẩn nút để bảo vệ.}
+\srow{Nhu cầu/Mục tiêu}{G-03}
+\srow{Use Case liên quan}{UC-01, UC-02, UC-07}
+\srow{Business Rule liên quan}{BR-10}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-AUT-004 - Quản lý tài khoản}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải cho phép ADMIN tạo tài khoản, gán vai trò, khóa/mở khóa và đặt lại mật khẩu; hệ thống phải tự tạo ba tài khoản khởi tạo từ biến môi trường khi cơ sở dữ liệu chưa có người dùng.}
+\srow{Mô tả}{Quản trị người dùng cho buổi demo và cho giảng viên tự thao tác.}
+\srow{Ưu tiên}{Medium}
+\srow{Lý do ưu tiên}{Hỗ trợ thao tác, phân tích hoặc trình diễn; không chặn luồng cốt lõi nhưng thuộc phạm vi nghiệm thu mục tiêu điểm 9.}
+\srow{Nguồn}{R-01, R-02}
+\srow{Tác nhân}{ADMIN}
+\srow{Điều kiện trước}{ADMIN đã đăng nhập.}
+\srow{Kích hoạt}{ADMIN mở trang Quản lý tài khoản và gửi thao tác.}
+\srow{Đầu vào}{Tên đăng nhập, tên hiển thị, vai trò, mật khẩu tạm.}
+\srow{Quy tắc trường đầu vào}{Nhóm AUT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Cho phép ADMIN tạo tài khoản, gán vai trò, khóa/mở khóa và đặt lại mật khẩu; hệ thống phải tự tạo ba tài khoản khởi tạo từ biến môi trường khi cơ sở dữ liệu chưa có người dùng.}
+\srow{Đầu ra/điều kiện sau}{Tài khoản được tạo/cập nhật; audit được ghi.}
+\srow{Ngoại lệ}{Tên đăng nhập trùng: \code{INPUT_INVALID}. ADMIN không được tự khóa chính mình hoặc xóa ADMIN cuối cùng: \code{ACCESS_DENIED}.}
+\srow{Tiêu chí chấp nhận}{Cho trước: ADMIN đã đăng nhập. Khi: ADMIN mở trang Quản lý tài khoản và gửi thao tác. Thì: Tài khoản mới đăng nhập được với vai trò đã gán; tài khoản bị khóa không đăng nhập được; mỗi thao tác có một bản ghi audit.}
+\srow{Nhu cầu/Mục tiêu}{G-03}
+\srow{Use Case liên quan}{UC-02}
+\srow{Business Rule liên quan}{BR-10}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\subsection{Thu nhận và chuẩn hóa dữ liệu benchmark}
+
+\subsubsection{Mô tả và mức độ ưu tiên}
+
+\textbf{Mô tả và mức độ ưu tiên:}
+
+Nhóm chức năng này thuộc pipeline học máy ngoại tuyến (Python CLI, gói \code{pipeline.data}). Pipeline đọc các tệp dữ liệu đã được tải thủ công vào thư mục \code{data/raw/} (MAN-DATA-001 đến MAN-DATA-004), chuẩn hóa về schema \code{endpoint_event} (Mục 4.6), tạo cửa sổ, chia tập, khử trùng lặp, cấy tấn công cho kịch bản T3, kiểm tra rò rỉ và sinh datasheet. Kết quả là benchmark \code{EndpointAD-Bench} lưu dạng Parquet tại \code{data/processed/}.
+
+Toàn bộ yêu cầu High là điều kiện để kết quả thực nghiệm hợp lệ (G-02, G-03). Mọi bước phải chạy được lại bằng một lệnh \code{python -m pipeline.data build --config configs/bench.yaml} và cho ra cùng kết quả với cùng seed (NFR-REP-001). Các ``bước'' nêu trong từng yêu cầu (\code{ingest}, \code{normalize}, \code{split}, \code{dedup}, \code{inject}, \code{leakage-check}, \code{datasheet}) là các giai đoạn bên trong lệnh này. Dữ liệu thô được tải bằng \code{python scripts/fetch_datasets.py}; đầu ra theo hợp đồng \code{docs/contracts/PROCESSED_DATA_CONTRACT.md}: \code{data/processed/track_W.parquet}, \code{track_L.parquet}, \code{injected_T3.parquet} và thư mục \code{bench/}.
+
+\textbf{Chuỗi kích thích và phản hồi:}
+
+Khi RESEARCHER chạy lệnh xây dựng benchmark, pipeline kiểm tra sự tồn tại và checksum của tệp nguồn, đọc từng nguồn, ánh xạ trường, ghi Parquet và báo cáo thống kê. Khi một nguồn thiếu hoặc sai cấu trúc, pipeline dừng với mã lỗi và không ghi đè benchmark cũ.
+
+\subsubsection{Yêu cầu chức năng}
+
+\paragraph{FR-DAT-001 - Nạp dữ liệu BETH}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Pipeline phải đọc ba tệp \code{labelled_training_data.csv}, \code{labelled_validation_data.csv}, \code{labelled_testing_data.csv} của BETH và giữ nguyên phân chia train/validation/test gốc theo host.}
+\srow{Mô tả}{Nguồn log Linux (tiến trình, system call thu bằng eBPF) cho track L.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-08, R-03}
+\srow{Tác nhân}{RESEARCHER}
+\srow{Điều kiện trước}{Ba tệp BETH nằm trong \code{data/raw/beth/} (MAN-DATA-001).}
+\srow{Kích hoạt}{RESEARCHER chạy lệnh build (giai đoạn nạp BETH).}
+\srow{Đầu vào}{Tệp CSV với các cột \code{timestamp, processId, threadId, parentProcessId, userId, mountNamespace, processName, hostName, eventId, eventName, stackAddresses, argsNum, returnValue, args, sus, evil}.}
+\srow{Quy tắc trường đầu vào}{Nhóm DAT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Đọc ba tệp \code{labelled_training_data.csv}, \code{labelled_validation_data.csv}, \code{labelled_testing_data.csv} của BETH và giữ nguyên phân chia train/validation/test gốc theo host.}
+\srow{Đầu ra/điều kiện sau}{Bảng \code{track_L.parquet} (kịch bản T2) với cột \code{split} $\in$ \{train, val, test\} theo tệp gốc; nhãn \code{label = evil}; \code{label_class} $\in$ \{benign, sus, evil\}.}
+\srow{Ngoại lệ}{Thiếu tệp hoặc thiếu cột: \code{DATA_SOURCE_MISSING} / \code{DATA_SCHEMA_MISMATCH}, dừng bước.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Ba tệp BETH nằm trong \code{data/raw/beth/} (MAN-DATA-001). Khi: RESEARCHER chạy lệnh build. Thì: Số dòng đọc được bằng số dòng dữ liệu của từng tệp; phân phối \code{evil} theo split được in ra; không có dòng nào đổi split.}
+\srow{Nhu cầu/Mục tiêu}{CN.03.1; G-02}
+\srow{Use Case liên quan}{UC-03}
+\srow{Business Rule liên quan}{BR-01, BR-05}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-DAT-002 - Nạp dữ liệu LMD-2023}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Pipeline phải đọc bản CSV gán nhãn của LMD-2023 và ánh xạ nhãn \code{Normal} $\rightarrow$ 0, \code{EoRS} và \code{EoHT} $\rightarrow$ 1, đồng thời giữ nhãn đa lớp trong cột \code{label_class}.}
+\srow{Mô tả}{Nguồn log Windows Sysmon cho track W (kịch bản T1, T3).}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-09, R-03}
+\srow{Tác nhân}{RESEARCHER}
+\srow{Điều kiện trước}{Dữ liệu LMD-2023 nằm trong \code{data/raw/lmd2023/} và TBD-01 đã được chốt (MAN-DATA-002).}
+\srow{Kích hoạt}{RESEARCHER chạy lệnh build (giai đoạn nạp LMD-2023).}
+\srow{Đầu vào}{Đúng một tệp \code{LMD-2023 [1.75M Elements][Labelled]checked.csv} (1.752.836 sự kiện, 93 cột). Bản phát hành thật mã hóa nhãn bằng số \code{0/1/2} = Normal/EoRS/EoHT; thời gian lấy từ \code{SystemTime} (\code{UtcTime} chỉ có ``mm:ss.f''); giá trị giữ chỗ \code{0}/\code{-} ở trường không thuộc loại sự kiện được coi là rỗng.}
+\srow{Quy tắc trường đầu vào}{Nhóm DAT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Đọc bản CSV gán nhãn của LMD-2023 và ánh xạ nhãn \code{Normal} $\rightarrow$ 0, \code{EoRS} và \code{EoHT} $\rightarrow$ 1, đồng thời giữ nhãn đa lớp trong cột \code{label_class}.}
+\srow{Đầu ra/điều kiện sau}{Bảng \code{track_W.parquet} (kịch bản T1); số sự kiện theo lớp được đối chiếu với số công bố trong datasheet (bản thật: 1.611.619 / 110.710 / 30.507, khớp trong 0,1\%).}
+\srow{Ngoại lệ}{Nếu TBD-01 chốt dùng ATLASv2: thay bằng bộ nạp \code{ingest --source atlasv2 --scenario s1} với cùng hợp đồng đầu ra; ghi quyết định vào \code{manifest.json}.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Dữ liệu LMD-2023 nằm trong \code{data/raw/lmd2023/} và TBD-01 đã được chốt (MAN-DATA-002). Khi: RESEARCHER chạy lệnh build. Thì: Tổng số sự kiện theo lớp khớp thống kê công bố của tác giả trong sai số 1\% (Normal 1.611.637; EoRS 110.746; EoHT 30.507) hoặc chênh lệch được ghi giải thích trong datasheet.}
+\srow{Nhu cầu/Mục tiêu}{CN.03.1; G-02}
+\srow{Use Case liên quan}{UC-03}
+\srow{Business Rule liên quan}{BR-01}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-DAT-003 - Chuyển đổi mẫu tấn công EVTX}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Pipeline phải chuyển các tệp \code{.evtx} được chọn từ EVTX-ATTACK-SAMPLES sang bản ghi có cấu trúc, chỉ giữ sự kiện thuộc kênh Sysmon có Event ID xuất hiện trong LMD-2023, và gắn mã technique theo bảng ánh xạ tệp đã được duyệt.}
+\srow{Mô tả}{Chuẩn bị nguồn tấn công ``chưa thấy'' cho kịch bản T3.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-10, R-12}
+\srow{Tác nhân}{RESEARCHER}
+\srow{Điều kiện trước}{Kho EVTX-ATTACK-SAMPLES đã được clone vào \code{data/raw/evtx_attack/}; bảng \code{configs/evtx_technique_map.csv} đã được duyệt (MAN-REV-002, MAN-REV-003).}
+\srow{Kích hoạt}{RESEARCHER chạy lệnh build (giai đoạn đọc mẫu EVTX).}
+\srow{Đầu vào}{Danh sách tệp \code{.evtx} và technique tương ứng.}
+\srow{Quy tắc trường đầu vào}{Nhóm DAT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Chuyển các tệp \code{.evtx} được chọn từ EVTX-ATTACK-SAMPLES sang bản ghi có cấu trúc, chỉ giữ sự kiện thuộc kênh Sysmon có Event ID xuất hiện trong LMD-2023, và gắn mã technique theo bảng ánh xạ tệp đã được duyệt.}
+\srow{Đầu ra/điều kiện sau}{Bản ghi mẫu đã chuyển đổi (\code{attack_technique}, \code{attack_tactic}, \code{sample_id}) làm đầu vào cho FR-DAT-009; tệp bị bỏ qua được ghi vào log và datasheet.}
+\srow{Ngoại lệ}{Tệp không đọc được hoặc không còn sự kiện Sysmon hợp lệ sau lọc: bỏ qua tệp, ghi cảnh báo và tên tệp vào báo cáo.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Kho EVTX-ATTACK-SAMPLES đã được clone vào \code{data/raw/evtx_attack/}; bảng \code{configs/evtx_technique_map.csv} đã được duyệt (MAN-REV-002, MAN-REV-003). Khi: RESEARCHER chạy lệnh build. Thì: Mọi bản ghi đầu ra có \code{attack_technique} không rỗng; không còn sự kiện kênh Security; danh sách tệp bị bỏ qua được in ra.}
+\srow{Nhu cầu/Mục tiêu}{CN.02.2, CN.06.1; G-02}
+\srow{Use Case liên quan}{UC-03}
+\srow{Business Rule liên quan}{BR-06, BR-12}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-DAT-004 - Chuẩn hóa về schema endpoint\_event}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Pipeline phải ánh xạ mọi nguồn về schema \code{endpoint_event} theo bảng ánh xạ tại Mục 4.6, chuyển thời gian sang UTC (mili giây) và sinh \code{event_uid} xác định bằng SHA-256 của (nguồn, tệp, vị trí dòng).}
+\srow{Mô tả}{Tạo một định dạng duy nhất cho mọi thành phần phía sau.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-03, R-19}
+\srow{Tác nhân}{RESEARCHER}
+\srow{Điều kiện trước}{Các bước FR-DAT-001 đến FR-DAT-003 đã chạy thành công.}
+\srow{Kích hoạt}{RESEARCHER chạy bước \code{normalize}.}
+\srow{Đầu vào}{Bản ghi thô của từng nguồn (đọc trong cùng lệnh build).}
+\srow{Quy tắc trường đầu vào}{Nhóm DAT; Bảng~\ref{tab:schema}.}
+\srow{Hành vi hệ thống}{Ánh xạ mọi nguồn về schema \code{endpoint_event} theo bảng ánh xạ tại Mục 4.6, chuyển thời gian sang UTC (mili giây) và sinh \code{event_uid} xác định bằng SHA-256 của (nguồn, tệp, vị trí dòng).}
+\srow{Đầu ra/điều kiện sau}{Các tệp \code{track_W.parquet}, \code{track_L.parquet}, \code{injected_T3.parquet} theo \code{docs/contracts/PROCESSED_DATA_CONTRACT.md}.}
+\srow{Ngoại lệ}{Trường bắt buộc rỗng sau ánh xạ (\code{ts}, \code{host_id}, \code{os_family}, \code{log_channel}, \code{event_code}): loại dòng, đếm vào \code{rejected_rows} theo lý do.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Các bước FR-DAT-001 đến FR-DAT-003 đã chạy thành công. Khi: RESEARCHER chạy bước \code{normalize}. Thì: Tỷ lệ dòng bị loại mỗi nguồn $\le$ 0,5\% hoặc có giải thích trong datasheet; \code{event_uid} không trùng; chạy lại hai lần cho cùng kết quả hash tệp.}
+\srow{Nhu cầu/Mục tiêu}{CN.03.1; G-02}
+\srow{Use Case liên quan}{UC-03}
+\srow{Business Rule liên quan}{BR-03}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-DAT-005 - Ẩn danh định danh}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Pipeline phải thay \code{host_id} và \code{user} bằng giá trị băm HMAC-SHA-256 với khóa bí mật của dự án (rút gọn 8 ký tự hex, tiền tố \code{h_} và \code{u_}).}
+\srow{Mô tả}{Giảm rủi ro lộ tên máy/người dùng trong dữ liệu gốc và trong lời nhắc gửi LLM.}
+\srow{Ưu tiên}{Medium}
+\srow{Lý do ưu tiên}{Hỗ trợ thao tác, phân tích hoặc trình diễn; không chặn luồng cốt lõi nhưng thuộc phạm vi nghiệm thu mục tiêu điểm 9.}
+\srow{Nguồn}{R-03}
+\srow{Tác nhân}{RESEARCHER}
+\srow{Điều kiện trước}{Biến môi trường \code{ANON_KEY} đã đặt (MAN-ACC-004).}
+\srow{Kích hoạt}{Bước \code{normalize} chạy.}
+\srow{Đầu vào}{\code{host_id}, \code{user} gốc.}
+\srow{Quy tắc trường đầu vào}{Nhóm DAT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Thay \code{host_id} và \code{user} bằng giá trị băm HMAC-SHA-256 với khóa bí mật của dự án (rút gọn 8 ký tự hex, tiền tố \code{h_} và \code{u_}).}
+\srow{Đầu ra/điều kiện sau}{Giá trị đã ẩn danh; bảng ánh xạ ngược \textbf{không} được lưu.}
+\srow{Ngoại lệ}{Thiếu \code{ANON_KEY}: dừng bước với \code{CONFIG_INVALID}.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Biến môi trường \code{ANON_KEY} đã đặt (MAN-ACC-004). Khi: Bước \code{normalize} chạy. Thì: Không còn tên máy/người dùng gốc trong các tệp parquet đã xử lý; cùng đầu vào và khóa cho cùng giá trị băm.}
+\srow{Nhu cầu/Mục tiêu}{G-03}
+\srow{Use Case liên quan}{UC-03}
+\srow{Business Rule liên quan}{BR-02}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-DAT-006 - Tạo cửa sổ theo host}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Pipeline phải sắp xếp sự kiện theo (\code{host_id}, \code{ts}, \code{event_uid}) và tạo cửa sổ trượt 50 sự kiện, bước 25, trong từng host; cửa sổ có nhãn 1 nếu chứa ít nhất một sự kiện nhãn 1.}
+\srow{Mô tả}{Đầu vào cho mô hình chuỗi (DeepLog, LSTM có giám sát).}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-03, R-14}
+\srow{Tác nhân}{RESEARCHER}
+\srow{Điều kiện trước}{FR-DAT-004 hoàn tất.}
+\srow{Kích hoạt}{Bước huấn luyện mô hình chuỗi (FR-MDL-003).}
+\srow{Đầu vào}{Sự kiện đã chuẩn hóa của từng split; tham số cửa sổ 50 key (LSTM) và lịch sử $h=10$ (DeepLog).}
+\srow{Quy tắc trường đầu vào}{Nhóm DAT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Sắp xếp sự kiện theo (\code{host_id}, \code{ts}, \code{event_uid}) và tạo cửa sổ trượt 50 sự kiện, bước 25, trong từng host; cửa sổ có nhãn 1 nếu chứa ít nhất một sự kiện nhãn 1.}
+\srow{Đầu ra/điều kiện sau}{Luồng log key theo host, dựng riêng cho từng split trong \code{pipeline.models} khi huấn luyện (không ghi tệp \code{windows.parquet} riêng).}
+\srow{Ngoại lệ}{Sự kiện chưa đủ lịch sử (DeepLog $<$ 10 key, LSTM $<$ 50 key trước đó cùng host): không có điểm chuỗi; mô hình chuỗi bị loại khỏi ensemble của sự kiện đó và trọng số được chuẩn hóa lại.}
+\srow{Tiêu chí chấp nhận}{Cho trước: FR-DAT-004 hoàn tất. Khi: Huấn luyện mô hình chuỗi. Thì: Không có cửa sổ nào chứa sự kiện thuộc hai split khác nhau; mọi sự kiện đủ lịch sử đều có điểm chuỗi.}
+\srow{Nhu cầu/Mục tiêu}{CN.04.1; G-02}
+\srow{Use Case liên quan}{UC-03}
+\srow{Business Rule liên quan}{BR-05}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-DAT-007 - Chia tập train/validation/test}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Pipeline phải giữ split gốc theo host cho BETH và chia LMD-2023 theo thời gian với tỷ lệ 60/20/20; nếu một split có ít hơn 1\% tổng số sự kiện dương, pipeline phải chuyển sang chia theo khối thời gian (10 khối liên tiếp, gán 6/2/2) sao cho mỗi split đều có sự kiện dương; nếu vẫn không đạt và cấu hình \code{track_w.split_fallback: interleaved_blocks} được bật, pipeline chia 100 khối liên tiếp, gán riêng khối có dương và khối chỉ âm theo mẫu 6/2/2 lặp lại, và ghi chính sách này (kèm cảnh báo lệch) vào \code{split_report.json} và datasheet.}
+\srow{Mô tả}{Tránh rò rỉ thời gian và đảm bảo có nhãn dương để đánh giá.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-14}
+\srow{Tác nhân}{RESEARCHER}
+\srow{Điều kiện trước}{FR-DAT-004 hoàn tất.}
+\srow{Kích hoạt}{Bước \code{split} chạy.}
+\srow{Đầu vào}{\code{endpoint_event.parquet}; cấu hình \code{split.policy} $\in$ \{\code{host_original}, \code{chronological}, \code{time_blocks}, \code{interleaved_blocks}\}; \code{track_w.split_fallback} $\in$ \{\code{none}, \code{interleaved_blocks}\}. Với LMD-2023 thật (mọi tấn công nằm trong 2 ngày cuối), chỉ \code{interleaved_blocks} chia được.}
+\srow{Quy tắc trường đầu vào}{Nhóm DAT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Giữ split gốc theo host cho BETH và chia LMD-2023 theo thời gian với tỷ lệ 60/20/20; nếu một split có ít hơn 1\% tổng số sự kiện dương, pipeline phải chuyển sang chia theo khối thời gian (10 khối liên tiếp, gán 6/2/2) sao cho mỗi split đều có sự kiện dương; nếu vẫn không đạt và cấu hình \code{track_w.split_fallback: interleaved_blocks} được bật, pipeline chia 100 khối liên tiếp, gán riêng khối có dương và khối chỉ âm theo mẫu 6/2/2 lặp lại, và ghi chính sách này (kèm cảnh báo lệch) vào \code{split_report.json} và datasheet.}
+\srow{Đầu ra/điều kiện sau}{Cột \code{split} cho mọi sự kiện; báo cáo \code{split_report.json} (số sự kiện, tỷ lệ dương, khoảng thời gian mỗi split).}
+\srow{Ngoại lệ}{Không tìm được cách chia thỏa điều kiện: \code{SPLIT_INFEASIBLE}, dừng và chờ quyết định thủ công (MAN-REV-006).}
+\srow{Tiêu chí chấp nhận}{Cho trước: FR-DAT-004 hoàn tất. Khi: Bước \code{split} chạy. Thì: Khoảng thời gian của train, val, test không giao nhau (LMD, chính sách \code{chronological}; với chính sách khối, các khối không giao nhau); không host nào của test BETH xuất hiện trong train; báo cáo nêu chính sách đã dùng.}
+\srow{Nhu cầu/Mục tiêu}{CN.04.1; G-02}
+\srow{Use Case liên quan}{UC-03}
+\srow{Business Rule liên quan}{BR-05}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-DAT-008 - Khử trùng lặp}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Pipeline phải gắn cờ \code{dup_in_train=true} cho sự kiện/cửa sổ của tập test có khóa nội dung trùng với một mẫu trong train, và mọi metric phải được tính cả trên test đầy đủ lẫn test đã loại mẫu trùng.}
+\srow{Mô tả}{Ngăn kết quả bị thổi phồng do mẫu lặp (R-15).}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-15}
+\srow{Tác nhân}{RESEARCHER}
+\srow{Điều kiện trước}{FR-DAT-007 hoàn tất.}
+\srow{Kích hoạt}{Bước \code{dedup} chạy.}
+\srow{Đầu vào}{Khóa nội dung sự kiện = SHA-1 của các trường đặc trưng đã chuẩn hóa, không gồm \code{ts} và trường định danh; khóa cửa sổ = SHA-1 của chuỗi \code{keys[]}.}
+\srow{Quy tắc trường đầu vào}{Nhóm DAT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Gắn cờ \code{dup_in_train=true} cho sự kiện/cửa sổ của tập test có khóa nội dung trùng với một mẫu trong train, và mọi metric phải được tính cả trên test đầy đủ lẫn test đã loại mẫu trùng.}
+\srow{Đầu ra/điều kiện sau}{Cột \code{dup_in_train}; tỷ lệ trùng theo nguồn trong datasheet.}
+\srow{Ngoại lệ}{--}
+\srow{Tiêu chí chấp nhận}{Cho trước: FR-DAT-007 hoàn tất. Khi: Bước \code{dedup} chạy. Thì: Tỷ lệ trùng được báo cáo; bảng kết quả của FR-MDL-006 có hai biến thể \code{full} và \code{dedup}.}
+\srow{Nhu cầu/Mục tiêu}{CN.04.1; G-02}
+\srow{Use Case liên quan}{UC-03}
+\srow{Business Rule liên quan}{BR-05}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-DAT-009 - Cấy tấn công cho kịch bản T3}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Pipeline phải chèn các chuỗi sự kiện tấn công của FR-DAT-003 vào tập test LMD-2023: dời thời gian để sự kiện đầu rơi vào một thời điểm ngẫu nhiên (có seed) trong khoảng test, giữ nguyên khoảng cách tương đối giữa các sự kiện, thay \code{host_id}/\code{user} bằng một host/user có trong test, và gắn \code{label=1}, \code{label_source=injected}.}
+\srow{Mô tả}{Tạo tập test T3 đo khả năng phát hiện kỹ thuật chưa thấy.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-03, R-10}
+\srow{Tác nhân}{RESEARCHER}
+\srow{Điều kiện trước}{FR-DAT-003 và FR-DAT-007 hoàn tất; danh sách technique T3 đã chốt (TBD-03).}
+\srow{Kích hoạt}{Bước \code{inject --scenario T3} chạy.}
+\srow{Đầu vào}{Mẫu EVTX đã chuyển đổi (FR-DAT-003); bảng \code{configs/evtx_technique_map.csv}; seed; số lần chèn mỗi technique (mặc định 3).}
+\srow{Quy tắc trường đầu vào}{Nhóm DAT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Chèn các chuỗi sự kiện tấn công của FR-DAT-003 vào tập test LMD-2023: dời thời gian để sự kiện đầu rơi vào một thời điểm ngẫu nhiên (có seed) trong khoảng test, giữ nguyên khoảng cách tương đối giữa các sự kiện, thay \code{host_id}/\code{user} bằng một host/user có trong test, và gắn \code{label=1}, \code{label_source=injected}.}
+\srow{Đầu ra/điều kiện sau}{Tệp \code{injected_T3.parquet}; tập T3 khi đánh giá = test LMD (\code{split=test} của \code{track_W}) $\cup$ sự kiện cấy.}
+\srow{Ngoại lệ}{Technique đã có trong train/val (ví dụ T1210, T1550.*): từ chối chèn, \code{INJECTION_TECHNIQUE_SEEN}.}
+\srow{Tiêu chí chấp nhận}{Cho trước: FR-DAT-003 và FR-DAT-007 hoàn tất; danh sách technique T3 đã chốt (TBD-03). Khi: Bước \code{inject --scenario T3} chạy. Thì: Không sự kiện cấy nào nằm trong train/val; mọi sự kiện cấy có \code{attack_technique}; cùng seed cho cùng tập T3.}
+\srow{Nhu cầu/Mục tiêu}{CN.02.2; G-02}
+\srow{Use Case liên quan}{UC-03}
+\srow{Business Rule liên quan}{BR-06}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-DAT-010 - Kiểm tra rò rỉ bằng adversarial validation}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Pipeline phải huấn luyện một bộ phân loại phân biệt sự kiện cấy với sự kiện benign của test T3 chỉ bằng đặc trưng phi nội dung (mẫu null của 20 trường schema, độ dài chuỗi, khoảng cách thời gian tới sự kiện trước cùng host, giờ trong ngày) bằng 5-fold cross-validation và báo AUC.}
+\srow{Mô tả}{Chứng minh mô hình học ``tấn công'' chứ không học ``nguồn dữ liệu''.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-03}
+\srow{Tác nhân}{RESEARCHER}
+\srow{Điều kiện trước}{FR-DAT-009 hoàn tất.}
+\srow{Kích hoạt}{Bước \code{leakage-check} chạy.}
+\srow{Đầu vào}{Tập T3 (test LMD $\cup$ \code{injected_T3.parquet}).}
+\srow{Quy tắc trường đầu vào}{Nhóm DAT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Huấn luyện một bộ phân loại phân biệt sự kiện cấy với sự kiện benign của test T3 chỉ bằng đặc trưng phi nội dung (mẫu null của 20 trường schema, độ dài chuỗi, khoảng cách thời gian tới sự kiện trước cùng host, giờ trong ngày) bằng 5-fold cross-validation và báo AUC.}
+\srow{Đầu ra/điều kiện sau}{\code{leakage_report.json}: AUC trung bình $\pm$ độ lệch chuẩn, top đặc trưng phân biệt, kết luận PASS/WARN/FAIL.}
+\srow{Ngoại lệ}{AUC $>$ 0,90 (FAIL): áp dụng biện pháp giảm thiểu (đồng bộ định dạng trường, căn lại thời gian) và chạy lại; nếu vẫn FAIL, kết quả T3 được gắn cờ \code{leakage_flag=true} và hiển thị cảnh báo trên dashboard (MAN-REV-005).}
+\srow{Tiêu chí chấp nhận}{Cho trước: FR-DAT-009 hoàn tất. Khi: Bước \code{leakage-check} chạy. Thì: Báo cáo có kết luận theo ngưỡng: AUC $\le$ 0,75 PASS; 0,75--0,90 WARN; $>$ 0,90 FAIL. Dashboard Benchmark hiển thị đúng kết luận.}
+\srow{Nhu cầu/Mục tiêu}{CN.04.1; G-03}
+\srow{Use Case liên quan}{UC-03, UC-14}
+\srow{Business Rule liên quan}{BR-03, BR-06}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-DAT-011 - Sinh datasheet và thống kê benchmark}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Pipeline phải sinh \code{datasheet.md} và \code{bench_stats.json} gồm: nguồn, giấy phép, URL, checksum tệp gốc, số sự kiện theo nguồn/split/nhãn/\code{event_category}, tỷ lệ trùng, chính sách chia, kết quả kiểm tra rò rỉ, ánh xạ ATT\&CK và giới hạn đã biết.}
+\srow{Mô tả}{Tài liệu hóa benchmark ``của nhóm'' để tái lập và để hiển thị trên dashboard.}
+\srow{Ưu tiên}{Medium}
+\srow{Lý do ưu tiên}{Hỗ trợ thao tác, phân tích hoặc trình diễn; không chặn luồng cốt lõi nhưng thuộc phạm vi nghiệm thu mục tiêu điểm 9.}
+\srow{Nguồn}{R-03}
+\srow{Tác nhân}{RESEARCHER}
+\srow{Điều kiện trước}{FR-DAT-001 đến FR-DAT-010 hoàn tất.}
+\srow{Kích hoạt}{Bước \code{datasheet} chạy.}
+\srow{Đầu vào}{Các báo cáo trung gian.}
+\srow{Quy tắc trường đầu vào}{Nhóm DAT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Sinh \code{datasheet.md} và \code{bench_stats.json} gồm: nguồn, giấy phép, URL, checksum tệp gốc, số sự kiện theo nguồn/split/nhãn/\code{event_category}, tỷ lệ trùng, chính sách chia, kết quả kiểm tra rò rỉ, ánh xạ ATT\&CK và giới hạn đã biết.}
+\srow{Đầu ra/điều kiện sau}{\code{datasheet.md}, \code{bench_stats.json} trong thư mục artifact.}
+\srow{Ngoại lệ}{Thiếu báo cáo trung gian: ghi ``N/A'' cho mục tương ứng và cảnh báo.}
+\srow{Tiêu chí chấp nhận}{Cho trước: FR-DAT-001 đến FR-DAT-010 hoàn tất. Khi: Bước \code{datasheet} chạy. Thì: Mọi con số trong datasheet sinh tự động từ dữ liệu; không có số nhập tay.}
+\srow{Nhu cầu/Mục tiêu}{CN.03.2; G-02}
+\srow{Use Case liên quan}{UC-03, UC-14}
+\srow{Business Rule liên quan}{BR-02, BR-08}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\subsection{Huấn luyện và đánh giá mô hình}
+
+\subsubsection{Mô tả và mức độ ưu tiên}
+
+\textbf{Mô tả và mức độ ưu tiên:}
+
+Nhóm chức năng này huấn luyện sáu mô hình có sẵn trên benchmark, chọn ngưỡng, kết hợp ensemble, tính metric theo ba kịch bản và xuất artifact có phiên bản (gói \code{pipeline.models}). Kịch bản đánh giá: \textbf{T1} -- Windows LMD-2023, cùng nguồn, chia theo thời gian; \textbf{T2} -- Linux BETH, khác host; \textbf{T3} -- Windows, test T1 cộng mẫu tấn công cấy có technique chưa thấy, dùng nguyên mô hình và ngưỡng của T1.
+
+Các yêu cầu High quyết định tính hợp lệ của kết quả nghiên cứu (G-02). Yêu cầu Medium (ablation) nâng chất lượng phân tích cho mục tiêu điểm 9.
+
+\textbf{Chuỗi kích thích và phản hồi:}
+
+Khi RESEARCHER chạy lệnh \code{python -m pipeline.models run --config configs/exp.yaml}, pipeline trích đặc trưng từ train, huấn luyện từng mô hình với từng seed, chọn ngưỡng trên validation, chấm điểm test, tính metric và ghi artifact. Khi một mô hình lỗi hoặc không đủ điều kiện (ví dụ không có nhãn dương trong train), các metric tương ứng được ghi N/A kèm lý do, các mô hình khác vẫn tiếp tục.
+
+\begin{longtable}{|L{0.215\linewidth}|L{0.146\linewidth}|L{0.371\linewidth}|L{0.146\linewidth}|}
+\caption{Mô hình và siêu tham số mặc định}\label{tab:hparams}\\
+\hline
+\hd{Mô hình (mã)} & \hd{Loại} & \hd{Siêu tham số mặc định} & \hd{Thư viện} \\ \hline
+\endfirsthead
+\hline
+\hd{Mô hình (mã)} & \hd{Loại} & \hd{Siêu tham số mặc định} & \hd{Thư viện} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+Isolation Forest (\code{iforest}) & Không giám sát & \code{n_estimators=200}, \code{max_samples=256}, \code{contamination='auto'} & scikit-learn / PyOD \\ \hline
+PCA (\code{pca}) & Không giám sát & Số thành phần giải thích 95\% phương sai; điểm = sai số tái tạo bình phương; chuẩn hóa \code{StandardScaler} & scikit-learn / PyOD \\ \hline
+Random Forest (\code{rf}) & Có giám sát & \code{n_estimators=300}, \code{class_weight='balanced_subsample'}, \code{min_samples_leaf=2} & scikit-learn \\ \hline
+XGBoost (\code{xgb}) & Có giám sát & \code{n_estimators=400}, \code{max_depth=6}, \code{learning_rate=0.1}, \code{subsample=0.8}, \code{scale_pos_weight}=âm/dương, \code{tree_method='hist'} & xgboost \\ \hline
+DeepLog (\code{deeplog}) & Bán giám sát (chỉ dữ liệu bình thường) & Embedding 32, LSTM 2 lớp 64 đơn vị, $h=10$, $g=9$, batch 1.024, Adam $10^{-3}$, $\le$ 10 epoch & PyTorch (cài đặt lại) \\ \hline
+LSTM có giám sát (\code{lstm_sup}) & Có giám sát & Embedding 32, BiLSTM 64 + attention, cửa sổ 50, BCE có \code{pos_weight}, batch 256, Adam $10^{-3}$, $\le$ 10 epoch, dừng sớm 3 epoch & PyTorch (theo LogRobust) \\ \hline
+Ensemble (\code{ensemble}) & Kết hợp & Trung bình có trọng số của điểm ECDF; lưới trọng số tại FR-MDL-005 & Mã của nhóm \\ \hline
+\end{longtable}
+
+\begin{longtable}{|L{0.078\linewidth}|L{0.195\linewidth}|L{0.293\linewidth}|L{0.313\linewidth}|}
+\caption{Ba kịch bản đánh giá}\label{tab:scenarios}\\
+\hline
+\hd{Mã} & \hd{Dữ liệu} & \hd{Chia tập và ngưỡng} & \hd{Câu hỏi trả lời} \\ \hline
+\endfirsthead
+\hline
+\hd{Mã} & \hd{Dữ liệu} & \hd{Chia tập và ngưỡng} & \hd{Câu hỏi trả lời} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+T1 & Track W: LMD-2023 & Theo thời gian 60/20/20 (hoặc khối thời gian); ngưỡng P1 & RQ1, RQ2: mô hình nào tốt nhất trên log Windows Sysmon? Ensemble có hơn từng mô hình? \\ \hline
+T2 & Track L: BETH & Split gốc theo host (test là host chưa thấy); ngưỡng P2; mô hình có giám sát N/A & Mô hình có tổng quát hóa sang máy Linux chưa thấy không? \\ \hline
+T3 & Track W: test T1 $\cup$ mẫu cấy EVTX-ATTACK-SAMPLES & Dùng nguyên mô hình và ngưỡng của T1 & RQ3: có phát hiện được kỹ thuật tấn công chưa thấy không? (heatmap Phát hiện/Bỏ sót) \\ \hline
+\end{longtable}
+
+\subsubsection{Yêu cầu chức năng}
+
+\paragraph{FR-MDL-001 - Trích xuất đặc trưng}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Pipeline phải trích bốn nhóm đặc trưng chỉ từ dữ liệu train: (a) đặc trưng bảng của sự kiện; (b) TF-IDF n-gram ký tự (3--5) của \code{command_line} giới hạn 500 chiều; (c) độ hiếm cặp tiến trình cha$\rightarrow$con và độ hiếm \code{process_name} (log tần suất trong train); (d) chuỗi log key cho mô hình chuỗi với key = (\code{event_code}, \code{process_name} nằm trong top-200 của train, ngược lại \code{OTHER}).}
+\srow{Mô tả}{Biểu diễn đầu vào thống nhất cho mọi mô hình.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-03, R-17}
+\srow{Tác nhân}{RESEARCHER}
+\srow{Điều kiện trước}{Benchmark đã xây dựng.}
+\srow{Kích hoạt}{Bước \code{features} chạy.}
+\srow{Đầu vào}{\code{track_W.parquet}, \code{track_L.parquet}, \code{injected_T3.parquet}.}
+\srow{Quy tắc trường đầu vào}{Nhóm MDL tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Trích bốn nhóm đặc trưng chỉ từ dữ liệu train: (a) đặc trưng bảng của sự kiện; (b) TF-IDF n-gram ký tự (3--5) của \code{command_line} giới hạn 500 chiều; (c) độ hiếm cặp tiến trình cha$\rightarrow$con và độ hiếm \code{process_name} (log tần suất trong train); (d) chuỗi log key cho mô hình chuỗi với key = (\code{event_code}, \code{process_name} nằm trong top-200 của train, ngược lại \code{OTHER}).}
+\srow{Đầu ra/điều kiện sau}{Ma trận đặc trưng theo split và bộ biến đổi đã fit (\code{feature_pipeline.joblib}) dùng chung cho chấm điểm trực tuyến.}
+\srow{Ngoại lệ}{Trường bị cấm theo BR-03 xuất hiện trong danh sách đặc trưng: dừng với \code{FEATURE_FORBIDDEN}.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Benchmark đã xây dựng. Khi: Bước \code{features} chạy. Thì: Danh sách đặc trưng được ghi vào \code{manifest.json}; kiểm thử tự động xác nhận không có \code{label}, \code{label_source}, \code{source_dataset}, \code{event_uid}, \code{EventRecordID}, \code{ProcessId}, \code{ProcessGuid}, \code{host_id} trong danh sách.}
+\srow{Nhu cầu/Mục tiêu}{CN.04.2; G-02}
+\srow{Use Case liên quan}{UC-04}
+\srow{Business Rule liên quan}{BR-03}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-MDL-002 - Huấn luyện mô hình cổ điển}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Pipeline phải huấn luyện bốn mô hình cổ điển với siêu tham số mặc định tại Bảng~\ref{tab:hparams}: Isolation Forest và PCA (không giám sát, chỉ dùng train), Random Forest và XGBoost (có giám sát, dùng nhãn train).}
+\srow{Mô tả}{Baseline cổ điển là đối thủ thật theo R-15.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-15, R-03}
+\srow{Tác nhân}{RESEARCHER}
+\srow{Điều kiện trước}{FR-MDL-001 hoàn tất.}
+\srow{Kích hoạt}{Bước \code{train --family classic}.}
+\srow{Đầu vào}{Ma trận đặc trưng train; seed.}
+\srow{Quy tắc trường đầu vào}{Nhóm MDL tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Huấn luyện bốn mô hình cổ điển với siêu tham số mặc định tại Bảng~\ref{tab:hparams}: Isolation Forest và PCA (không giám sát, chỉ dùng train), Random Forest và XGBoost (có giám sát, dùng nhãn train).}
+\srow{Đầu ra/điều kiện sau}{Mô hình đã huấn luyện (\code{.joblib}), thời gian huấn luyện, điểm trên val/test.}
+\srow{Ngoại lệ}{Train không có nhãn dương (T2 -- BETH): Random Forest và XGBoost ghi \code{status=N/A}, lý do \code{NO_POSITIVE_IN_TRAIN}.}
+\srow{Tiêu chí chấp nhận}{Cho trước: FR-MDL-001 hoàn tất. Khi: Bước \code{train --family classic}. Thì: Mỗi mô hình có artifact và thời gian huấn luyện; RF/XGBoost của T2 hiển thị N/A trên dashboard kèm lý do.}
+\srow{Nhu cầu/Mục tiêu}{CN.02.1, CN.04.2; G-02}
+\srow{Use Case liên quan}{UC-04}
+\srow{Business Rule liên quan}{BR-14}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-MDL-003 - Huấn luyện mô hình chuỗi}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Pipeline phải huấn luyện DeepLog (LSTM dự đoán key kế tiếp, lịch sử $h=10$, top-$g=9$, chỉ trên cửa sổ train nhãn 0) và LSTM có giám sát kiểu LogRobust (BiLSTM + attention trên cửa sổ 50 key) với dừng sớm theo AUC-PR trên validation, tối đa 10 epoch.}
+\srow{Mô tả}{Đại diện họ học sâu cho dữ liệu dạng chuỗi.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-16, R-14}
+\srow{Tác nhân}{RESEARCHER}
+\srow{Điều kiện trước}{FR-MDL-001 hoàn tất.}
+\srow{Kích hoạt}{Bước \code{train --family sequence}.}
+\srow{Đầu vào}{Luồng log key theo host của train/val (FR-DAT-006); từ điển key; seed.}
+\srow{Quy tắc trường đầu vào}{Nhóm MDL tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Huấn luyện DeepLog (LSTM dự đoán key kế tiếp, lịch sử $h=10$, top-$g=9$, chỉ trên cửa sổ train nhãn 0) và LSTM có giám sát kiểu LogRobust (BiLSTM + attention trên cửa sổ 50 key) với dừng sớm theo AUC-PR trên validation, tối đa 10 epoch.}
+\srow{Đầu ra/điều kiện sau}{Trọng số mô hình (\code{.pt}), từ điển key; điểm sự kiện tính theo kiểu nhân quả: chỉ dùng tối đa 50 key trước đó của cùng host (DeepLog cần $\ge$ 10, LSTM cần đủ 50) để điểm tính sẵn trùng điểm chấm trực tuyến (FR-ING-003).}
+\srow{Ngoại lệ}{LSTM có giám sát trên T2: N/A (\code{NO_POSITIVE_IN_TRAIN}). Vượt 30 phút/seed: dừng, ghi \code{TIMEOUT}, dùng checkpoint tốt nhất nếu có.}
+\srow{Tiêu chí chấp nhận}{Cho trước: FR-MDL-001 hoàn tất. Khi: Bước \code{train --family sequence}. Thì: Điểm DeepLog của cửa sổ = tỷ lệ key thực tế không nằm trong top-$g$ dự đoán; điểm sự kiện tính sẵn bằng điểm chấm trực tuyến trên cùng chuỗi (sai số $<10^{-6}$).}
+\srow{Nhu cầu/Mục tiêu}{CN.02.1, CN.04.2; G-02}
+\srow{Use Case liên quan}{UC-04}
+\srow{Business Rule liên quan}{BR-14}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-MDL-004 - Chuẩn hóa điểm và chọn ngưỡng trên validation}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Pipeline phải chuẩn hóa điểm của mỗi mô hình bằng hàm phân phối tích lũy thực nghiệm (ECDF) của điểm trên validation và chọn ngưỡng $\tau$ chỉ trên validation theo chính sách P1 (validation có $\ge$ 30 mẫu dương: cực đại F1) hoặc P2 (ngược lại: $\tau$ = phân vị 99\% điểm validation, tức FPR mục tiêu 1\%).}
+\srow{Mô tả}{Đưa điểm các mô hình về cùng thang [0, 1] và tránh chọn ngưỡng trên test.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-14, R-03}
+\srow{Tác nhân}{RESEARCHER}
+\srow{Điều kiện trước}{FR-MDL-002 hoặc FR-MDL-003 hoàn tất.}
+\srow{Kích hoạt}{Bước \code{calibrate}.}
+\srow{Đầu vào}{Điểm thô trên validation và nhãn validation.}
+\srow{Quy tắc trường đầu vào}{Nhóm MDL tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Chuẩn hóa điểm của mỗi mô hình bằng hàm phân phối tích lũy thực nghiệm (ECDF) của điểm trên validation và chọn ngưỡng $\tau$ chỉ trên validation theo chính sách P1 (validation có $\ge$ 30 mẫu dương: cực đại F1) hoặc P2 (ngược lại: $\tau$ = phân vị 99\% điểm validation, tức FPR mục tiêu 1\%).}
+\srow{Đầu ra/điều kiện sau}{Bảng ECDF (1.001 điểm phân vị), $\tau$ và chính sách đã dùng cho mỗi (kịch bản, mô hình, seed).}
+\srow{Ngoại lệ}{T3 không chọn lại ngưỡng: dùng nguyên $\tau$ của T1 (BR-04).}
+\srow{Tiêu chí chấp nhận}{Cho trước: FR-MDL-002 hoặc FR-MDL-003 hoàn tất. Khi: Bước \code{calibrate}. Thì: Mã nguồn bước \code{calibrate} không đọc dữ liệu test (kiểm tra bằng review và kiểm thử); \code{manifest.json} ghi chính sách P1/P2.}
+\srow{Nhu cầu/Mục tiêu}{CN.04.1; G-02}
+\srow{Use Case liên quan}{UC-04}
+\srow{Business Rule liên quan}{BR-04}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-MDL-005 - Ensemble của nhóm}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Pipeline phải tính điểm ensemble = trung bình có trọng số của điểm đã chuẩn hóa của các mô hình khả dụng, với trọng số chọn trên validation bằng tìm kiếm lưới $w_i \in \{0; 0{,}25; 0{,}5; 0{,}75; 1\}$ (chuẩn hóa tổng bằng 1) cực đại AUC-PR trên validation khi áp dụng chính sách P1; khi áp dụng P2 (validation không đủ mẫu dương) dùng trọng số đều.}
+\srow{Mô tả}{Kết hợp detector dạng bảng và dạng chuỗi vì mỗi loại bắt một kiểu bất thường khác nhau (R-20).}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-20, R-03}
+\srow{Tác nhân}{RESEARCHER}
+\srow{Điều kiện trước}{FR-MDL-004 hoàn tất cho các mô hình thành phần.}
+\srow{Kích hoạt}{Bước \code{ensemble}.}
+\srow{Đầu vào}{Điểm đã chuẩn hóa trên validation và test.}
+\srow{Quy tắc trường đầu vào}{Nhóm MDL tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Tính điểm ensemble = trung bình có trọng số của điểm đã chuẩn hóa của các mô hình khả dụng, với trọng số chọn trên validation bằng tìm kiếm lưới $w_i \in \{0; 0{,}25; 0{,}5; 0{,}75; 1\}$ (chuẩn hóa tổng bằng 1) cực đại AUC-PR trên validation khi áp dụng chính sách P1; khi áp dụng P2 (validation không đủ mẫu dương) dùng trọng số đều.}
+\srow{Đầu ra/điều kiện sau}{Trọng số, $\tau_{ens}$, điểm ensemble cho test; ensemble được ghi như mô hình \code{ensemble} trong registry.}
+\srow{Ngoại lệ}{Mô hình thành phần N/A: loại khỏi lưới và chuẩn hóa lại trọng số; mọi trọng số bằng 0: dùng trọng số đều.}
+\srow{Tiêu chí chấp nhận}{Cho trước: FR-MDL-004 hoàn tất cho các mô hình thành phần. Khi: Bước \code{ensemble}. Thì: Trọng số và $\tau_{ens}$ được lưu; điểm ensemble của test tính lại được từ điểm thành phần và trọng số với sai số $<10^{-6}$.}
+\srow{Nhu cầu/Mục tiêu}{CN.04.2; G-02}
+\srow{Use Case liên quan}{UC-04}
+\srow{Business Rule liên quan}{BR-04}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-MDL-006 - Tính metric và đường cong}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Pipeline phải tính cho mỗi (kịch bản, mô hình, seed, biến thể \code{full}/\code{dedup}): Precision, Recall, F1, FPR, Specificity, AUC-ROC, AUC-PR, Precision@100, thời gian huấn luyện, thời gian suy luận trên 1.000 mẫu, và với T3 thêm Recall theo từng technique; đồng thời lưu đường ROC, PR và ma trận nhầm lẫn tại 101 ngưỡng trên lưới 0,00--1,00.}
+\srow{Mô tả}{Dữ liệu cho trang So sánh mô hình và báo cáo.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-14, R-15}
+\srow{Tác nhân}{RESEARCHER}
+\srow{Điều kiện trước}{FR-MDL-004, FR-MDL-005 hoàn tất.}
+\srow{Kích hoạt}{Bước \code{evaluate}.}
+\srow{Đầu vào}{Điểm test, nhãn test, $\tau$.}
+\srow{Quy tắc trường đầu vào}{Nhóm MDL; Phụ lục D.}
+\srow{Hành vi hệ thống}{Tính cho mỗi (kịch bản, mô hình, seed, biến thể \code{full}/\code{dedup}): Precision, Recall, F1, FPR, Specificity, AUC-ROC, AUC-PR, Precision@100, thời gian huấn luyện, thời gian suy luận trên 1.000 mẫu, và với T3 thêm Recall theo từng technique; đồng thời lưu đường ROC, PR và ma trận nhầm lẫn tại 101 ngưỡng trên lưới 0,00--1,00.}
+\srow{Đầu ra/điều kiện sau}{\code{metrics.json}, \code{curves/*.csv}, \code{confusion_grid.csv}.}
+\srow{Ngoại lệ}{Mẫu số bằng 0 (ví dụ không có mẫu dương): metric = N/A, không ghi 0 (BR-14).}
+\srow{Tiêu chí chấp nhận}{Cho trước: FR-MDL-004, FR-MDL-005 hoàn tất. Khi: Bước \code{evaluate}. Thì: Mọi metric tính lại được từ \code{predictions.parquet} bằng script kiểm tra độc lập \code{tools/verify_metrics.py} với sai số $<10^{-6}$.}
+\srow{Nhu cầu/Mục tiêu}{CN.04.2; G-02}
+\srow{Use Case liên quan}{UC-04, UC-10}
+\srow{Business Rule liên quan}{BR-14}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-MDL-007 - Lặp nhiều seed và tổng hợp}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Pipeline phải chạy mỗi mô hình có yếu tố ngẫu nhiên với ba seed \{13, 42, 2026\} và báo cáo trung bình $\pm$ độ lệch chuẩn; chấm điểm trực tuyến dùng mô hình của seed trực tuyến: mặc định chọn tự động (\code{online_seed: auto}) seed có AUC-PR validation của ensemble cao nhất (hòa thì seed 42), không bao giờ dùng tập test; có thể cố định một seed.}
+\srow{Mô tả}{Đo độ ổn định của kết quả.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-14}
+\srow{Tác nhân}{RESEARCHER}
+\srow{Điều kiện trước}{FR-MDL-006 chạy được cho một seed.}
+\srow{Kích hoạt}{Lệnh \code{run} với \code{seeds: [13, 42, 2026]}.}
+\srow{Đầu vào}{Cấu hình seed.}
+\srow{Quy tắc trường đầu vào}{Nhóm MDL tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Chạy mỗi mô hình có yếu tố ngẫu nhiên với ba seed \{13, 42, 2026\} và báo cáo trung bình $\pm$ độ lệch chuẩn; chấm điểm trực tuyến dùng mô hình của seed trực tuyến: mặc định chọn tự động (\code{online_seed: auto}) seed có AUC-PR validation của ensemble cao nhất (hòa thì seed 42), không bao giờ dùng tập test; có thể cố định một seed.}
+\srow{Đầu ra/điều kiện sau}{Bảng tổng hợp mean $\pm$ std trong \code{metrics.json} (khóa \code{aggregate}); seed trực tuyến ghi trong \code{manifest.json} (\code{online_seed}); bảng so sánh và mô hình tốt nhất theo kịch bản in bằng \code{tools/model_report.py}.}
+\srow{Ngoại lệ}{Một seed lỗi: tổng hợp trên các seed còn lại, ghi \code{n_seeds} thực tế.}
+\srow{Tiêu chí chấp nhận}{Cho trước: FR-MDL-006 chạy được cho một seed. Khi: Lệnh \code{run} với \code{seeds: [13, 42, 2026]}. Thì: Bảng so sánh trên dashboard hiển thị mean $\pm$ std và \code{n_seeds}.}
+\srow{Nhu cầu/Mục tiêu}{CN.04.1; G-02}
+\srow{Use Case liên quan}{UC-04, UC-10}
+\srow{Business Rule liên quan}{--}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-MDL-008 - Ablation ensemble}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Pipeline nên tính kết quả của: từng mô hình riêng lẻ, ensemble trọng số đều, ensemble trọng số tối ưu, và ensemble bỏ lần lượt từng mô hình (leave-one-out) trên T1 và T3.}
+\srow{Mô tả}{Chứng minh giá trị của việc kết hợp detector khác loại.}
+\srow{Ưu tiên}{Medium}
+\srow{Lý do ưu tiên}{Hỗ trợ thao tác, phân tích hoặc trình diễn; không chặn luồng cốt lõi nhưng thuộc phạm vi nghiệm thu mục tiêu điểm 9.}
+\srow{Nguồn}{R-20}
+\srow{Tác nhân}{RESEARCHER}
+\srow{Điều kiện trước}{FR-MDL-005 hoàn tất.}
+\srow{Kích hoạt}{Bước \code{ablation}.}
+\srow{Đầu vào}{Điểm chuẩn hóa test.}
+\srow{Quy tắc trường đầu vào}{Nhóm MDL tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Tính kết quả của: từng mô hình riêng lẻ, ensemble trọng số đều, ensemble trọng số tối ưu, và ensemble bỏ lần lượt từng mô hình (leave-one-out) trên T1 và T3.}
+\srow{Đầu ra/điều kiện sau}{\code{ablation.json}; bảng trong báo cáo.}
+\srow{Ngoại lệ}{--}
+\srow{Tiêu chí chấp nhận}{Cho trước: FR-MDL-005 hoàn tất. Khi: Bước \code{ablation}. Thì: Bảng ablation có đủ các biến thể nêu trên cho T1 và T3.}
+\srow{Nhu cầu/Mục tiêu}{CN.04.2; G-02}
+\srow{Use Case liên quan}{UC-04, UC-10}
+\srow{Business Rule liên quan}{--}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-MDL-009 - Xuất artifact và registry mô hình}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Pipeline phải xuất một thư mục artifact \code{artifacts/<run_id>/} theo hợp đồng tại Mục 4.8, gồm \code{manifest.json} (run\_id, thời điểm, commit Git, hash dữ liệu, seed, phiên bản thư viện, danh sách đặc trưng, chính sách ngưỡng) và \code{model_registry.json} liệt kê mô hình khả dụng cho từng track.}
+\srow{Mô tả}{Cầu nối giữa pipeline và hệ thống phục vụ.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-03}
+\srow{Tác nhân}{RESEARCHER}
+\srow{Điều kiện trước}{FR-MDL-006 hoàn tất.}
+\srow{Kích hoạt}{Bước \code{export}.}
+\srow{Đầu vào}{Toàn bộ kết quả lần chạy.}
+\srow{Quy tắc trường đầu vào}{Nhóm MDL; Mục 4.8.}
+\srow{Hành vi hệ thống}{Xuất một thư mục artifact \code{artifacts/<run_id>/} theo hợp đồng tại Mục 4.8, gồm \code{manifest.json} (run\_id, thời điểm, commit Git, hash dữ liệu, seed, phiên bản thư viện, danh sách đặc trưng, chính sách ngưỡng) và \code{model_registry.json} liệt kê mô hình khả dụng cho từng track.}
+\srow{Đầu ra/điều kiện sau}{Thư mục artifact và tệp nén \code{<run_id>.tar.gz} kèm SHA-256.}
+\srow{Ngoại lệ}{Thiếu tệp bắt buộc theo Mục 4.8: \code{ARTIFACT_INCOMPLETE}, không tạo tệp nén.}
+\srow{Tiêu chí chấp nhận}{Cho trước: FR-MDL-006 hoàn tất. Khi: Bước \code{export}. Thì: Script \code{tools/validate_artifact.py} trả PASS; \code{tools/verify_metrics.py} tính lại metric khớp sai số $<10^{-6}$; ML Service khởi động được chỉ với thư mục artifact.}
+\srow{Nhu cầu/Mục tiêu}{CN.07.2; G-02}
+\srow{Use Case liên quan}{UC-04, UC-05}
+\srow{Business Rule liên quan}{BR-08}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\subsection{Giải thích và ánh xạ MITRE ATT\&CK}
+
+\subsubsection{Mô tả và mức độ ưu tiên}
+
+\textbf{Mô tả và mức độ ưu tiên:}
+
+Nhóm chức năng này trả lời câu hỏi ``vì sao sự kiện bị đánh dấu'' và ``đây có thể là kỹ thuật tấn công nào''. Giải thích định lượng (SHAP) là nguồn chính; ánh xạ ATT\&CK đi kèm mức tin cậy; diễn giải LLM chỉ là lớp trình bày bằng ngôn ngữ tự nhiên và luôn được hiển thị cạnh SHAP (BR-09).
+
+SHAP và ánh xạ ATT\&CK là High vì là trọng tâm trình diễn; diễn giải LLM là Medium vì phụ thuộc dịch vụ ngoài và hạn mức.
+
+\textbf{Chuỗi kích thích và phản hồi:}
+
+Khi pipeline xuất artifact, SHAP top-5 và technique ứng viên được tính sẵn cho mọi sự kiện vượt ngưỡng của test. Khi ANALYST mở chi tiết cảnh báo, hệ thống hiển thị SHAP và technique; khi ANALYST bấm ``Diễn giải'', hệ thống trả bản cache hoặc gọi LLM. Khi LLM lỗi, hệ thống vẫn hiển thị SHAP và thông báo lỗi.
+
+\subsubsection{Yêu cầu chức năng}
+
+\paragraph{FR-XAI-001 - Giải thích SHAP top-5}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải tính TreeSHAP cho XGBoost (T1, T3) và Isolation Forest (T2) và lưu năm đặc trưng có đóng góp tuyệt đối lớn nhất (tên đặc trưng dạng đọc được, giá trị, đóng góp có dấu) cho mỗi sự kiện vượt ngưỡng ensemble.}
+\srow{Mô tả}{Giải thích định lượng cho từng cảnh báo.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-18}
+\srow{Tác nhân}{RESEARCHER (ngoại tuyến), ML Service (trực tuyến)}
+\srow{Điều kiện trước}{Mô hình đã huấn luyện.}
+\srow{Kích hoạt}{Bước \code{explain} của pipeline hoặc \code{POST /explain} của ML Service.}
+\srow{Đầu vào}{Vector đặc trưng của sự kiện.}
+\srow{Quy tắc trường đầu vào}{Nhóm XAI tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Tính TreeSHAP cho XGBoost (T1, T3) và Isolation Forest (T2) và lưu năm đặc trưng có đóng góp tuyệt đối lớn nhất (tên đặc trưng dạng đọc được, giá trị, đóng góp có dấu) cho mỗi sự kiện vượt ngưỡng ensemble.}
+\srow{Đầu ra/điều kiện sau}{\code{shap_topk.parquet} (ngoại tuyến) hoặc JSON 5 phần tử (trực tuyến).}
+\srow{Ngoại lệ}{Mô hình giải thích N/A cho track: trả \code{explanation_status=N/A}; giao diện hiển thị ``Không có giải thích định lượng''.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Mô hình đã huấn luyện. Khi: Bước \code{explain} của pipeline hoặc \code{POST /explain} của ML Service. Thì: Tổng đóng góp SHAP + giá trị cơ sở bằng đầu ra mô hình với sai số $<10^{-3}$ (kiểm tra mẫu 100 sự kiện); tên đặc trưng hiển thị bằng tiếng Việt theo từ điển \code{feature_labels.vi.json}.}
+\srow{Nhu cầu/Mục tiêu}{CN.05.1; G-01}
+\srow{Use Case liên quan}{UC-07}
+\srow{Business Rule liên quan}{BR-09}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-XAI-002 - Ánh xạ technique MITRE ATT\&CK}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải gán cho mỗi sự kiện vượt ngưỡng tối đa ba technique ứng viên kèm mức tin cậy theo thứ tự ưu tiên nguồn: (1) nhãn technique của dữ liệu cấy -- \code{HIGH}; (2) ánh xạ nhãn gốc LMD-2023 (EoRS $\rightarrow$ T1210; EoHT $\rightarrow$ T1550.002, T1550.003) -- \code{MEDIUM}; (3) bảng luật heuristic đã duyệt \code{configs/attack_rules.yaml} -- \code{LOW}; nếu không khớp luật nào thì \code{UNKNOWN}.}
+\srow{Mô tả}{Cung cấp ngữ cảnh tấn công cho cảnh báo và heatmap.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-12, R-09}
+\srow{Tác nhân}{RESEARCHER, ML Service}
+\srow{Điều kiện trước}{Bảng luật và catalog ATT\&CK cục bộ đã duyệt (MAN-REV-002).}
+\srow{Kích hoạt}{Bước \code{attack-map} hoặc khi chấm điểm trực tuyến.}
+\srow{Đầu vào}{Sự kiện chuẩn hóa, nhãn nguồn (nếu có).}
+\srow{Quy tắc trường đầu vào}{Nhóm XAI tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Gán cho mỗi sự kiện vượt ngưỡng tối đa ba technique ứng viên kèm mức tin cậy theo thứ tự ưu tiên nguồn: (1) nhãn technique của dữ liệu cấy -- \code{HIGH}; (2) ánh xạ nhãn gốc LMD-2023 (EoRS $\rightarrow$ T1210; EoHT $\rightarrow$ T1550.002, T1550.003) -- \code{MEDIUM}; (3) bảng luật heuristic đã duyệt \code{configs/attack_rules.yaml} -- \code{LOW}; nếu không khớp luật nào thì \code{UNKNOWN}.}
+\srow{Đầu ra/điều kiện sau}{\code{attack_candidates[]}: \code{technique_id}, \code{name}, \code{tactic}, \code{confidence}, \code{source}.}
+\srow{Ngoại lệ}{Technique không có trong catalog cục bộ: loại bỏ, ghi cảnh báo.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Bảng luật và catalog ATT\&CK cục bộ đã duyệt (MAN-REV-002). Khi: Bước \code{attack-map} hoặc khi chấm điểm trực tuyến. Thì: Sự kiện cấy luôn mang technique \code{HIGH} đúng bảng ánh xạ; mọi technique hiển thị có liên kết \code{https://attack.mitre.org/techniques/...}; luật ví dụ ``Event ID 10 truy cập \code{lsass.exe}'' cho T1003.001 \code{LOW}.}
+\srow{Nhu cầu/Mục tiêu}{CN.06.1; G-01}
+\srow{Use Case liên quan}{UC-07, UC-11}
+\srow{Business Rule liên quan}{BR-12}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-XAI-003 - Diễn giải bằng LLM cho top-k cảnh báo}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải tạo diễn giải tiếng Việt bằng LLM theo mẫu lời nhắc có phiên bản, đầu vào chỉ gồm trường sự kiện đã ẩn danh, top-5 SHAP, technique ứng viên và điểm; đầu ra là JSON \{\code{summary}, \code{reasons[]}, \code{suggested_actions[]}, \code{cited_features[]}\}; tạo sẵn cho 50 cảnh báo điểm cao nhất mỗi kịch bản và tạo theo yêu cầu cho cảnh báo khác, có cache theo (\code{alert_id}, \code{prompt_version}, \code{llm_model}).}
+\srow{Mô tả}{Lớp trình bày ngôn ngữ tự nhiên cho người phân tích và giảng viên.}
+\srow{Ưu tiên}{Medium}
+\srow{Lý do ưu tiên}{Hỗ trợ thao tác, phân tích hoặc trình diễn; không chặn luồng cốt lõi nhưng thuộc phạm vi nghiệm thu mục tiêu điểm 9.}
+\srow{Nguồn}{R-21, R-03}
+\srow{Tác nhân}{ANALYST, ML Service, Nhà cung cấp LLM}
+\srow{Điều kiện trước}{Khóa API LLM đã cấu hình (MAN-ACC-003); cảnh báo có SHAP.}
+\srow{Kích hoạt}{ANALYST bấm ``Diễn giải'' hoặc bước \code{llm-precompute} của pipeline.}
+\srow{Đầu vào}{\code{alert_id}.}
+\srow{Quy tắc trường đầu vào}{Nhóm XAI tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Tạo diễn giải tiếng Việt bằng LLM theo mẫu lời nhắc có phiên bản, đầu vào chỉ gồm trường sự kiện đã ẩn danh, top-5 SHAP, technique ứng viên và điểm; đầu ra là JSON \{\code{summary}, \code{reasons[]}, \code{suggested_actions[]}, \code{cited_features[]}\}; tạo sẵn cho 50 cảnh báo điểm cao nhất mỗi kịch bản và tạo theo yêu cầu cho cảnh báo khác, có cache theo (\code{alert_id}, \code{prompt_version}, \code{llm_model}).}
+\srow{Đầu ra/điều kiện sau}{Văn bản diễn giải, mô hình LLM, phiên bản lời nhắc, số token, độ trễ.}
+\srow{Ngoại lệ}{LLM lỗi, hết hạn mức hoặc quá 20 giây: \code{LLM_UNAVAILABLE}/\code{LLM_QUOTA_EXCEEDED}; hiển thị SHAP và thông báo; không thử lại tự động quá 1 lần. Đầu ra không đúng JSON schema: \code{LLM_OUTPUT_INVALID}, không lưu.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Khóa API LLM đã cấu hình (MAN-ACC-003); cảnh báo có SHAP. Khi: ANALYST bấm ``Diễn giải'' hoặc bước \code{llm-precompute} của pipeline. Thì: Cảnh báo trong top-50 hiển thị diễn giải ngay không gọi mạng; giới hạn 10 lần gọi mới/phút/người dùng; khóa API không xuất hiện ở trình duyệt.}
+\srow{Nhu cầu/Mục tiêu}{CN.05.2; G-01}
+\srow{Use Case liên quan}{UC-07}
+\srow{Business Rule liên quan}{BR-09, BR-13}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-XAI-004 - Kiểm tra bám sát của diễn giải}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải tính chỉ số bám sát (faithfulness) = |\code{cited_features} $\cap$ top-5 SHAP| / |\code{cited_features}| cho mỗi diễn giải và gắn nhãn cảnh báo ``Diễn giải có thể không bám sát'' khi chỉ số $<$ 0,6.}
+\srow{Mô tả}{Phát hiện diễn giải ``bịa'' của LLM.}
+\srow{Ưu tiên}{Medium}
+\srow{Lý do ưu tiên}{Hỗ trợ thao tác, phân tích hoặc trình diễn; không chặn luồng cốt lõi nhưng thuộc phạm vi nghiệm thu mục tiêu điểm 9.}
+\srow{Nguồn}{R-21}
+\srow{Tác nhân}{ML Service}
+\srow{Điều kiện trước}{FR-XAI-003 tạo được diễn giải.}
+\srow{Kích hoạt}{Ngay sau khi nhận đầu ra LLM.}
+\srow{Đầu vào}{\code{cited_features}, top-5 SHAP.}
+\srow{Quy tắc trường đầu vào}{Nhóm XAI tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Tính chỉ số bám sát (faithfulness) = |\code{cited_features} $\cap$ top-5 SHAP| / |\code{cited_features}| cho mỗi diễn giải và gắn nhãn cảnh báo ``Diễn giải có thể không bám sát'' khi chỉ số $<$ 0,6.}
+\srow{Đầu ra/điều kiện sau}{\code{faithfulness} $\in$ [0, 1] lưu cùng diễn giải; trung bình theo kịch bản trong báo cáo.}
+\srow{Ngoại lệ}{\code{cited_features} rỗng: \code{faithfulness=0} và gắn nhãn cảnh báo.}
+\srow{Tiêu chí chấp nhận}{Cho trước: FR-XAI-003 tạo được diễn giải. Khi: Ngay sau khi nhận đầu ra LLM. Thì: Giao diện hiển thị huy hiệu bám sát; báo cáo có trung bình và phân bố chỉ số trên top-50.}
+\srow{Nhu cầu/Mục tiêu}{CN.05.2; G-02}
+\srow{Use Case liên quan}{UC-07}
+\srow{Business Rule liên quan}{BR-09}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\subsection{Tiếp nhận và chấm điểm sự kiện}
+
+\subsubsection{Mô tả và mức độ ưu tiên}
+
+\textbf{Mô tả và mức độ ưu tiên:}
+
+Nhóm chức năng này đưa kết quả tính sẵn vào hệ thống và xử lý sự kiện mới theo thời gian thực: nhận qua API, chấm điểm bằng ML Service, dự phòng bằng điểm tính sẵn, tạo cảnh báo và đẩy tới dashboard qua WebSocket. Đây là luồng ``bắn log -- hệ thống tự nhận biết'' của buổi demo (R-02).
+
+Toàn bộ yêu cầu là High vì quyết định tính ổn định của buổi trình diễn (CN.07.1).
+
+\textbf{Chuỗi kích thích và phản hồi:}
+
+Khi Log Sender gửi lô sự kiện, API kiểm tra token và schema, lưu sự kiện, gọi ML Service; khi có điểm, API tính mức độ, gom cảnh báo, lưu và phát sự kiện tới các trình duyệt đang đăng ký. Khi ML Service chậm hoặc lỗi, API dùng điểm tính sẵn nếu có, ngược lại đánh dấu sự kiện chưa chấm điểm.
+
+\subsubsection{Yêu cầu chức năng}
+
+\paragraph{FR-ING-001 - Nạp artifact tính sẵn}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải cho phép ADMIN nạp một thư mục artifact hợp lệ (Mục 4.8) vào cơ sở dữ liệu bằng job \code{POST /api/v1/admin/imports}, idempotent theo SHA-256 của artifact, và chỉ đặt artifact mới làm phiên bản hoạt động khi nạp thành công toàn bộ.}
+\srow{Mô tả}{Đưa sự kiện test, điểm, cảnh báo, metric, đường cong, SHAP, ATT\&CK và diễn giải vào hệ thống.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-03}
+\srow{Tác nhân}{ADMIN}
+\srow{Điều kiện trước}{Artifact nằm trong thư mục được gắn vào container (\code{/artifacts}).}
+\srow{Kích hoạt}{ADMIN chọn artifact và bấm Nạp.}
+\srow{Đầu vào}{\code{run_id}.}
+\srow{Quy tắc trường đầu vào}{Nhóm ING tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Cho phép ADMIN nạp một thư mục artifact hợp lệ (Mục 4.8) vào cơ sở dữ liệu bằng job \code{POST /api/v1/admin/imports}, idempotent theo SHA-256 của artifact, và chỉ đặt artifact mới làm phiên bản hoạt động khi nạp thành công toàn bộ.}
+\srow{Đầu ra/điều kiện sau}{Bản ghi \code{ArtifactImport} với trạng thái và số bản ghi theo bảng; artifact được đặt \code{active=true}.}
+\srow{Ngoại lệ}{Hash đã nạp: \code{IMPORT_DUPLICATE}, không nạp lại. Phiên bản hợp đồng khác: \code{IMPORT_VERSION_MISMATCH}. Lỗi giữa chừng: rollback, giữ artifact hoạt động cũ.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Artifact nằm trong thư mục được gắn vào container (\code{/artifacts}). Khi: ADMIN chọn artifact và bấm Nạp. Thì: Sau khi nạp, số liệu trang So sánh mô hình bằng đúng \code{metrics.json} (NFR-DAT-002); nạp lại cùng artifact không tạo bản ghi trùng.}
+\srow{Nhu cầu/Mục tiêu}{CN.07.2; G-01, G-02}
+\srow{Use Case liên quan}{UC-05}
+\srow{Business Rule liên quan}{BR-08}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-ING-002 - Tiếp nhận sự kiện qua API}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải nhận lô tối đa 500 sự kiện chuẩn hóa \code{endpoint_event} qua \code{POST /api/v1/ingest} với header \code{X-Ingest-Token}, kiểm tra từng sự kiện, lưu sự kiện hợp lệ với \code{scenario=LIVE} và trả 202 kèm danh sách \code{event_uid} đã nhận và lỗi theo chỉ số.}
+\srow{Mô tả}{Cổng vào cho luồng ``bắn log''.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-02}
+\srow{Tác nhân}{Log Sender}
+\srow{Điều kiện trước}{Token ingest hợp lệ.}
+\srow{Kích hoạt}{Log Sender gửi yêu cầu.}
+\srow{Đầu vào}{JSON \{\code{track}, \code{events[]}\}; mỗi sự kiện theo Mục 4.6.}
+\srow{Quy tắc trường đầu vào}{Nhóm ING tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Nhận lô tối đa 500 sự kiện chuẩn hóa \code{endpoint_event} qua \code{POST /api/v1/ingest} với header \code{X-Ingest-Token}, kiểm tra từng sự kiện, lưu sự kiện hợp lệ với \code{scenario=LIVE} và trả 202 kèm danh sách \code{event_uid} đã nhận và lỗi theo chỉ số.}
+\srow{Đầu ra/điều kiện sau}{HTTP 202 \{\code{accepted}, \code{rejected[]}, \code{event_uids[]}\}.}
+\srow{Ngoại lệ}{Token sai: 401. Lô $>$ 500 hoặc $>$ 2 MiB: \code{PAYLOAD_TOO_LARGE} 413. Sự kiện sai schema: đưa vào \code{rejected[]} với chỉ số và lý do, sự kiện khác vẫn nhận. \code{event_uid} đã tồn tại: bỏ qua (idempotent).}
+\srow{Tiêu chí chấp nhận}{Cho trước: Token ingest hợp lệ. Khi: Log Sender gửi yêu cầu. Thì: Gửi 500 sự kiện hợp lệ nhận 202 với \code{accepted=500}; gửi lại cùng lô không tạo bản ghi trùng.}
+\srow{Nhu cầu/Mục tiêu}{CN.07.1; G-01}
+\srow{Use Case liên quan}{UC-09}
+\srow{Business Rule liên quan}{BR-07}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-ING-003 - Chấm điểm trực tuyến}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải gửi sự kiện mới tới ML Service \code{POST /predict} theo lô (tối đa 100 sự kiện mỗi lời gọi trên luồng thời gian thực); ML Service phải trả cho mỗi sự kiện điểm chuẩn hóa của từng mô hình khả dụng, điểm ensemble, nhãn theo $\tau_{ens}$ và top-5 SHAP, dùng đúng bộ biến đổi đặc trưng, ECDF, trọng số và ngưỡng của artifact hoạt động.}
+\srow{Mô tả}{Phát hiện thật trên sự kiện mới, không chỉ đọc điểm cũ.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-02}
+\srow{Tác nhân}{ML Service}
+\srow{Điều kiện trước}{ML Service đã tải artifact hoạt động.}
+\srow{Kích hoạt}{Có sự kiện mới từ FR-ING-002 hoặc phiên phát lại chế độ \code{ONLINE}.}
+\srow{Đầu vào}{Lô sự kiện chuẩn hóa, \code{track}.}
+\srow{Quy tắc trường đầu vào}{Nhóm ING tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Gửi sự kiện mới tới ML Service \code{POST /predict} theo lô (tối đa 100 sự kiện mỗi lời gọi trên luồng thời gian thực); ML Service phải trả cho mỗi sự kiện điểm chuẩn hóa của từng mô hình khả dụng, điểm ensemble, nhãn theo $\tau_{ens}$ và top-5 SHAP, dùng đúng bộ biến đổi đặc trưng, ECDF, trọng số và ngưỡng của artifact hoạt động.}
+\srow{Đầu ra/điều kiện sau}{\code{predictions[]} như trên; với mô hình chuỗi, ML Service giữ bộ đệm 50 key gần nhất theo \code{host_id} và chỉ trả điểm chuỗi khi bộ đệm đủ $h=10$ (DeepLog) hoặc đủ 50 (LSTM); khi chưa đủ, mô hình đó không tham gia ensemble của sự kiện và trọng số được chuẩn hóa lại.}
+\srow{Ngoại lệ}{Track không có mô hình: \code{MODEL_NOT_AVAILABLE}.}
+\srow{Tiêu chí chấp nhận}{Cho trước: ML Service đã tải artifact hoạt động. Khi: Có sự kiện mới từ FR-ING-002 hoặc phiên phát lại chế độ \code{ONLINE}. Thì: Với cùng sự kiện test, điểm trực tuyến của mô hình bảng bằng điểm tính sẵn trong \code{predictions.parquet} với sai số $<10^{-6}$.}
+\srow{Nhu cầu/Mục tiêu}{CN.02.1, CN.07.1; G-01}
+\srow{Use Case liên quan}{UC-08, UC-09}
+\srow{Business Rule liên quan}{BR-08}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-ING-004 - Dự phòng điểm tính sẵn}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải dùng điểm tính sẵn của sự kiện (tra theo \code{event_uid}) khi ML Service không phản hồi trong 200 ms cho một lô (luồng thời gian thực; job upload và tác vụ chấm lại sự kiện còn chờ dùng thời gian chờ 10 giây) hoặc trả lỗi, đánh dấu \code{score_source=PRECOMPUTED}; nếu không có điểm tính sẵn, đánh dấu \code{score_status=UNSCORED} và thử lại đúng một lần sau 5 giây.}
+\srow{Mô tả}{Bảo đảm demo không treo hay sai khi dịch vụ chấm điểm chậm.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-02}
+\srow{Tác nhân}{API nghiệp vụ}
+\srow{Điều kiện trước}{Có sự kiện chờ chấm điểm.}
+\srow{Kích hoạt}{Hết thời gian chờ hoặc lỗi ML Service.}
+\srow{Đầu vào}{\code{event_uid}.}
+\srow{Quy tắc trường đầu vào}{Nhóm ING tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Dùng điểm tính sẵn của sự kiện (tra theo \code{event_uid}) khi ML Service không phản hồi trong 200 ms cho một lô (luồng thời gian thực; job upload và tác vụ chấm lại sự kiện còn chờ dùng thời gian chờ 10 giây) hoặc trả lỗi, đánh dấu \code{score_source=PRECOMPUTED}; nếu không có điểm tính sẵn, đánh dấu \code{score_status=UNSCORED} và thử lại đúng một lần sau 5 giây.}
+\srow{Đầu ra/điều kiện sau}{Sự kiện có điểm và \code{score_source} $\in$ \{\code{ONLINE}, \code{PRECOMPUTED}\} hoặc \code{UNSCORED}.}
+\srow{Ngoại lệ}{Thử lại vẫn lỗi: giữ \code{UNSCORED}, giao diện hiển thị biểu tượng ``chưa chấm điểm''.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Có sự kiện chờ chấm điểm. Khi: Hết thời gian chờ hoặc lỗi ML Service. Thì: Khi dừng container ML Service trong lúc phát lại, dashboard vẫn tiếp tục hiển thị cảnh báo với nhãn nguồn điểm \code{PRECOMPUTED}; khi bật lại, nguồn điểm trở về \code{ONLINE} trong 30 giây.}
+\srow{Nhu cầu/Mục tiêu}{CN.07.1; G-01}
+\srow{Use Case liên quan}{UC-08, UC-09}
+\srow{Business Rule liên quan}{BR-08}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-ING-005 - Phân mức độ và tạo cảnh báo}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải coi sự kiện là bất thường khi điểm ensemble $s \ge \tau_{ens}$, tính biên $m = (s-\tau_{ens})/(1-\tau_{ens})$ và gán mức độ Low ($m<0{,}25$), Medium ($<0{,}5$), High ($<0{,}75$), Critical ($\ge 0{,}75$), nâng tối thiểu lên High khi có technique tin cậy \code{HIGH} thuộc tactic Credential Access hoặc Lateral Movement; các sự kiện bất thường liên tiếp cùng host cách nhau không quá 60 giây được gom vào một cảnh báo.}
+\srow{Mô tả}{Biến điểm số thành cảnh báo có thể ưu tiên.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-04}
+\srow{Tác nhân}{API nghiệp vụ}
+\srow{Điều kiện trước}{Sự kiện đã có điểm.}
+\srow{Kích hoạt}{Lưu điểm sự kiện.}
+\srow{Đầu vào}{Điểm ensemble, $\tau_{ens}$, technique, cấu hình mức độ (FR-SET-001).}
+\srow{Quy tắc trường đầu vào}{Nhóm ING tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Coi sự kiện là bất thường khi điểm ensemble $s \ge \tau_{ens}$, tính biên $m = (s-\tau_{ens})/(1-\tau_{ens})$ và gán mức độ Low ($m<0{,}25$), Medium ($<0{,}5$), High ($<0{,}75$), Critical ($\ge 0{,}75$), nâng tối thiểu lên High khi có technique tin cậy \code{HIGH} thuộc tactic Credential Access hoặc Lateral Movement; các sự kiện bất thường liên tiếp cùng host cách nhau không quá 60 giây được gom vào một cảnh báo.}
+\srow{Đầu ra/điều kiện sau}{Bản ghi \code{Alert}: \code{host_id}, \code{first_ts}, \code{last_ts}, \code{event_count}, \code{max_score}, \code{severity}, \code{techniques[]}, \code{status=NEW}.}
+\srow{Ngoại lệ}{\code{score_status=UNSCORED}: không tạo cảnh báo.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Sự kiện đã có điểm. Khi: Lưu điểm sự kiện. Thì: Hai sự kiện bất thường cùng host cách nhau 30 giây thuộc một cảnh báo; cách nhau 90 giây tạo hai cảnh báo; mức độ khớp công thức với cấu hình mặc định.}
+\srow{Nhu cầu/Mục tiêu}{CN.01.1; G-01}
+\srow{Use Case liên quan}{UC-07, UC-08, UC-09}
+\srow{Business Rule liên quan}{BR-11}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-ING-006 - Đẩy sự kiện thời gian thực}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải phát qua STOMP/WebSocket các thông điệp \code{/topic/events} (lô sự kiện đã chấm điểm, tối đa 4 lần/giây), \code{/topic/alerts} (cảnh báo mới hoặc cập nhật) và \code{/topic/replay/\{sessionId\}} (trạng thái phiên) cho người dùng đã xác thực.}
+\srow{Mô tả}{Dashboard cập nhật không cần tải lại trang.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-02}
+\srow{Tác nhân}{API nghiệp vụ, Dashboard}
+\srow{Điều kiện trước}{Trình duyệt đã kết nối WebSocket với token hợp lệ.}
+\srow{Kích hoạt}{Có sự kiện đã chấm điểm hoặc cảnh báo thay đổi.}
+\srow{Đầu vào}{--}
+\srow{Quy tắc trường đầu vào}{Nhóm ING tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Phát qua STOMP/WebSocket các thông điệp \code{/topic/events} (lô sự kiện đã chấm điểm, tối đa 4 lần/giây), \code{/topic/alerts} (cảnh báo mới hoặc cập nhật) và \code{/topic/replay/\{sessionId\}} (trạng thái phiên) cho người dùng đã xác thực.}
+\srow{Đầu ra/điều kiện sau}{Thông điệp JSON theo Mục 5.3.}
+\srow{Ngoại lệ}{Mất kết nối: client tự kết nối lại với backoff 1--2--4--8 giây (tối đa 30 giây) và tải lại dữ liệu mới nhất qua REST.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Trình duyệt đã kết nối WebSocket với token hợp lệ. Khi: Có sự kiện đã chấm điểm hoặc cảnh báo thay đổi. Thì: Cảnh báo mới xuất hiện trên trang Tổng quan và Cảnh báo trong vòng 2 giây kể từ khi sự kiện được nhận (p95).}
+\srow{Nhu cầu/Mục tiêu}{CN.07.1; G-01}
+\srow{Use Case liên quan}{UC-06, UC-08, UC-09}
+\srow{Business Rule liên quan}{--}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\subsection{Phát lại dữ liệu và chèn tấn công}
+
+\subsubsection{Mô tả và mức độ ưu tiên}
+
+\textbf{Mô tả và mức độ ưu tiên:}
+
+Phát lại là cách trình diễn chính: hệ thống đọc sự kiện của tập test theo thứ tự thời gian và ``bắn'' vào luồng xử lý như log thật, có thể tăng tốc và chèn kịch bản tấn công tại thời điểm người trình bày chọn. Chỉ dữ liệu test được phát lại (BR-07).
+
+\textbf{Chuỗi kích thích và phản hồi:}
+
+Khi ANALYST tạo phiên phát lại, hệ thống nạp con trỏ dữ liệu test của kịch bản; khi bấm Play, hệ thống phát sự kiện theo thời gian mô phỏng $\Delta t/\text{tốc độ}$ vào luồng FR-ING-003; khi bấm Inject, hệ thống chèn chuỗi sự kiện tấn công đã chọn vào thời điểm mô phỏng hiện tại.
+
+\subsubsection{Yêu cầu chức năng}
+
+\paragraph{FR-RPL-001 - Tạo và điều khiển phiên phát lại}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải cho phép ANALYST tạo phiên phát lại cho một kịch bản (T1, T2, T3) với tốc độ $\in$ \{1$\times$, 10$\times$, 50$\times$, 100$\times$\}, chế độ chấm điểm $\in$ \{\code{ONLINE}, \code{PRECOMPUTED}\} và điều khiển Play, Pause, Stop, Seek (theo phần trăm), đổi tốc độ.}
+\srow{Mô tả}{Giả lập luồng log thời gian thực từ dữ liệu test.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-02}
+\srow{Tác nhân}{ANALYST}
+\srow{Điều kiện trước}{Artifact hoạt động có dữ liệu test của kịch bản.}
+\srow{Kích hoạt}{ANALYST thao tác trên trang Phát lại.}
+\srow{Đầu vào}{\code{scenario}, \code{speed}, \code{scoringMode}, lệnh điều khiển.}
+\srow{Quy tắc trường đầu vào}{Nhóm RPL tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Cho phép ANALYST tạo phiên phát lại cho một kịch bản (T1, T2, T3) với tốc độ $\in$ \{1$\times$, 10$\times$, 50$\times$, 100$\times$\}, chế độ chấm điểm $\in$ \{\code{ONLINE}, \code{PRECOMPUTED}\} và điều khiển Play, Pause, Stop, Seek (theo phần trăm), đổi tốc độ.}
+\srow{Đầu ra/điều kiện sau}{Phiên \code{ReplaySession} và luồng sự kiện qua FR-ING-003 đến FR-ING-006; thanh tiến độ, thời gian mô phỏng, độ trễ xử lý.}
+\srow{Ngoại lệ}{Lệnh không hợp lệ với trạng thái: \code{REPLAY_INVALID_STATE}. Mỗi người dùng tối đa 1 phiên đang chạy, toàn hệ thống tối đa 2.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Artifact hoạt động có dữ liệu test của kịch bản. Khi: ANALYST thao tác trên trang Phát lại. Thì: Ở 100$\times$, hệ thống xử lý tối thiểu 100 sự kiện/giây; Pause dừng phát trong $\le$ 1 giây; Seek 50\% đặt con trỏ tại sự kiện có thứ tự gần nhất với 50\%.}
+\srow{Nhu cầu/Mục tiêu}{CN.07.1; G-01}
+\srow{Use Case liên quan}{UC-08}
+\srow{Business Rule liên quan}{BR-07}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-RPL-002 - Chèn kịch bản tấn công}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải cho phép ANALYST chọn một kịch bản trong thư viện tấn công (các chuỗi sự kiện cấy của T3, mỗi chuỗi gắn một technique) và chèn vào phiên track W đang chạy, dời thời gian về thời điểm mô phỏng hiện tại và thay host bằng host người dùng chọn.}
+\srow{Mô tả}{Khoảnh khắc ``bắn tấn công -- hệ thống bắt được'' của demo.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-02}
+\srow{Tác nhân}{ANALYST}
+\srow{Điều kiện trước}{Phiên track W ở trạng thái \code{PLAYING} hoặc \code{PAUSED}.}
+\srow{Kích hoạt}{ANALYST bấm ``Chèn tấn công''.}
+\srow{Đầu vào}{\code{attackScenarioId}, \code{targetHostId}.}
+\srow{Quy tắc trường đầu vào}{Nhóm RPL tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Cho phép ANALYST chọn một kịch bản trong thư viện tấn công (các chuỗi sự kiện cấy của T3, mỗi chuỗi gắn một technique) và chèn vào phiên track W đang chạy, dời thời gian về thời điểm mô phỏng hiện tại và thay host bằng host người dùng chọn.}
+\srow{Đầu ra/điều kiện sau}{Sự kiện được chèn mang \code{label_source=injected_live}; cảnh báo tương ứng hiển thị nhãn ``Tấn công được chèn''.}
+\srow{Ngoại lệ}{Phiên track L: \code{REPLAY_INJECT_UNSUPPORTED}.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Phiên track W ở trạng thái \code{PLAYING} hoặc \code{PAUSED}. Khi: ANALYST bấm ``Chèn tấn công''. Thì: Sau khi chèn kịch bản T1003.001, trang Cảnh báo có cảnh báo mới chứa technique T1003.001 trong vòng 5 giây ở tốc độ 10$\times$, nếu mô hình phát hiện được; nếu không, sự kiện hiển thị là ``bỏ sót'' trên dòng thời gian.}
+\srow{Nhu cầu/Mục tiêu}{CN.02.2, CN.07.1; G-01}
+\srow{Use Case liên quan}{UC-08}
+\srow{Business Rule liên quan}{BR-06, BR-07}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-RPL-003 - Giới hạn nguồn phát lại}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải chỉ phát lại sự kiện có \code{split=test} của artifact hoạt động và từ chối mọi yêu cầu phát lại dữ liệu train/validation.}
+\srow{Mô tả}{Tránh trình diễn trên dữ liệu mô hình đã thấy.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-03}
+\srow{Tác nhân}{API nghiệp vụ}
+\srow{Điều kiện trước}{--}
+\srow{Kích hoạt}{Tạo phiên phát lại.}
+\srow{Đầu vào}{\code{scenario}.}
+\srow{Quy tắc trường đầu vào}{Nhóm RPL tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Chỉ phát lại sự kiện có \code{split=test} của artifact hoạt động và từ chối mọi yêu cầu phát lại dữ liệu train/validation.}
+\srow{Đầu ra/điều kiện sau}{Con trỏ dữ liệu chỉ trên split test.}
+\srow{Ngoại lệ}{Yêu cầu split khác: \code{REPLAY_SOURCE_FORBIDDEN}.}
+\srow{Tiêu chí chấp nhận}{Cho trước: -- Khi: Tạo phiên phát lại. Thì: Truy vấn kiểm tra sau phiên cho thấy 100\% \code{event_uid} đã phát thuộc split test.}
+\srow{Nhu cầu/Mục tiêu}{CN.04.1; G-03}
+\srow{Use Case liên quan}{UC-08}
+\srow{Business Rule liên quan}{BR-07}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\subsection{Trang Tổng quan}
+
+\subsubsection{Mô tả và mức độ ưu tiên}
+
+\textbf{Mô tả và mức độ ưu tiên:}
+
+Trang Tổng quan là màn hình đầu tiên sau đăng nhập, cho bức tranh nhanh về tình trạng phát hiện theo kịch bản và khoảng thời gian được chọn. Mọi số liệu lấy từ cơ sở dữ liệu của artifact hoạt động và sự kiện LIVE.
+
+\textbf{Chuỗi kích thích và phản hồi:}
+
+Khi người dùng chọn kịch bản (T1, T2, T3, LIVE) và khoảng thời gian, trang gọi API tổng hợp và vẽ lại; khi có thông điệp WebSocket mới, KPI và biểu đồ được cập nhật tăng dần.
+
+\subsubsection{Yêu cầu chức năng}
+
+\paragraph{FR-OVR-001 - Thẻ chỉ số KPI}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải hiển thị các thẻ: tổng sự kiện, số sự kiện bất thường và tỷ lệ \%, số cảnh báo theo trạng thái, số host được giám sát, và với kịch bản có nhãn: Precision, Recall của ensemble tại $\tau_{ens}$.}
+\srow{Mô tả}{Chỉ số tổng hợp ở đầu trang.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-01, R-02}
+\srow{Tác nhân}{ANALYST, VIEWER, ADMIN}
+\srow{Điều kiện trước}{Đã đăng nhập.}
+\srow{Kích hoạt}{Mở trang hoặc đổi bộ lọc.}
+\srow{Đầu vào}{\code{scenario}, \code{from}, \code{to}.}
+\srow{Quy tắc trường đầu vào}{Nhóm FLT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Hiển thị các thẻ: tổng sự kiện, số sự kiện bất thường và tỷ lệ \%, số cảnh báo theo trạng thái, số host được giám sát, và với kịch bản có nhãn: Precision, Recall của ensemble tại $\tau_{ens}$.}
+\srow{Đầu ra/điều kiện sau}{Các thẻ KPI; giá trị không tính được hiển thị N/A kèm chú thích.}
+\srow{Ngoại lệ}{Không có dữ liệu trong khoảng: trạng thái rỗng có hướng dẫn.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Đã đăng nhập. Khi: Mở trang hoặc đổi bộ lọc. Thì: Giá trị thẻ khớp truy vấn đếm trực tiếp trên cơ sở dữ liệu; Precision/Recall khớp \code{metrics.json} của ensemble.}
+\srow{Nhu cầu/Mục tiêu}{CN.01.2; G-01}
+\srow{Use Case liên quan}{UC-06}
+\srow{Business Rule liên quan}{BR-14}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-OVR-002 - Biểu đồ dòng thời gian}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải vẽ biểu đồ số sự kiện và số sự kiện bất thường theo khoảng thời gian (tự chọn bucket 1 phút, 5 phút, 1 giờ hoặc 1 ngày sao cho $\le$ 500 điểm), có kéo chọn để phóng to (brush/zoom) và đánh dấu thời điểm có cảnh báo Critical.}
+\srow{Mô tả}{Thấy được bất thường nằm ở đâu trên trục thời gian.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-01, R-02}
+\srow{Tác nhân}{ANALYST, VIEWER, ADMIN}
+\srow{Điều kiện trước}{Đã đăng nhập.}
+\srow{Kích hoạt}{Mở trang hoặc đổi bộ lọc.}
+\srow{Đầu vào}{\code{scenario}, \code{from}, \code{to}, \code{bucket}.}
+\srow{Quy tắc trường đầu vào}{Nhóm FLT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Vẽ biểu đồ số sự kiện và số sự kiện bất thường theo khoảng thời gian (tự chọn bucket 1 phút, 5 phút, 1 giờ hoặc 1 ngày sao cho $\le$ 500 điểm), có kéo chọn để phóng to (brush/zoom) và đánh dấu thời điểm có cảnh báo Critical.}
+\srow{Đầu ra/điều kiện sau}{Biểu đồ ECharts; kéo chọn cập nhật bộ lọc thời gian của trang.}
+\srow{Ngoại lệ}{Quá 500 bucket: tự tăng kích thước bucket.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Đã đăng nhập. Khi: Mở trang hoặc đổi bộ lọc. Thì: Kéo chọn một đoạn làm KPI và danh sách top-N cập nhật theo đoạn đó.}
+\srow{Nhu cầu/Mục tiêu}{CN.01.2; G-01}
+\srow{Use Case liên quan}{UC-06}
+\srow{Business Rule liên quan}{--}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-OVR-003 - Phân bố và top-N}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải hiển thị biểu đồ vòng phân bố cảnh báo theo mức độ, top-5 host theo điểm rủi ro, top-5 technique ATT\&CK theo số cảnh báo và luồng cảnh báo mới nhất (10 dòng).}
+\srow{Mô tả}{Gợi ý điểm cần điều tra trước.}
+\srow{Ưu tiên}{Medium}
+\srow{Lý do ưu tiên}{Hỗ trợ thao tác, phân tích hoặc trình diễn; không chặn luồng cốt lõi nhưng thuộc phạm vi nghiệm thu mục tiêu điểm 9.}
+\srow{Nguồn}{R-01, R-02}
+\srow{Tác nhân}{ANALYST, VIEWER, ADMIN}
+\srow{Điều kiện trước}{Đã đăng nhập.}
+\srow{Kích hoạt}{Mở trang hoặc đổi bộ lọc.}
+\srow{Đầu vào}{Bộ lọc của trang.}
+\srow{Quy tắc trường đầu vào}{Nhóm FLT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Hiển thị biểu đồ vòng phân bố cảnh báo theo mức độ, top-5 host theo điểm rủi ro, top-5 technique ATT\&CK theo số cảnh báo và luồng cảnh báo mới nhất (10 dòng).}
+\srow{Đầu ra/điều kiện sau}{Các thành phần biểu đồ; bấm vào phần tử điều hướng sang trang Cảnh báo với bộ lọc tương ứng.}
+\srow{Ngoại lệ}{--}
+\srow{Tiêu chí chấp nhận}{Cho trước: Đã đăng nhập. Khi: Mở trang hoặc đổi bộ lọc. Thì: Bấm vào technique T1003.001 mở trang Cảnh báo đã lọc theo technique đó.}
+\srow{Nhu cầu/Mục tiêu}{CN.01.2, CN.06.2; G-01}
+\srow{Use Case liên quan}{UC-06}
+\srow{Business Rule liên quan}{--}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\subsection{Quản lý và điều tra cảnh báo}
+
+\subsubsection{Mô tả và mức độ ưu tiên}
+
+\textbf{Mô tả và mức độ ưu tiên:}
+
+Trang Cảnh báo là nơi người phân tích làm việc chính: tìm cảnh báo, mở chi tiết để xem log gốc, điểm từng mô hình, SHAP, technique, diễn giải LLM, rồi phân loại.
+
+\textbf{Chuỗi kích thích và phản hồi:}
+
+Khi ANALYST lọc danh sách, hệ thống truy vấn có phân trang; khi mở một cảnh báo, hệ thống trả chi tiết và các sự kiện thành phần; khi đổi trạng thái, hệ thống kiểm tra máy trạng thái (Mục 3.16), lưu và ghi audit.
+
+\subsubsection{Yêu cầu chức năng}
+
+\paragraph{FR-ALT-001 - Danh sách cảnh báo}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải hiển thị danh sách cảnh báo có phân trang (20, 50 hoặc 100 dòng), sắp xếp theo thời gian hoặc điểm, lọc theo kịch bản, khoảng thời gian, host, mức độ, trạng thái, technique, mô hình đóng góp lớn nhất, nguồn điểm, và tìm kiếm toàn văn trên \code{process_name}/\code{command_line}.}
+\srow{Mô tả}{Danh sách làm việc của người phân tích.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-01, R-02}
+\srow{Tác nhân}{ANALYST, VIEWER, ADMIN}
+\srow{Điều kiện trước}{Đã đăng nhập.}
+\srow{Kích hoạt}{Mở trang hoặc đổi bộ lọc.}
+\srow{Đầu vào}{Bộ lọc, trang, kích thước trang, khóa sắp xếp.}
+\srow{Quy tắc trường đầu vào}{Nhóm FLT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Hiển thị danh sách cảnh báo có phân trang (20, 50 hoặc 100 dòng), sắp xếp theo thời gian hoặc điểm, lọc theo kịch bản, khoảng thời gian, host, mức độ, trạng thái, technique, mô hình đóng góp lớn nhất, nguồn điểm, và tìm kiếm toàn văn trên \code{process_name}/\code{command_line}.}
+\srow{Đầu ra/điều kiện sau}{Bảng gồm: thời gian, host, mức độ (màu và chữ), điểm, số sự kiện, technique, trạng thái, nguồn điểm; bộ lọc được phản ánh lên URL để chia sẻ.}
+\srow{Ngoại lệ}{Bộ lọc không hợp lệ: \code{INPUT_INVALID}, giữ bộ lọc cũ.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Đã đăng nhập. Khi: Mở trang hoặc đổi bộ lọc. Thì: Lọc ``Critical + T1003.001'' chỉ trả cảnh báo thỏa cả hai điều kiện; tải trang với 1 triệu sự kiện trong cơ sở dữ liệu đạt NFR-PERF-001.}
+\srow{Nhu cầu/Mục tiêu}{CN.01.1; G-01}
+\srow{Use Case liên quan}{UC-07}
+\srow{Business Rule liên quan}{--}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-ALT-002 - Chi tiết cảnh báo và sự kiện}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải hiển thị ngăn chi tiết gồm: các sự kiện thành phần (trường chuẩn hóa và \code{raw_message}), điểm chuẩn hóa của từng mô hình và ensemble, biểu đồ SHAP top-5, technique ứng viên có mức tin cậy và liên kết MITRE, diễn giải LLM (nếu có) với huy hiệu bám sát, 10 sự kiện trước và sau cùng host, và nhãn thật nếu là dữ liệu có nhãn.}
+\srow{Mô tả}{Màn hình điều tra trọng tâm của buổi demo.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-01, R-02}
+\srow{Tác nhân}{ANALYST, VIEWER, ADMIN}
+\srow{Điều kiện trước}{Cảnh báo tồn tại.}
+\srow{Kích hoạt}{Bấm một dòng cảnh báo.}
+\srow{Đầu vào}{\code{alertId}.}
+\srow{Quy tắc trường đầu vào}{Nhóm FLT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Hiển thị ngăn chi tiết gồm: các sự kiện thành phần (trường chuẩn hóa và \code{raw_message}), điểm chuẩn hóa của từng mô hình và ensemble, biểu đồ SHAP top-5, technique ứng viên có mức tin cậy và liên kết MITRE, diễn giải LLM (nếu có) với huy hiệu bám sát, 10 sự kiện trước và sau cùng host, và nhãn thật nếu là dữ liệu có nhãn.}
+\srow{Đầu ra/điều kiện sau}{Ngăn chi tiết (drawer) trên trang Cảnh báo; URL có \code{alertId} để mở lại trực tiếp.}
+\srow{Ngoại lệ}{Không tồn tại: \code{NOT_FOUND}.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Cảnh báo tồn tại. Khi: Bấm một dòng cảnh báo. Thì: Từ trang Tổng quan đến chi tiết một cảnh báo Critical mất tối đa 3 lần bấm; mọi phần tử nêu trên hiển thị hoặc hiển thị N/A có lý do.}
+\srow{Nhu cầu/Mục tiêu}{CN.05.1, CN.06.1; G-01}
+\srow{Use Case liên quan}{UC-07}
+\srow{Business Rule liên quan}{BR-09, BR-14}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-ALT-003 - Phân loại cảnh báo}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải cho phép ANALYST và ADMIN chuyển trạng thái cảnh báo theo máy trạng thái tại Mục 3.16 (NEW, ACKNOWLEDGED, RESOLVED, FALSE\_POSITIVE), kèm ghi chú tùy chọn tối đa 500 ký tự, và ghi audit người, thời điểm, trạng thái cũ/mới.}
+\srow{Mô tả}{Vòng làm việc tối thiểu của người phân tích.}
+\srow{Ưu tiên}{Medium}
+\srow{Lý do ưu tiên}{Hỗ trợ thao tác, phân tích hoặc trình diễn; không chặn luồng cốt lõi nhưng thuộc phạm vi nghiệm thu mục tiêu điểm 9.}
+\srow{Nguồn}{R-01, R-02}
+\srow{Tác nhân}{ANALYST, ADMIN}
+\srow{Điều kiện trước}{Cảnh báo ở trạng thái cho phép chuyển.}
+\srow{Kích hoạt}{Chọn trạng thái mới trong ngăn chi tiết hoặc thao tác hàng loạt.}
+\srow{Đầu vào}{\code{alertId[]}, trạng thái đích, ghi chú.}
+\srow{Quy tắc trường đầu vào}{Nhóm ALT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Cho phép ANALYST và ADMIN chuyển trạng thái cảnh báo theo máy trạng thái tại Mục 3.16 (NEW, ACKNOWLEDGED, RESOLVED, FALSE\_POSITIVE), kèm ghi chú tùy chọn tối đa 500 ký tự, và ghi audit người, thời điểm, trạng thái cũ/mới.}
+\srow{Đầu ra/điều kiện sau}{Trạng thái mới; thông điệp \code{/topic/alerts}.}
+\srow{Ngoại lệ}{Chuyển không hợp lệ: \code{ALERT_INVALID_STATE}, không đổi dữ liệu. VIEWER: \code{ACCESS_DENIED}.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Cảnh báo ở trạng thái cho phép chuyển. Khi: Chọn trạng thái mới trong ngăn chi tiết hoặc thao tác hàng loạt. Thì: NEW$\rightarrow$ACKNOWLEDGED$\rightarrow$RESOLVED thành công; RESOLVED$\rightarrow$NEW bị từ chối; mỗi chuyển có một bản ghi audit.}
+\srow{Nhu cầu/Mục tiêu}{CN.01.1; G-01}
+\srow{Use Case liên quan}{UC-07}
+\srow{Business Rule liên quan}{BR-11}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-ALT-004 - Xuất cảnh báo CSV}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải xuất danh sách cảnh báo theo bộ lọc hiện tại ra CSV UTF-8 có BOM (tối đa 100.000 dòng), các ô bắt đầu bằng \code{=}, \code{+}, \code{-}, \code{@} được thêm tiền tố \code{'} để chống CSV injection.}
+\srow{Mô tả}{Phục vụ báo cáo và phân tích ngoài hệ thống.}
+\srow{Ưu tiên}{Medium}
+\srow{Lý do ưu tiên}{Hỗ trợ thao tác, phân tích hoặc trình diễn; không chặn luồng cốt lõi nhưng thuộc phạm vi nghiệm thu mục tiêu điểm 9.}
+\srow{Nguồn}{R-01, R-02}
+\srow{Tác nhân}{ANALYST, ADMIN}
+\srow{Điều kiện trước}{Đã đăng nhập với quyền xuất.}
+\srow{Kích hoạt}{Bấm ``Xuất CSV''.}
+\srow{Đầu vào}{Bộ lọc hiện tại.}
+\srow{Quy tắc trường đầu vào}{Nhóm FLT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Xuất danh sách cảnh báo theo bộ lọc hiện tại ra CSV UTF-8 có BOM (tối đa 100.000 dòng), các ô bắt đầu bằng \code{=}, \code{+}, \code{-}, \code{@} được thêm tiền tố \code{'} để chống CSV injection.}
+\srow{Đầu ra/điều kiện sau}{Tệp \code{alerts_<scenario>_<yyyyMMddHHmm>.csv} theo cột tại Mục 4.9.}
+\srow{Ngoại lệ}{Vượt 100.000 dòng: \code{EXPORT_TOO_LARGE}, đề nghị thu hẹp bộ lọc.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Đã đăng nhập với quyền xuất. Khi: Bấm ``Xuất CSV''. Thì: Số dòng tệp bằng số cảnh báo của bộ lọc; tệp mở đúng tiếng Việt trong Excel.}
+\srow{Nhu cầu/Mục tiêu}{CN.01.1; G-01}
+\srow{Use Case liên quan}{UC-13}
+\srow{Business Rule liên quan}{BR-13}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\subsection{Trang Host}
+
+\subsubsection{Mô tả và mức độ ưu tiên}
+
+\textbf{Mô tả và mức độ ưu tiên:}
+
+Trang Host cho góc nhìn theo máy: máy nào rủi ro nhất và chuyện gì đã xảy ra trên máy đó theo thời gian.
+
+\textbf{Chuỗi kích thích và phản hồi:}
+
+Khi người dùng mở trang Host, hệ thống trả danh sách host với điểm rủi ro; khi chọn một host, hệ thống trả dòng thời gian sự kiện/cảnh báo của host đó.
+
+\subsubsection{Yêu cầu chức năng}
+
+\paragraph{FR-HST-001 - Danh sách host và điểm rủi ro}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải hiển thị danh sách host (đã ẩn danh) với hệ điều hành, số sự kiện, số cảnh báo mở, mức độ cao nhất, thời điểm thấy gần nhất và điểm rủi ro = round(100 $\times$ điểm ensemble lớn nhất trong khoảng thời gian), sắp xếp được theo mọi cột.}
+\srow{Mô tả}{Ưu tiên máy cần điều tra.}
+\srow{Ưu tiên}{Medium}
+\srow{Lý do ưu tiên}{Hỗ trợ thao tác, phân tích hoặc trình diễn; không chặn luồng cốt lõi nhưng thuộc phạm vi nghiệm thu mục tiêu điểm 9.}
+\srow{Nguồn}{R-01, R-02}
+\srow{Tác nhân}{ANALYST, VIEWER, ADMIN}
+\srow{Điều kiện trước}{Đã đăng nhập.}
+\srow{Kích hoạt}{Mở trang Host.}
+\srow{Đầu vào}{\code{scenario}, khoảng thời gian.}
+\srow{Quy tắc trường đầu vào}{Nhóm FLT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Hiển thị danh sách host (đã ẩn danh) với hệ điều hành, số sự kiện, số cảnh báo mở, mức độ cao nhất, thời điểm thấy gần nhất và điểm rủi ro = round(100 $\times$ điểm ensemble lớn nhất trong khoảng thời gian), sắp xếp được theo mọi cột.}
+\srow{Đầu ra/điều kiện sau}{Bảng host.}
+\srow{Ngoại lệ}{--}
+\srow{Tiêu chí chấp nhận}{Cho trước: Đã đăng nhập. Khi: Mở trang Host. Thì: Điểm rủi ro khớp công thức; bấm host mở dòng thời gian của host.}
+\srow{Nhu cầu/Mục tiêu}{CN.01.2; G-01}
+\srow{Use Case liên quan}{UC-06, UC-07}
+\srow{Business Rule liên quan}{--}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-HST-002 - Dòng thời gian theo host}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải hiển thị dòng thời gian sự kiện của một host (biểu đồ phân tán điểm ensemble theo thời gian, màu theo mức độ) và danh sách cảnh báo của host, có liên kết sang chi tiết cảnh báo.}
+\srow{Mô tả}{Thấy chuỗi hành vi trên một máy.}
+\srow{Ưu tiên}{Medium}
+\srow{Lý do ưu tiên}{Hỗ trợ thao tác, phân tích hoặc trình diễn; không chặn luồng cốt lõi nhưng thuộc phạm vi nghiệm thu mục tiêu điểm 9.}
+\srow{Nguồn}{R-01, R-02}
+\srow{Tác nhân}{ANALYST, VIEWER, ADMIN}
+\srow{Điều kiện trước}{Host tồn tại.}
+\srow{Kích hoạt}{Chọn host.}
+\srow{Đầu vào}{\code{hostId}, khoảng thời gian.}
+\srow{Quy tắc trường đầu vào}{Nhóm FLT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Hiển thị dòng thời gian sự kiện của một host (biểu đồ phân tán điểm ensemble theo thời gian, màu theo mức độ) và danh sách cảnh báo của host, có liên kết sang chi tiết cảnh báo.}
+\srow{Đầu ra/điều kiện sau}{Biểu đồ và danh sách; tối đa 5.000 điểm, vượt thì lấy mẫu giữ nguyên mọi điểm bất thường.}
+\srow{Ngoại lệ}{Không tồn tại: \code{NOT_FOUND}.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Host tồn tại. Khi: Chọn host. Thì: Mọi sự kiện bất thường của host trong khoảng đều xuất hiện trên biểu đồ kể cả khi lấy mẫu.}
+\srow{Nhu cầu/Mục tiêu}{CN.01.2; G-01}
+\srow{Use Case liên quan}{UC-07}
+\srow{Business Rule liên quan}{--}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\subsection{Trang So sánh mô hình}
+
+\subsubsection{Mô tả và mức độ ưu tiên}
+
+\textbf{Mô tả và mức độ ưu tiên:}
+
+Trang So sánh mô hình là ``trái tim'' của phần nghiên cứu: trình bày công bằng kết quả 6 mô hình và ensemble theo từng kịch bản, theo giao thức tại Phụ lục D.
+
+\textbf{Chuỗi kích thích và phản hồi:}
+
+Khi người dùng chọn kịch bản và biến thể (\code{full}/\code{dedup}), hệ thống trả bảng metric tổng hợp, đường cong và ma trận nhầm lẫn; khi kéo thanh ngưỡng, hệ thống cập nhật ma trận nhầm lẫn và metric tại ngưỡng đó từ lưới đã tính sẵn.
+
+\subsubsection{Yêu cầu chức năng}
+
+\paragraph{FR-CMP-001 - Bảng metric theo kịch bản}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải hiển thị bảng các mô hình (hàng) và metric (cột: Precision, Recall, F1, FPR, AUC-ROC, AUC-PR, Precision@100, thời gian huấn luyện, thời gian suy luận/1.000 mẫu) dạng mean $\pm$ std kèm \code{n_seeds}, tô đậm giá trị tốt nhất mỗi cột, hiển thị N/A kèm lý do, và nêu chính sách ngưỡng (P1/P2).}
+\srow{Mô tả}{So sánh công bằng nhiều mô hình.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-01, R-14}
+\srow{Tác nhân}{ANALYST, VIEWER, ADMIN}
+\srow{Điều kiện trước}{Artifact hoạt động có \code{metrics.json}.}
+\srow{Kích hoạt}{Mở trang hoặc đổi kịch bản/biến thể.}
+\srow{Đầu vào}{\code{scenario}, \code{variant}.}
+\srow{Quy tắc trường đầu vào}{Nhóm FLT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Hiển thị bảng các mô hình (hàng) và metric (cột: Precision, Recall, F1, FPR, AUC-ROC, AUC-PR, Precision@100, thời gian huấn luyện, thời gian suy luận/1.000 mẫu) dạng mean $\pm$ std kèm \code{n_seeds}, tô đậm giá trị tốt nhất mỗi cột, hiển thị N/A kèm lý do, và nêu chính sách ngưỡng (P1/P2).}
+\srow{Đầu ra/điều kiện sau}{Bảng metric và chú thích giao thức.}
+\srow{Ngoại lệ}{Thiếu kịch bản trong artifact: trạng thái rỗng.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Artifact hoạt động có \code{metrics.json}. Khi: Mở trang hoặc đổi kịch bản/biến thể. Thì: Mọi ô khớp \code{metrics.json} đến 4 chữ số thập phân (NFR-DAT-002).}
+\srow{Nhu cầu/Mục tiêu}{CN.04.2; G-02}
+\srow{Use Case liên quan}{UC-10}
+\srow{Business Rule liên quan}{BR-04, BR-14}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-CMP-002 - Đường ROC, PR và ma trận nhầm lẫn}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải vẽ chồng đường ROC và PR của các mô hình được chọn (bật/tắt từng mô hình), hiển thị AUC trong chú giải, và hiển thị ma trận nhầm lẫn của mỗi mô hình tại ngưỡng $\tau$ của nó.}
+\srow{Mô tả}{Trực quan hóa đánh đổi giữa phát hiện và báo động giả.}
+\srow{Ưu tiên}{High}
+\srow{Lý do ưu tiên}{Thiếu yêu cầu này thì luồng demo cốt lõi, độ đúng của kết quả thực nghiệm hoặc an toàn dữ liệu không đạt.}
+\srow{Nguồn}{R-14}
+\srow{Tác nhân}{ANALYST, VIEWER, ADMIN}
+\srow{Điều kiện trước}{Có \code{curves/*.csv}.}
+\srow{Kích hoạt}{Mở trang.}
+\srow{Đầu vào}{\code{scenario}, danh sách mô hình.}
+\srow{Quy tắc trường đầu vào}{Nhóm FLT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Vẽ chồng đường ROC và PR của các mô hình được chọn (bật/tắt từng mô hình), hiển thị AUC trong chú giải, và hiển thị ma trận nhầm lẫn của mỗi mô hình tại ngưỡng $\tau$ của nó.}
+\srow{Đầu ra/điều kiện sau}{Hai biểu đồ đường và lưới ma trận nhầm lẫn.}
+\srow{Ngoại lệ}{--}
+\srow{Tiêu chí chấp nhận}{Cho trước: Có \code{curves/*.csv}. Khi: Mở trang. Thì: AUC trong chú giải khớp \code{metrics.json}; tắt một mô hình làm đường của mô hình đó biến mất.}
+\srow{Nhu cầu/Mục tiêu}{CN.04.2; G-02}
+\srow{Use Case liên quan}{UC-10}
+\srow{Business Rule liên quan}{--}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-CMP-003 - Thanh trượt ngưỡng}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải cung cấp thanh trượt ngưỡng trên thang điểm chuẩn hóa 0,00--1,00 bước 0,01 cho một mô hình được chọn và cập nhật ma trận nhầm lẫn, Precision, Recall, F1, FPR từ \code{confusion_grid.csv} mà không gọi lại mô hình.}
+\srow{Mô tả}{Cho giảng viên thấy tác động của ngưỡng.}
+\srow{Ưu tiên}{Medium}
+\srow{Lý do ưu tiên}{Hỗ trợ thao tác, phân tích hoặc trình diễn; không chặn luồng cốt lõi nhưng thuộc phạm vi nghiệm thu mục tiêu điểm 9.}
+\srow{Nguồn}{R-01, R-02}
+\srow{Tác nhân}{ANALYST, VIEWER, ADMIN}
+\srow{Điều kiện trước}{Có \code{confusion_grid.csv}.}
+\srow{Kích hoạt}{Kéo thanh trượt.}
+\srow{Đầu vào}{Mô hình, ngưỡng.}
+\srow{Quy tắc trường đầu vào}{Nhóm FLT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Cung cấp thanh trượt ngưỡng trên thang điểm chuẩn hóa 0,00--1,00 bước 0,01 cho một mô hình được chọn và cập nhật ma trận nhầm lẫn, Precision, Recall, F1, FPR từ \code{confusion_grid.csv} mà không gọi lại mô hình.}
+\srow{Đầu ra/điều kiện sau}{Ma trận và metric tại ngưỡng; vạch đánh dấu $\tau$ đã chọn trên validation.}
+\srow{Ngoại lệ}{--}
+\srow{Tiêu chí chấp nhận}{Cho trước: Có \code{confusion_grid.csv}. Khi: Kéo thanh trượt. Thì: Tại ngưỡng bằng $\tau$ (làm tròn lưới), giá trị khớp ma trận nhầm lẫn của FR-CMP-002.}
+\srow{Nhu cầu/Mục tiêu}{CN.04.2; G-01}
+\srow{Use Case liên quan}{UC-10}
+\srow{Business Rule liên quan}{BR-04}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\subsection{Trang Heatmap MITRE ATT\&CK}
+
+\subsubsection{Mô tả và mức độ ưu tiên}
+
+\textbf{Mô tả và mức độ ưu tiên:}
+
+Heatmap cho thấy hệ thống ``bắt được'' những kỹ thuật tấn công nào. Có hai chế độ: \emph{Số cảnh báo} (mọi technique ứng viên tin cậy MEDIUM trở lên) và \emph{Phát hiện/Bỏ sót} cho kịch bản T3 (chỉ technique có nhãn thật).
+
+\textbf{Chuỗi kích thích và phản hồi:}
+
+Khi người dùng chọn chế độ và kịch bản, hệ thống trả ma trận tactic $\times$ technique với giá trị; khi bấm một ô, hệ thống mở trang Cảnh báo đã lọc.
+
+\subsubsection{Yêu cầu chức năng}
+
+\paragraph{FR-ATK-001 - Heatmap theo số cảnh báo}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải hiển thị ma trận với cột là tactic ATT\&CK theo thứ tự Enterprise Matrix và ô là technique có ít nhất một cảnh báo (độ tin cậy MEDIUM trở lên), màu theo số cảnh báo (thang log), chú giải màu có nhãn số.}
+\srow{Mô tả}{Bức tranh độ phủ theo khung ATT\&CK.}
+\srow{Ưu tiên}{Medium}
+\srow{Lý do ưu tiên}{Hỗ trợ thao tác, phân tích hoặc trình diễn; không chặn luồng cốt lõi nhưng thuộc phạm vi nghiệm thu mục tiêu điểm 9.}
+\srow{Nguồn}{R-12}
+\srow{Tác nhân}{ANALYST, VIEWER, ADMIN}
+\srow{Điều kiện trước}{Có ánh xạ ATT\&CK.}
+\srow{Kích hoạt}{Mở trang.}
+\srow{Đầu vào}{\code{scenario}, khoảng thời gian.}
+\srow{Quy tắc trường đầu vào}{Nhóm FLT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Hiển thị ma trận với cột là tactic ATT\&CK theo thứ tự Enterprise Matrix và ô là technique có ít nhất một cảnh báo (độ tin cậy MEDIUM trở lên), màu theo số cảnh báo (thang log), chú giải màu có nhãn số.}
+\srow{Đầu ra/điều kiện sau}{Heatmap; tooltip gồm mã, tên technique, tactic, số cảnh báo.}
+\srow{Ngoại lệ}{Không có technique: trạng thái rỗng có giải thích.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Có ánh xạ ATT\&CK. Khi: Mở trang. Thì: Bấm ô T1059.001 mở trang Cảnh báo lọc theo T1059.001 với số dòng bằng số trong ô.}
+\srow{Nhu cầu/Mục tiêu}{CN.06.2; G-01}
+\srow{Use Case liên quan}{UC-11}
+\srow{Business Rule liên quan}{BR-12}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-ATK-002 - Chế độ Phát hiện/Bỏ sót cho T3}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải hiển thị cho mỗi technique được cấy trong T3: Recall của ensemble trên các sự kiện của technique đó, tô xanh khi Recall $\ge$ 0,5, vàng khi 0 $<$ Recall $<$ 0,5, đỏ khi Recall = 0, và gắn cờ cảnh báo khi \code{leakage_flag=true}.}
+\srow{Mô tả}{Trả lời trực quan câu hỏi nghiên cứu RQ3.}
+\srow{Ưu tiên}{Medium}
+\srow{Lý do ưu tiên}{Hỗ trợ thao tác, phân tích hoặc trình diễn; không chặn luồng cốt lõi nhưng thuộc phạm vi nghiệm thu mục tiêu điểm 9.}
+\srow{Nguồn}{R-03}
+\srow{Tác nhân}{ANALYST, VIEWER, ADMIN}
+\srow{Điều kiện trước}{Artifact có kết quả T3.}
+\srow{Kích hoạt}{Chọn chế độ Phát hiện/Bỏ sót.}
+\srow{Đầu vào}{Mô hình (mặc định ensemble).}
+\srow{Quy tắc trường đầu vào}{Nhóm FLT tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Hiển thị cho mỗi technique được cấy trong T3: Recall của ensemble trên các sự kiện của technique đó, tô xanh khi Recall $\ge$ 0,5, vàng khi 0 $<$ Recall $<$ 0,5, đỏ khi Recall = 0, và gắn cờ cảnh báo khi \code{leakage_flag=true}.}
+\srow{Đầu ra/điều kiện sau}{Heatmap ba màu kèm số sự kiện phát hiện/tổng.}
+\srow{Ngoại lệ}{--}
+\srow{Tiêu chí chấp nhận}{Cho trước: Artifact có kết quả T3. Khi: Chọn chế độ Phát hiện/Bỏ sót. Thì: Giá trị Recall theo technique khớp \code{metrics.json} khóa \code{per_technique}.}
+\srow{Nhu cầu/Mục tiêu}{CN.02.2, CN.06.2; G-02}
+\srow{Use Case liên quan}{UC-11}
+\srow{Business Rule liên quan}{BR-06}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\subsection{Upload và phân tích tệp}
+
+\subsubsection{Mô tả và mức độ ưu tiên}
+
+\textbf{Mô tả và mức độ ưu tiên:}
+
+Cho phép người dùng tự đưa một tệp CSV theo schema chuẩn để hệ thống phân tích, chứng minh hệ thống làm việc được với dữ liệu ngoài luồng demo.
+
+\textbf{Chuỗi kích thích và phản hồi:}
+
+Khi ANALYST tải tệp lên, hệ thống kiểm tra cấu trúc, tạo job, chấm điểm theo lô qua ML Service và lưu kết quả dưới kịch bản \code{UPLOAD-<jobId>}; người dùng theo dõi tiến độ và xem kết quả bằng các trang sẵn có.
+
+\subsubsection{Yêu cầu chức năng}
+
+\paragraph{FR-UPL-001 - Tải lên và kiểm tra tệp}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải nhận tệp CSV UTF-8 (có hoặc không có BOM), dấu phân cách phẩy, tối đa 50 MiB và 200.000 dòng, có đủ cột bắt buộc của hợp đồng tại Mục 4.7, kiểm tra từng dòng và báo lỗi theo số dòng.}
+\srow{Mô tả}{Cổng vào cho dữ liệu người dùng.}
+\srow{Ưu tiên}{Medium}
+\srow{Lý do ưu tiên}{Hỗ trợ thao tác, phân tích hoặc trình diễn; không chặn luồng cốt lõi nhưng thuộc phạm vi nghiệm thu mục tiêu điểm 9.}
+\srow{Nguồn}{R-01, R-02}
+\srow{Tác nhân}{ANALYST, ADMIN}
+\srow{Điều kiện trước}{Đã đăng nhập.}
+\srow{Kích hoạt}{Chọn tệp và bấm Tải lên.}
+\srow{Đầu vào}{Tệp CSV, \code{track} (W/L hoặc tự nhận theo \code{os_family}).}
+\srow{Quy tắc trường đầu vào}{Nhóm UPL tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Nhận tệp CSV UTF-8 (có hoặc không có BOM), dấu phân cách phẩy, tối đa 50 MiB và 200.000 dòng, có đủ cột bắt buộc của hợp đồng tại Mục 4.7, kiểm tra từng dòng và báo lỗi theo số dòng.}
+\srow{Đầu ra/điều kiện sau}{Job \code{UploadJob} trạng thái \code{VALIDATING} rồi \code{QUEUED} hoặc \code{REJECTED}; báo cáo lỗi tối đa 100 dòng đầu.}
+\srow{Ngoại lệ}{Quá giới hạn: \code{UPLOAD_TOO_LARGE}. Thiếu cột: \code{UPLOAD_SCHEMA_INVALID}. $>$ 20\% dòng lỗi: \code{REJECTED}; ngược lại bỏ dòng lỗi và tiếp tục.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Đã đăng nhập. Khi: Chọn tệp và bấm Tải lên. Thì: Tệp mẫu \code{samples/upload_valid.csv} được chấp nhận; tệp thiếu cột \code{ts} bị từ chối với thông báo nêu tên cột.}
+\srow{Nhu cầu/Mục tiêu}{CN.07.1; G-01}
+\srow{Use Case liên quan}{UC-12}
+\srow{Business Rule liên quan}{--}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-UPL-002 - Chạy phân tích bất đồng bộ}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải chấm điểm các dòng hợp lệ theo lô 500 dòng (giới hạn một lời gọi \code{/predict}) qua ML Service, cập nhật tiến độ (\%) tối thiểu mỗi 2 giây, tạo cảnh báo theo FR-ING-005 và chuyển job sang \code{COMPLETED} hoặc \code{FAILED}.}
+\srow{Mô tả}{Không chặn giao diện khi phân tích tệp lớn.}
+\srow{Ưu tiên}{Medium}
+\srow{Lý do ưu tiên}{Hỗ trợ thao tác, phân tích hoặc trình diễn; không chặn luồng cốt lõi nhưng thuộc phạm vi nghiệm thu mục tiêu điểm 9.}
+\srow{Nguồn}{R-01, R-02}
+\srow{Tác nhân}{API nghiệp vụ, ML Service}
+\srow{Điều kiện trước}{Job ở \code{QUEUED}.}
+\srow{Kích hoạt}{Bộ xử lý job lấy job.}
+\srow{Đầu vào}{\code{jobId}.}
+\srow{Quy tắc trường đầu vào}{Nhóm UPL tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Chấm điểm các dòng hợp lệ theo lô 500 dòng (giới hạn một lời gọi \code{/predict}) qua ML Service, cập nhật tiến độ (\%) tối thiểu mỗi 2 giây, tạo cảnh báo theo FR-ING-005 và chuyển job sang \code{COMPLETED} hoặc \code{FAILED}.}
+\srow{Đầu ra/điều kiện sau}{Sự kiện, điểm, cảnh báo dưới kịch bản \code{UPLOAD-<jobId>}.}
+\srow{Ngoại lệ}{ML Service lỗi 3 lần liên tiếp: \code{FAILED} với lý do; dữ liệu đã chấm điểm được giữ.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Job ở \code{QUEUED}. Khi: Bộ xử lý job lấy job. Thì: Tệp 200.000 dòng hoàn tất trong $\le$ 5 phút trên cấu hình tại Mục 2.4 (NFR-PERF-004).}
+\srow{Nhu cầu/Mục tiêu}{CN.07.1; G-01}
+\srow{Use Case liên quan}{UC-12}
+\srow{Business Rule liên quan}{BR-11}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-UPL-003 - Xem và dọn kết quả upload}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải liệt kê job của người dùng, cho mở kết quả bằng các trang Tổng quan/Cảnh báo với kịch bản \code{UPLOAD-<jobId>}, và tự xóa dữ liệu job sau 7 ngày hoặc khi người tạo/ADMIN xóa.}
+\srow{Mô tả}{Quản lý vòng đời dữ liệu upload.}
+\srow{Ưu tiên}{Medium}
+\srow{Lý do ưu tiên}{Hỗ trợ thao tác, phân tích hoặc trình diễn; không chặn luồng cốt lõi nhưng thuộc phạm vi nghiệm thu mục tiêu điểm 9.}
+\srow{Nguồn}{R-01, R-02}
+\srow{Tác nhân}{ANALYST, ADMIN}
+\srow{Điều kiện trước}{Job tồn tại.}
+\srow{Kích hoạt}{Mở danh sách job hoặc bấm Xóa.}
+\srow{Đầu vào}{\code{jobId}.}
+\srow{Quy tắc trường đầu vào}{Nhóm UPL tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Liệt kê job của người dùng, cho mở kết quả bằng các trang Tổng quan/Cảnh báo với kịch bản \code{UPLOAD-<jobId>}, và tự xóa dữ liệu job sau 7 ngày hoặc khi người tạo/ADMIN xóa.}
+\srow{Đầu ra/điều kiện sau}{Danh sách job; dữ liệu bị xóa khi yêu cầu.}
+\srow{Ngoại lệ}{Xóa job đang chạy: \code{JOB_INVALID_STATE}.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Job tồn tại. Khi: Mở danh sách job hoặc bấm Xóa. Thì: Sau khi xóa, truy vấn sự kiện với kịch bản của job trả 0 dòng.}
+\srow{Nhu cầu/Mục tiêu}{G-03}
+\srow{Use Case liên quan}{UC-12}
+\srow{Business Rule liên quan}{--}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\subsection{Trang Benchmark}
+
+\subsubsection{Mô tả và mức độ ưu tiên}
+
+\textbf{Mô tả và mức độ ưu tiên:}
+
+Trang Benchmark chứng minh ``benchmark của nhóm'' tồn tại và được kiểm soát chất lượng: nguồn, quy mô, nhãn, chính sách chia và kết quả kiểm tra rò rỉ.
+
+\textbf{Chuỗi kích thích và phản hồi:}
+
+Khi người dùng mở trang, hệ thống đọc \code{bench_stats.json} và \code{datasheet.md} của artifact hoạt động và hiển thị.
+
+\subsubsection{Yêu cầu chức năng}
+
+\paragraph{FR-BEN-001 - Thống kê nguồn và split}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải hiển thị cho mỗi nguồn: giấy phép, URL, số sự kiện, tỷ lệ nhãn dương, phân bố \code{event_category}, số host; cho mỗi kịch bản: kích thước và tỷ lệ dương của train/val/test, khoảng thời gian, tỷ lệ trùng với train.}
+\srow{Mô tả}{Minh bạch dữ liệu.}
+\srow{Ưu tiên}{Medium}
+\srow{Lý do ưu tiên}{Hỗ trợ thao tác, phân tích hoặc trình diễn; không chặn luồng cốt lõi nhưng thuộc phạm vi nghiệm thu mục tiêu điểm 9.}
+\srow{Nguồn}{R-03}
+\srow{Tác nhân}{ANALYST, VIEWER, ADMIN}
+\srow{Điều kiện trước}{Có \code{bench_stats.json}.}
+\srow{Kích hoạt}{Mở trang.}
+\srow{Đầu vào}{--}
+\srow{Quy tắc trường đầu vào}{--}
+\srow{Hành vi hệ thống}{Hiển thị cho mỗi nguồn: giấy phép, URL, số sự kiện, tỷ lệ nhãn dương, phân bố \code{event_category}, số host; cho mỗi kịch bản: kích thước và tỷ lệ dương của train/val/test, khoảng thời gian, tỷ lệ trùng với train.}
+\srow{Đầu ra/điều kiện sau}{Thẻ, bảng và biểu đồ cột.}
+\srow{Ngoại lệ}{Thiếu tệp: N/A.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Có \code{bench_stats.json}. Khi: Mở trang. Thì: Số liệu khớp \code{bench_stats.json}.}
+\srow{Nhu cầu/Mục tiêu}{CN.03.2; G-02}
+\srow{Use Case liên quan}{UC-14}
+\srow{Business Rule liên quan}{BR-02}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-BEN-002 - Datasheet và kết quả kiểm tra rò rỉ}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải hiển thị nội dung \code{datasheet.md} (render Markdown), kết luận adversarial validation (PASS/WARN/FAIL, AUC $\pm$ std, top đặc trưng phân biệt) và bảng ánh xạ tệp mẫu tấn công $\rightarrow$ technique.}
+\srow{Mô tả}{Cho thấy nhóm đã kiểm soát rủi ro dữ liệu cấy.}
+\srow{Ưu tiên}{Medium}
+\srow{Lý do ưu tiên}{Hỗ trợ thao tác, phân tích hoặc trình diễn; không chặn luồng cốt lõi nhưng thuộc phạm vi nghiệm thu mục tiêu điểm 9.}
+\srow{Nguồn}{R-03}
+\srow{Tác nhân}{ANALYST, VIEWER, ADMIN}
+\srow{Điều kiện trước}{Có \code{leakage_report.json}.}
+\srow{Kích hoạt}{Mở tab Datasheet.}
+\srow{Đầu vào}{--}
+\srow{Quy tắc trường đầu vào}{--}
+\srow{Hành vi hệ thống}{Hiển thị nội dung \code{datasheet.md} (render Markdown), kết luận adversarial validation (PASS/WARN/FAIL, AUC $\pm$ std, top đặc trưng phân biệt) và bảng ánh xạ tệp mẫu tấn công $\rightarrow$ technique.}
+\srow{Đầu ra/điều kiện sau}{Nội dung datasheet và thẻ kết luận màu.}
+\srow{Ngoại lệ}{Thiếu tệp: N/A.}
+\srow{Tiêu chí chấp nhận}{Cho trước: Có \code{leakage_report.json}. Khi: Mở tab Datasheet. Thì: Kết luận và AUC khớp \code{leakage_report.json}.}
+\srow{Nhu cầu/Mục tiêu}{CN.03.2, CN.04.1; G-03}
+\srow{Use Case liên quan}{UC-14}
+\srow{Business Rule liên quan}{BR-06}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\subsection{Cài đặt}
+
+\subsubsection{Mô tả và mức độ ưu tiên}
+
+\textbf{Mô tả và mức độ ưu tiên:}
+
+Cài đặt cho phép ADMIN điều chỉnh tham số trình bày mà không cần sửa mã; người dùng tự chọn giao diện sáng/tối.
+
+\textbf{Chuỗi kích thích và phản hồi:}
+
+Khi ADMIN lưu cài đặt, hệ thống kiểm tra ràng buộc, lưu, ghi audit và áp dụng cho cảnh báo tạo mới; cảnh báo cũ giữ nguyên mức độ đã gán.
+
+\subsubsection{Yêu cầu chức năng}
+
+\paragraph{FR-SET-001 - Ngưỡng mức độ}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải cho phép ADMIN chỉnh ba mốc biên $m$ phân mức độ (mặc định 0,25; 0,5; 0,75) với ràng buộc $0 < b_1 < b_2 < b_3 < 1$ và khoảng gom cảnh báo (mặc định 60 giây, 10--600 giây).}
+\srow{Mô tả}{Điều chỉnh độ nhạy hiển thị sau khi xem phân bố điểm (TBD-05).}
+\srow{Ưu tiên}{Medium}
+\srow{Lý do ưu tiên}{Hỗ trợ thao tác, phân tích hoặc trình diễn; không chặn luồng cốt lõi nhưng thuộc phạm vi nghiệm thu mục tiêu điểm 9.}
+\srow{Nguồn}{R-01, R-02}
+\srow{Tác nhân}{ADMIN}
+\srow{Điều kiện trước}{ADMIN đã đăng nhập.}
+\srow{Kích hoạt}{Lưu cài đặt.}
+\srow{Đầu vào}{$b_1, b_2, b_3$, khoảng gom.}
+\srow{Quy tắc trường đầu vào}{Nhóm SET tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Cho phép ADMIN chỉnh ba mốc biên $m$ phân mức độ (mặc định 0,25; 0,5; 0,75) với ràng buộc $0 < b_1 < b_2 < b_3 < 1$ và khoảng gom cảnh báo (mặc định 60 giây, 10--600 giây).}
+\srow{Đầu ra/điều kiện sau}{Cài đặt mới có hiệu lực cho cảnh báo tạo sau thời điểm lưu.}
+\srow{Ngoại lệ}{Vi phạm ràng buộc: \code{INPUT_INVALID}.}
+\srow{Tiêu chí chấp nhận}{Cho trước: ADMIN đã đăng nhập. Khi: Lưu cài đặt. Thì: Đổi $b_3$ thành 0,6 làm cảnh báo mới có $m=0{,}65$ được gán Critical; cảnh báo cũ không đổi.}
+\srow{Nhu cầu/Mục tiêu}{CN.01.1; G-01}
+\srow{Use Case liên quan}{UC-02}
+\srow{Business Rule liên quan}{BR-11}
+\srow{Phương pháp xác minh}{Test}
+\end{spectable}
+
+\paragraph{FR-SET-002 - Giao diện sáng/tối}\mbox{}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống có thể cho phép mỗi người dùng chọn giao diện sáng, tối hoặc theo hệ điều hành; lựa chọn được lưu trong trình duyệt.}
+\srow{Mô tả}{Tiện ích trình bày.}
+\srow{Ưu tiên}{Low}
+\srow{Lý do ưu tiên}{Tiện ích mở rộng; chỉ nghiệm thu khi còn thời gian sau cổng G4 (đóng băng mã).}
+\srow{Nguồn}{R-01, R-02}
+\srow{Tác nhân}{ANALYST, VIEWER, ADMIN}
+\srow{Điều kiện trước}{--}
+\srow{Kích hoạt}{Bấm nút chuyển giao diện.}
+\srow{Đầu vào}{Chế độ.}
+\srow{Quy tắc trường đầu vào}{Nhóm SET tại Bảng~\ref{tab:inputrules}.}
+\srow{Hành vi hệ thống}{Cho phép mỗi người dùng chọn giao diện sáng, tối hoặc theo hệ điều hành; lựa chọn được lưu trong trình duyệt.}
+\srow{Đầu ra/điều kiện sau}{Giao diện đổi ngay; biểu đồ đổi bảng màu tương ứng.}
+\srow{Ngoại lệ}{Trình duyệt chặn lưu trữ: dùng mặc định theo hệ điều hành.}
+\srow{Tiêu chí chấp nhận}{Cho trước: -- Khi: Bấm nút chuyển giao diện. Thì: Tải lại trang giữ nguyên lựa chọn; độ tương phản đạt NFR-USB-002 ở cả hai chế độ.}
+\srow{Nhu cầu/Mục tiêu}{G-01}
+\srow{Use Case liên quan}{UC-06}
+\srow{Business Rule liên quan}{--}
+\srow{Phương pháp xác minh}{Demo}
+\end{spectable}
+
+\subsection{Ma trận tạo/đọc/sửa/xóa dữ liệu (CRUD)}
+
+\begin{longtable}{|L{0.180\linewidth}|L{0.208\linewidth}|L{0.133\linewidth}|L{0.189\linewidth}|L{0.142\linewidth}|}
+\caption{Tác nhân và thao tác với thực thể}\label{tab:crud}\\
+\hline
+\hd{Thực thể} & \hd{Tạo} & \hd{Đọc} & \hd{Sửa} & \hd{Xóa/phạm vi} \\ \hline
+\endfirsthead
+\hline
+\hd{Thực thể} & \hd{Tạo} & \hd{Đọc} & \hd{Sửa} & \hd{Xóa/phạm vi} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+User & ADMIN; khởi tạo từ \code{.env}; FR-AUT-004 & Chính người dùng; ADMIN & ADMIN (vai trò, khóa, mật khẩu) & Không xóa cứng; chỉ khóa \\ \hline
+Event (\code{endpoint_event}) & Import artifact (FR-ING-001); ingest (FR-ING-002); phát lại; upload & Mọi vai trò đã đăng nhập & Chỉ cập nhật điểm và \code{score_status} & Theo artifact hoặc job upload (FR-UPL-003) \\ \hline
+Prediction & Import; ML Service qua API & Mọi vai trò & Không sửa; điểm mới tạo bản ghi mới & Cùng sự kiện \\ \hline
+Alert & Hệ thống (FR-ING-005) & Mọi vai trò & ANALYST, ADMIN: trạng thái, ghi chú (FR-ALT-003) & Cùng artifact/job \\ \hline
+Explanation (SHAP, LLM) & Import; ML Service; FR-XAI-003 & Mọi vai trò & Không sửa; phiên bản lời nhắc mới tạo bản ghi mới & Cùng cảnh báo \\ \hline
+ModelRegistry, MetricResult, Curve & Import artifact & Mọi vai trò & Không sửa (BR-08) & Khi ADMIN gỡ artifact không hoạt động \\ \hline
+ArtifactImport & ADMIN (FR-ING-001) & ADMIN & Hệ thống cập nhật trạng thái & Không xóa (lịch sử) \\ \hline
+ReplaySession & ANALYST, ADMIN (FR-RPL-001) & Người tạo; ADMIN & Người tạo: lệnh điều khiển & Tự hủy 2 giờ sau khi dừng \\ \hline
+UploadJob & ANALYST, ADMIN (FR-UPL-001) & Người tạo; ADMIN & Hệ thống cập nhật trạng thái & Người tạo, ADMIN; tự xóa sau 7 ngày \\ \hline
+Setting & Khởi tạo mặc định & Mọi vai trò & ADMIN (FR-SET-001) & Không xóa \\ \hline
+AuditLog & Hệ thống & ADMIN & Không sửa & Giữ 30 ngày \\ \hline
+\end{longtable}
+
+\subsection{Máy trạng thái}
+Hệ thống có ba đối tượng có vòng đời: cảnh báo (\code{Alert}), job upload (\code{UploadJob}) và phiên phát lại (\code{ReplaySession}). Mọi chuyển trạng thái không có trong các bảng dưới đây bị từ chối với mã lỗi tương ứng, không ghi dữ liệu hay tạo tác dụng phụ; yêu cầu lặp lại tới đúng trạng thái hiện tại là idempotent.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth]{fig_sm_alert.pdf}
+\caption{Sơ đồ máy trạng thái cảnh báo (State Machine Diagram)}\label{fig:smalert}
+\end{figure}
+
+\begin{longtable}{|L{0.225\linewidth}|L{0.215\linewidth}|L{0.205\linewidth}|L{0.234\linewidth}|}
+\caption{Chuyển trạng thái cảnh báo}\label{tab:smalert}\\
+\hline
+\hd{Từ} & \hd{Sự kiện} & \hd{Đến} & \hd{Điều kiện / tác nhân} \\ \hline
+\endfirsthead
+\hline
+\hd{Từ} & \hd{Sự kiện} & \hd{Đến} & \hd{Điều kiện / tác nhân} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+(mới) & Sự kiện bất thường đầu tiên & NEW & Hệ thống, FR-ING-005 \\ \hline
+NEW & Xác nhận & ACKNOWLEDGED & ANALYST, ADMIN \\ \hline
+NEW, ACKNOWLEDGED & Đóng & RESOLVED & ANALYST, ADMIN; ghi chú khuyến nghị \\ \hline
+NEW, ACKNOWLEDGED & Đánh dấu báo động giả & \code{FALSE_POSITIVE} & ANALYST, ADMIN; ghi chú bắt buộc \\ \hline
+NEW, ACKNOWLEDGED & Sự kiện bất thường mới trong khoảng gom & (giữ nguyên) & Hệ thống cập nhật \code{last_ts}, \code{event_count}, \code{max_score} \\ \hline
+RESOLVED, \code{FALSE_POSITIVE} & Mọi yêu cầu chuyển & (từ chối) & \code{ALERT_INVALID_STATE}; sự kiện mới cùng host tạo cảnh báo mới \\ \hline
+\end{longtable}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{fig_sm_upload.pdf}
+\caption{Sơ đồ máy trạng thái job upload}\label{fig:smupload}
+\end{figure}
+
+\begin{longtable}{|L{0.176\linewidth}|L{0.264\linewidth}|L{0.156\linewidth}|L{0.283\linewidth}|}
+\caption{Chuyển trạng thái job upload}\label{tab:smupload}\\
+\hline
+\hd{Từ} & \hd{Sự kiện} & \hd{Đến} & \hd{Điều kiện} \\ \hline
+\endfirsthead
+\hline
+\hd{Từ} & \hd{Sự kiện} & \hd{Đến} & \hd{Điều kiện} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+(mới) & Tải tệp thành công & VALIDATING & FR-UPL-001 \\ \hline
+VALIDATING & Hợp lệ (lỗi dòng $\le$ 20\%) & QUEUED & Có ít nhất 1 dòng hợp lệ \\ \hline
+VALIDATING & Không hợp lệ & REJECTED & Lý do và danh sách lỗi được lưu \\ \hline
+QUEUED & Bộ xử lý lấy job & RUNNING & Tối đa 1 job chạy đồng thời \\ \hline
+RUNNING & Hoàn tất mọi lô & COMPLETED & Mọi dòng hợp lệ đã có điểm hoặc \code{UNSCORED} \\ \hline
+RUNNING & ML Service lỗi 3 lần liên tiếp & FAILED & Giữ dữ liệu đã chấm điểm \\ \hline
+COMPLETED, FAILED, REJECTED & Xóa & (xóa dữ liệu) & Người tạo, ADMIN; job RUNNING không xóa được (\code{JOB_INVALID_STATE}) \\ \hline
+\end{longtable}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth]{fig_sm_replay.pdf}
+\caption{Sơ đồ máy trạng thái phiên phát lại}\label{fig:smreplay}
+\end{figure}
+
+\begin{longtable}{|L{0.176\linewidth}|L{0.264\linewidth}|L{0.156\linewidth}|L{0.283\linewidth}|}
+\caption{Chuyển trạng thái phiên phát lại}\label{tab:smreplay}\\
+\hline
+\hd{Từ} & \hd{Lệnh/sự kiện} & \hd{Đến} & \hd{Điều kiện} \\ \hline
+\endfirsthead
+\hline
+\hd{Từ} & \hd{Lệnh/sự kiện} & \hd{Đến} & \hd{Điều kiện} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+(mới) & Tạo phiên & READY & FR-RPL-001, FR-RPL-003 \\ \hline
+READY, PAUSED & Play & PLAYING & -- \\ \hline
+PLAYING & Pause & PAUSED & Dừng phát trong $\le$ 1 giây \\ \hline
+PLAYING, PAUSED & Seek, đổi tốc độ, Inject & (giữ nguyên) & Inject chỉ với track W \\ \hline
+PLAYING & Hết dữ liệu & FINISHED & -- \\ \hline
+READY, PLAYING, PAUSED & Stop & STOPPED & -- \\ \hline
+FINISHED, STOPPED & Mọi lệnh & (từ chối) & \code{REPLAY_INVALID_STATE}; tạo phiên mới để phát lại \\ \hline
+\end{longtable}
+
+\subsection{Ma trận quyền truy cập}
+
+\begin{longtable}{|L{0.292\linewidth}|C{0.097\linewidth}|C{0.107\linewidth}|C{0.117\linewidth}|C{0.107\linewidth}|C{0.107\linewidth}|}
+\caption{Quyền theo vai trò}\label{tab:perm}\\
+\hline
+\hd{Tài nguyên/thao tác} & \hd{Khách} & \hd{VIEWER} & \hd{ANALYST} & \hd{ADMIN} & \hd{INGEST} \\ \hline
+\endfirsthead
+\hline
+\hd{Tài nguyên/thao tác} & \hd{Khách} & \hd{VIEWER} & \hd{ANALYST} & \hd{ADMIN} & \hd{INGEST} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+Đăng nhập, \code{/actuator/health} & \ding{51} & \ding{51} & \ding{51} & \ding{51} & -- \\ \hline
+Xem Tổng quan, Cảnh báo, Host, So sánh, ATT\&CK, Benchmark & -- & \ding{51} & \ding{51} & \ding{51} & -- \\ \hline
+Đổi trạng thái cảnh báo; xuất CSV & -- & -- & \ding{51} & \ding{51} & -- \\ \hline
+Yêu cầu diễn giải LLM mới & -- & -- & \ding{51} & \ding{51} & -- \\ \hline
+Tạo/điều khiển phiên phát lại; chèn tấn công & -- & -- & \ding{51} & \ding{51} & -- \\ \hline
+Upload tệp; xem/xóa job của mình & -- & -- & \ding{51} & \ding{51} & -- \\ \hline
+Quản lý tài khoản; nạp artifact; cài đặt; xem audit & -- & -- & -- & \ding{51} & -- \\ \hline
+\code{POST /api/v1/ingest} & -- & -- & -- & -- & \ding{51} \\ \hline
+\end{longtable}
+
+Từ chối do thiếu xác thực trả 401 (\code{AUTH_TOKEN_EXPIRED} hoặc \code{AUTH_INVALID_CREDENTIALS}); từ chối do thiếu quyền trả 403 (\code{ACCESS_DENIED}) và ghi audit. ML Service chỉ lắng nghe trong mạng Docker nội bộ và không được công bố cổng ra máy chủ.
+
+\subsection{Danh mục lỗi và cách phục hồi}
+
+\begin{longtable}{|L{0.239\linewidth}|C{0.067\linewidth}|L{0.220\linewidth}|L{0.192\linewidth}|L{0.134\linewidth}|}
+\caption{Lỗi dự kiến có thể chẩn đoán}\label{tab:errors}\\
+\hline
+\hd{Mã} & \hd{HTTP} & \hd{Điều kiện} & \hd{Phản hồi/khắc phục} & \hd{FR} \\ \hline
+\endfirsthead
+\hline
+\hd{Mã} & \hd{HTTP} & \hd{Điều kiện} & \hd{Phản hồi/khắc phục} & \hd{FR} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+\code{AUTH_INVALID_CREDENTIALS} & 401 & Sai tên đăng nhập/mật khẩu hoặc token không hợp lệ & Thông báo chung, không nêu trường sai. & FR-AUT-001 \\ \hline
+\code{AUTH_LOCKED} & 423 & Sai 5 lần trong 10 phút & Khóa 5 phút; ADMIN có thể mở khóa. & FR-AUT-001 \\ \hline
+\code{AUTH_TOKEN_EXPIRED} & 401 & Access token hết hạn hoặc refresh token bị thu hồi & Giao diện chuyển về đăng nhập. & FR-AUT-002 \\ \hline
+\code{ACCESS_DENIED} & 403 & Vai trò không đủ quyền hoặc thao tác bị cấm & Từ chối, ghi audit, không đổi dữ liệu. & FR-AUT-003, FR-AUT-004 \\ \hline
+\code{NOT_FOUND} & 404 & ID không tồn tại & Không trả dữ liệu. & FR-ALT-002, FR-HST-002 \\ \hline
+\code{INPUT_INVALID} & 400 & Tham số, bộ lọc, cài đặt sai ràng buộc & Trả danh sách trường lỗi; giữ dữ liệu cũ. & FR-ING-002, FR-ALT-001, FR-SET-001 \\ \hline
+\code{PAYLOAD_TOO_LARGE} & 413 & Lô ingest $>$ 500 sự kiện hoặc $>$ 2 MiB & Chia nhỏ lô. & FR-ING-002 \\ \hline
+\code{CONFIG_INVALID} & -- & Cấu hình pipeline/biến môi trường thiếu hoặc sai & Dừng bước, in hướng dẫn sửa. & FR-DAT-005, FR-MDL-001 \\ \hline
+\code{DATA_SOURCE_MISSING} & -- & Thiếu tệp nguồn hoặc checksum không khớp & Tải lại theo MAN-DATA; không ghi đè benchmark. & FR-DAT-001--003 \\ \hline
+\code{DATA_SCHEMA_MISMATCH} & -- & Thiếu cột/kiểu dữ liệu sai ở nguồn & Dừng bước, in cột thiếu. & FR-DAT-001--004 \\ \hline
+\code{SPLIT_INFEASIBLE} & -- & Không chia được tập thỏa điều kiện nhãn dương & Chờ quyết định MAN-REV-006. & FR-DAT-007 \\ \hline
+\code{INJECTION_TECHNIQUE_SEEN} & -- & Technique cấy đã có trong train/val & Loại technique khỏi T3, cập nhật TBD-03. & FR-DAT-009 \\ \hline
+\code{FEATURE_FORBIDDEN} & -- & Danh sách đặc trưng chứa trường bị cấm & Dừng; sửa cấu hình đặc trưng. & FR-MDL-001 \\ \hline
+\code{ARTIFACT_INCOMPLETE} & -- & Artifact thiếu tệp bắt buộc & Không đóng gói; chạy lại bước thiếu. & FR-MDL-009 \\ \hline
+\code{IMPORT_DUPLICATE} & 409 & Artifact cùng SHA-256 đã nạp & Không nạp lại; có thể kích hoạt lại bản cũ. & FR-ING-001 \\ \hline
+\code{IMPORT_VERSION_MISMATCH} & 422 & Phiên bản hợp đồng artifact khác \code{1.0} & Xuất lại artifact bằng pipeline đúng phiên bản. & FR-ING-001 \\ \hline
+\code{MODEL_NOT_AVAILABLE} & 422 & Track không có mô hình trong registry & Chọn track khác hoặc nạp artifact phù hợp. & FR-ING-003 \\ \hline
+\code{ML_SERVICE_UNAVAILABLE} & 503 & ML Service lỗi hoặc quá 200 ms/lô & Dùng điểm tính sẵn (FR-ING-004). & FR-ING-004, FR-UPL-002 \\ \hline
+\code{LLM_UNAVAILABLE} & 503 & LLM lỗi mạng/máy chủ hoặc quá 20 giây & Hiển thị SHAP, cho thử lại thủ công. & FR-XAI-003 \\ \hline
+\code{LLM_QUOTA_EXCEEDED} & 429 & Vượt hạn mức nhà cung cấp hoặc 10 lần/phút/người dùng & Tôn trọng \code{Retry-After}; dùng cache. & FR-XAI-003 \\ \hline
+\code{LLM_OUTPUT_INVALID} & 502 & Đầu ra LLM không đúng JSON schema & Không lưu; cho thử lại 1 lần. & FR-XAI-003 \\ \hline
+\code{REPLAY_INVALID_STATE} & 409 & Lệnh không hợp lệ với trạng thái phiên hoặc vượt số phiên & Giữ nguyên phiên. & FR-RPL-001 \\ \hline
+\code{REPLAY_INJECT_UNSUPPORTED} & 422 & Chèn tấn công vào phiên track L & Dùng phiên T1/T3. & FR-RPL-002 \\ \hline
+\code{REPLAY_SOURCE_FORBIDDEN} & 403 & Yêu cầu phát lại split khác test & Từ chối. & FR-RPL-003 \\ \hline
+\code{ALERT_INVALID_STATE} & 409 & Chuyển trạng thái cảnh báo bị cấm & Giữ nguyên trạng thái. & FR-ALT-003 \\ \hline
+\code{EXPORT_TOO_LARGE} & 413 & Xuất quá 100.000 dòng & Thu hẹp bộ lọc. & FR-ALT-004 \\ \hline
+\code{UPLOAD_TOO_LARGE} & 413 & Tệp $>$ 50 MiB hoặc $>$ 200.000 dòng & Chia nhỏ tệp. & FR-UPL-001 \\ \hline
+\code{UPLOAD_SCHEMA_INVALID} & 422 & Thiếu cột bắt buộc hoặc sai mã hóa & Sửa tệp theo Mục 4.7. & FR-UPL-001 \\ \hline
+\code{JOB_INVALID_STATE} & 409 & Thao tác không hợp lệ với trạng thái job & Chờ job kết thúc. & FR-UPL-003 \\ \hline
+\end{longtable}
+
+Trạng thái \code{N/A} (kèm lý do như \code{NO_POSITIVE_IN_TRAIN}), \code{TIMEOUT} và \code{UNSCORED} là trạng thái dữ liệu, không phải lỗi API, và được hiển thị có chú thích trên giao diện (BR-14).
+\clearpage

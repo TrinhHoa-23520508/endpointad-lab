@@ -3,7 +3,7 @@
 > Living file. **Every AI session/team member updates it at the end of the session**: FR table, decisions, risks, next steps, session log. Never delete log history; add new rows at the top.
 
 - Last updated: **2026-12-10** (full-pipeline notebook rewritten and tested end to end locally on real LMD-2023 + EVTX; dashboard consistency checker; ATT&CK URL fix)
-- Requirements version: SRS v1.0 (24/11/2026), Planning v1.0
+- Requirements version: SRS v1.1 (11/12/2026, aligned with the code; LaTeX source in `local-docs/EndpointAD_Docs_LaTeX/srs`, PDF `local-docs/SRS_EndpointAD_Lab.pdf`), Planning v1.0
 - Active artifact (`run_id`): `20261201-0617-demo000` (**synthetic data**, `synthetic: true`, regenerated 01/12 after the float32 feature change) – SHA-256 `566612685072e174fc07945c7d1ea2faf6e52d0955e45ec84e34d57871cd622f`
 - Results tag: none yet (`results-v1` is created by the team lead in MAN-EXP-006, only after running on real data)
 
@@ -191,6 +191,7 @@ Remaining MAN steps (humans): MAN-DATA-001..005 (download data + licenses, `loca
 
 | Date | Who | Done | FR | Open |
 |---|---|---|---|---|
+| 2026-12-11 | Claude Code | SRS v1.1: LaTeX updated to match the code (version table of 13 changes, DAT/MDL/ING/UPL rows, artifact contract, interfaces + new TikZ deployment diagram, quality tools), recompiled (165 pages); notebook `DATA_ONLY` mode + dataset submission package (tested); MiKTeX updated to fix fancyvrb/kernel mismatch | DAT-001..011, MDL-003/007/009, ING-002..004, UPL-002 | Team-lead approval of v1.1 items marked "awaiting review"; full Colab run |
 | 2026-12-10 | Claude Code | Rewrote `pipeline/notebooks/EndpointAD_full_pipeline.ipynb` (Colab + local; profiles auto/full/fast/quick; raw-data verification; benchmark cache; best-seed training; export + checks; save/download; apply to the running dashboard); `tools/check_dashboard_consistency.py` (NFR-DAT-002) + `tools/sample_processed.py` + tests; experiment-config `notes` → manifest.deviations; ATT&CK `?mode=` URL fix + test. Headless notebook run: 6 min, download 46 s, build 87 s, training 2.7 min, validate/verify PASS, import + 360/360 consistency PASS; demo artifact re-activated afterwards | MDL-009, ING-001, ATK-002, NFR-DAT-002 | Full Colab run with real BETH; team-lead reviews (§9 #11–13) |
 | 2026-12-01 | Claude Code | Removed AI co-author trailers from history (force-push), added the rule to CLAUDE.md/CODING_RULES; architecture diagram in README; translated all published docs and the notebook text to English | – | – |
 | 2026-12-01 | Claude Code | Checked real data: LMD-2023 (author's Drive) + real EVTX; fixed loaders (numeric labels, time column, "0" placeholders), added the `interleaved_blocks` split, fixed `evtx_technique_map.csv`; `online_seed: auto`; float32 features; `scripts/fetch_datasets.py`, `scripts/import_artifact.py`, `tools/model_report.py`, automated Colab notebook, `TEAM_SETUP_TRAINING_GUIDE.md`; full LMD build 90 s, 1/5-data run 5.6 minutes PASS; regenerated the demo artifact; commit + push to GitHub | DAT-002, DAT-003, DAT-007, MDL-007/009 | Full notebook run on Colab; real BETH; review §9 #11–13; "too good" results |

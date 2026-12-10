@@ -105,6 +105,8 @@ The notebook is **resumable**: if Colab disconnects, press *Run all* again – t
 | `quick` | 42 | 1 epoch | 1/5 of the rows | ~10 minutes | ~8 GB – **smoke test only, never for the report** (recorded in `manifest.deviations`) |
 | `auto` (default) | `full` if RAM ≥ 24 GB, otherwise `fast` | | | | |
 
+**Dataset first, training later:** set `DATA_ONLY = True` in the settings cell. The notebook downloads, verifies and combines the data, writes `dataset_package-<code>.zip` (datasheet, statistics, split and leakage reports, attack library, checksums, configs – no raw data, BR-02) to `endpoint_data/processed/`, downloads it, and stops. Set `DATA_ONLY = False` and *Run all* again to train: the combined benchmark is reused from Drive. `PACKAGE_PROCESSED_DATA = True` also adds the processed parquet files (team-internal only).
+
 **Running the same notebook locally** (Jupyter / VS Code, from inside the repo with the `.venv` kernel): it detects that it is not on Colab, uses the repo itself and `data/notebook_work/` as the work folder, reads `ANON_KEY` from `.env`, and in the last step imports the artifact straight into the running `docker compose` stack and checks the dashboard numbers. Every setting can also be given as an environment variable `EAD_<NAME>` (for example `EAD_PROFILE=quick`).
 
 Tested 2026-12-10 headlessly on the team machine with `quick`: real LMD-2023 + real EVTX-ATTACK-SAMPLES + a stand-in BETH (no Kaggle token on that machine) – see `PRODUCT_STATUS.md` for timings.

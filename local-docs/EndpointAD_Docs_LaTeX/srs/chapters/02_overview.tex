@@ -1,0 +1,99 @@
+\section{Mô tả tổng quan}
+
+\subsection{Góc nhìn sản phẩm}
+EndpointAD Lab là sản phẩm độc lập, không thay thế SIEM hay EDR thương mại. Hệ thống hoạt động theo mô hình \emph{tính trước -- phục vụ sau}: pipeline học máy ngoại tuyến đọc các bộ dữ liệu công khai, chuẩn hóa, huấn luyện, đánh giá và xuất \emph{artifact} có phiên bản; API nghiệp vụ nạp artifact vào cơ sở dữ liệu và phục vụ dashboard; dịch vụ chấm điểm trực tuyến dùng các mô hình đã huấn luyện để chấm điểm sự kiện mới gửi tới qua API hoặc qua phiên phát lại. Nhà cung cấp LLM bên ngoài chỉ được gọi để diễn giải cảnh báo, không tham gia quyết định nhãn (BR-09). Hình~\ref{fig:context} mô tả ngữ cảnh hệ thống.
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  node distance=1.2cm and 1.6cm,
+  sys/.style={draw=uitblue,very thick,rounded corners=4pt,fill=uitblue!6,minimum width=5.4cm,minimum height=3.6cm,align=center},
+  ext/.style={draw,rounded corners=3pt,fill=gray!8,minimum width=3.2cm,minimum height=1.1cm,align=center,font=\small},
+  act/.style={draw,rounded corners=3pt,fill=orange!10,minimum width=3.2cm,minimum height=1.1cm,align=center,font=\small},
+  arr/.style={-{Latex[length=2.2mm]},thick},
+  lab/.style={font=\scriptsize,align=center,fill=white,inner sep=1pt}]
+\node[sys] (S) {\textbf{EndpointAD Lab}\\[2pt]\small Pipeline ML ngoại tuyến\\\small ML Service (FastAPI)\\\small API nghiệp vụ (Spring Boot)\\\small Dashboard (React)\\\small PostgreSQL};
+\node[act,left=2.4cm of S,yshift=1.1cm] (AN) {ANALYST / VIEWER\\(trình duyệt)};
+\node[act,left=2.4cm of S,yshift=-1.1cm] (AD) {ADMIN\\(trình duyệt)};
+\node[act,above=1.1cm of S] (RS) {RESEARCHER\\(CLI pipeline)};
+\node[ext,right=2.4cm of S,yshift=1.3cm] (DS) {Kho dữ liệu công khai\\Kaggle · GitHub};
+\node[ext,right=2.4cm of S,yshift=-0.1cm] (LLM) {Nhà cung cấp LLM\\(HTTPS API)};
+\node[ext,right=2.4cm of S,yshift=-1.5cm] (LS) {Log Sender\\(script gửi log)};
+\draw[arr] (AN) -- node[lab,above]{Xem, lọc, điều tra,\\phát lại, upload} (S.west|-AN);
+\draw[arr] (AD) -- node[lab,below]{Quản lý tài khoản,\\nạp artifact} (S.west|-AD);
+\draw[arr] (RS) -- node[lab,right]{Chạy ETL, huấn luyện,\\xuất artifact} (S);
+\draw[arr] (DS) -- node[lab,above]{Tải thủ công\\(MAN-DATA)} (S.east|-DS);
+\draw[arr,<->] (S.east|-LLM) -- node[lab,above]{Diễn giải top-$k$} (LLM);
+\draw[arr] (LS) -- node[lab,below]{POST /ingest} (S.east|-LS);
+\end{tikzpicture}}
+\caption{Sơ đồ ngữ cảnh hệ thống EndpointAD Lab (Context Diagram)}\label{fig:context}
+\end{figure}
+
+\subsection{Chức năng chính}
+\begin{longtable}{|L{0.27\linewidth}|L{0.5\linewidth}|L{0.12\linewidth}|}
+\caption{Nhóm chức năng và mục tiêu}\label{tab:features}\\
+\hline
+\hd{Nhóm} & \hd{Kết quả chính} & \hd{Mục tiêu}\\ \hline
+\endfirsthead
+\hline
+\hd{Nhóm} & \hd{Kết quả chính} & \hd{Mục tiêu}\\ \hline
+\endhead
+3.1 Xác thực và phân quyền (AUT) & Ba vai trò ADMIN, ANALYST, VIEWER; phiên JWT; kiểm tra quyền phía máy chủ & G-01, G-03\\ \hline
+3.2 Thu nhận và chuẩn hóa dữ liệu (DAT) & Benchmark \code{EndpointAD-Bench}: schema chung, cửa sổ, chia tập, khử trùng lặp, cấy tấn công, kiểm tra rò rỉ, datasheet & G-02, G-03\\ \hline
+3.3 Huấn luyện và đánh giá mô hình (MDL) & 6 mô hình + ensemble, ngưỡng chọn trên validation, metric và đường cong theo 3 kịch bản, 3 seed & G-02\\ \hline
+3.4 Giải thích và ánh xạ ATT\&CK (XAI) & SHAP top-5, technique ứng viên, diễn giải LLM có kiểm tra bám sát & G-01, G-02\\ \hline
+3.5 Tiếp nhận và chấm điểm (ING) & Nạp artifact, API nhận log, chấm điểm trực tuyến có dự phòng, tạo cảnh báo, đẩy thời gian thực & G-01\\ \hline
+3.6 Phát lại dữ liệu (RPL) & Phiên phát lại tập kiểm tra có điều khiển tốc độ và chèn kịch bản tấn công & G-01\\ \hline
+3.7--3.14 Dashboard (OVR, ALT, HST, CMP, ATK, UPL, BEN, SET) & 11 trang: tổng quan, cảnh báo, chi tiết, host, so sánh mô hình, heatmap ATT\&CK, phát lại, upload, benchmark, đăng nhập, cài đặt & G-01, G-02\\ \hline
+\end{longtable}
+
+\subsection{Lớp người dùng và đặc điểm}
+Trong phạm vi bản phát hành 1 tuần (Mục 1.4, quy tắc BR-10), hệ thống phân định lớp người dùng và tác nhân như sau:
+
+\begin{longtable}{|L{0.27\linewidth}|L{0.63\linewidth}|}
+\caption{Phân loại lớp người dùng và tác nhân hệ thống}\label{tab:users}\\
+\hline
+\hd{Lớp người dùng / Tác nhân} & \hd{Đặc điểm, trách nhiệm và quyền hạn}\\ \hline
+\endfirsthead
+\hline
+\hd{Lớp người dùng / Tác nhân} & \hd{Đặc điểm, trách nhiệm và quyền hạn}\\ \hline
+\endhead
+ANALYST -- Đặc điểm & Người phân tích bảo mật (trong demo: thành viên nhóm hoặc giảng viên). Có kiến thức cơ bản về log hệ điều hành, MITRE ATT\&CK và đọc biểu đồ. Người dùng chính của dashboard.\\ \hline
+ANALYST -- Trách nhiệm & Theo dõi tổng quan; điều tra cảnh báo (xem log gốc, điểm từng mô hình, SHAP, diễn giải LLM); phân loại cảnh báo (xác nhận, đóng, báo động giả); so sánh mô hình; điều khiển phiên phát lại và chèn tấn công; upload tệp CSV để phân tích; xuất CSV.\\ \hline
+ANALYST -- Quyền hạn & Đọc mọi dữ liệu nghiệp vụ; cập nhật trạng thái cảnh báo; tạo phiên phát lại và job upload. Không quản lý tài khoản, không nạp artifact, không đổi cài đặt hệ thống.\\ \hline
+VIEWER -- Đặc điểm và quyền & Người xem (ví dụ giảng viên khi tự thao tác). Chỉ đọc các trang dashboard; không cập nhật cảnh báo, không phát lại, không upload, không xuất dữ liệu.\\ \hline
+ADMIN -- Đặc điểm và trách nhiệm & Thành viên nhóm phụ trách vận hành. Có toàn bộ quyền của ANALYST; quản lý tài khoản (tạo, khóa, đặt lại mật khẩu); nạp artifact học máy; chỉnh ngưỡng mức độ và cài đặt hệ thống.\\ \hline
+Khách chưa đăng nhập & Chỉ truy cập trang đăng nhập và endpoint kiểm tra sức khỏe \code{/actuator/health}. Không xem được dữ liệu nào.\\ \hline
+RESEARCHER (tác nhân ngoại tuyến) & Thành viên nhóm chạy pipeline Python qua dòng lệnh (CLI) trên máy cá nhân hoặc Google Colab: ETL, huấn luyện, đánh giá, xuất artifact. Không cần tài khoản web; mọi thao tác được ghi vào \code{manifest.json} của lần chạy.\\ \hline
+ML Service (tác nhân hệ thống) & Dịch vụ FastAPI nội bộ, chỉ nhận yêu cầu từ API nghiệp vụ trong mạng Docker. Tải mô hình từ thư mục artifact; trả điểm, nhãn và SHAP; gọi LLM khi được yêu cầu. Không truy cập trực tiếp cơ sở dữ liệu.\\ \hline
+Log Sender (tác nhân hệ thống) & Script \code{log_sender.py} hoặc client bất kỳ có API token loại \code{INGEST}; chỉ được gọi \code{POST /api/v1/ingest}. Không đọc được dữ liệu.\\ \hline
+Nhà cung cấp LLM (tác nhân ngoài) & Dịch vụ LLM qua HTTPS (mặc định Gemini API; dự phòng Groq/OpenRouter -- TBD-02). Chỉ nhận dữ liệu đã tối giản (không có thông tin định danh thật), trả văn bản diễn giải.\\ \hline
+\end{longtable}
+
+\subsection{Môi trường vận hành}
+Hệ thống chạy cục bộ trên một máy tính của nhóm bằng Docker Compose (Docker Engine/Docker Desktop bản ổn định hiện hành), cấu hình tối thiểu 4 nhân CPU, 16 GiB RAM, 20 GiB dung lượng trống; không bắt buộc GPU. Người dùng truy cập bằng Google Chrome, Microsoft Edge hoặc Mozilla Firefox (hai phiên bản ổn định gần nhất), độ phân giải tối thiểu 1366$\times$768; trình diễn khuyến nghị 1920$\times$1080.
+
+Pipeline học máy chạy bằng Python 3.12 trên máy cá nhân hoặc Google Colab. Notebook \code{pipeline/notebooks/EndpointAD_full_pipeline.ipynb} chạy toàn bộ: tải dữ liệu, kiểm tra, gộp benchmark, huấn luyện, xuất và kiểm tra artifact, rồi nạp vào dashboard. Mọi mô hình (kể cả DeepLog, LSTM) huấn luyện trên CPU; huấn luyện trên toàn bộ LMD-2023 cần khoảng 24 GiB RAM nên khuyến nghị Colab High-RAM, sau đó tải artifact về máy chạy hệ thống. Kết nối Internet chỉ cần khi tải dữ liệu, cài đặt phụ thuộc và gọi LLM; khi mất Internet, mọi chức năng trừ diễn giải LLM mới vẫn hoạt động (NFR-REL-001).
+
+\subsection{Ràng buộc thiết kế và triển khai}
+Các ràng buộc sau đã được chốt và là bắt buộc:
+\begin{itemize}
+  \item \textbf{Công nghệ:} API nghiệp vụ dùng Java 21 và Spring Boot 3.x (Spring Web, Spring Security, Spring JDBC/\code{JdbcTemplate}, Spring WebSocket/STOMP, Flyway); dịch vụ chấm điểm dùng Python 3.12 và FastAPI (cùng phiên bản thư viện với lúc huấn luyện để nạp được mô hình); frontend dùng React 18 + TypeScript + Vite, thư viện giao diện shadcn/ui (Tailwind CSS) và Apache ECharts; cơ sở dữ liệu PostgreSQL 16; đóng gói bằng Docker Compose. Lựa chọn này tận dụng thế mạnh Java/Spring Boot của nhóm (R-03).
+  \item \textbf{Dữ liệu:} chỉ dùng dữ liệu công khai (BR-01); không phát hành lại dữ liệu thô (BR-02); dữ liệu thô không được commit vào kho mã nguồn.
+  \item \textbf{Đánh giá:} nhãn và metadata nguồn không được làm đặc trưng (BR-03); ngưỡng chỉ chọn trên validation (BR-04); chia theo thời gian hoặc theo host (BR-05).
+  \item \textbf{Trình diễn an toàn:} mọi số liệu trên dashboard lấy từ artifact đã đóng băng (BR-08); chấm điểm trực tuyến phải có dự phòng điểm tính sẵn (FR-ING-004).
+  \item \textbf{Bí mật:} khóa API LLM và mật khẩu cơ sở dữ liệu chỉ nằm trong tệp \code{.env} phía máy chủ, không nằm trong mã frontend, log hay dữ liệu xuất (NFR-SEC-002).
+  \item \textbf{Thời gian:} toàn bộ phạm vi High phải hoàn thành trước mốc đóng băng mã 22:00 ngày 30/11/2026 (Planning, cổng G4).
+\end{itemize}
+
+\subsection{Tài liệu cho người dùng}
+Hệ thống phải đi kèm: (1) tệp \code{README.md} hướng dẫn cài đặt, cấu hình \code{.env}, chạy \code{docker compose up}, tài khoản mặc định và cách nạp artifact; (2) hướng dẫn chạy pipeline (\code{local-docs/TEAM_SETUP_TRAINING_GUIDE.md}, \code{DATA_GUIDE.md}, \code{TRAINING_GUIDE.md} và notebook Colab) gồm lệnh tải dữ liệu, gộp, huấn luyện, đánh giá, xuất và nạp artifact; (3) tài liệu OpenAPI sinh tự động tại \code{/swagger-ui.html}; (4) \code{datasheet.md} của benchmark mô tả nguồn, giấy phép, thống kê, ánh xạ ATT\&CK và giới hạn; (5) trang ``Giới thiệu'' trong dashboard giải thích ý nghĩa điểm bất thường, mức độ, ngưỡng, các metric và giới hạn của dữ liệu cấy.
+
+Tài liệu phải nêu rõ: điểm bất thường là \emph{xếp hạng tương đối} theo mô hình đã huấn luyện trên dữ liệu công khai, không phải xác suất bị tấn công; diễn giải LLM là \emph{gợi ý} có thể sai và luôn phải đối chiếu SHAP.
+
+\subsection{Giả định và phụ thuộc}
+Hệ thống được xây dựng dựa trên các giả định: (A1) BETH tải được từ Kaggle bằng tài khoản cá nhân; (A2) LMD-2023 tải được từ kho GitHub của tác giả hoặc liên kết ngoài được dẫn từ kho đó (kiểm tra 12/2026: thư mục Google Drive của tác giả, tệp \code{LMD-2023.rar}; script \code{scripts/fetch_datasets.py} tải và giải nén tự động) -- nếu không, áp dụng phương án ATLASv2 (TBD-01, MAN-DATA-003); (A3) EVTX-ATTACK-SAMPLES được dùng theo giấy phép GPL-3.0 và chỉ phân phối lại script xử lý; (A4) nhà cung cấp LLM có thể thay đổi tên mô hình, hạn mức (quota) và hành vi API -- hệ thống phải cho phép cấu hình nhà cung cấp/mô hình qua biến môi trường và hoạt động khi không có LLM; (A5) mẫu tấn công cấy được ghi trên môi trường khác với dữ liệu nền, nên có thể để lại dấu hiệu nhận biết nguồn -- được kiểm soát bằng FR-DAT-010.
+
+Phụ thuộc bên ngoài: thư viện scikit-learn, PyOD, XGBoost, PyTorch, SHAP, drain3, python-evtx (hoặc tương đương), pandas/pyarrow; Spring Boot và hệ sinh thái; React, ECharts. Phiên bản cụ thể được cố định trong \code{requirements.txt}, \code{pom.xml}, \code{package-lock.json} và được ghi vào \code{manifest.json} (NFR-REP-001).
+\clearpage

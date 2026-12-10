@@ -1,0 +1,19 @@
+digraph G { rankdir=TB; nodesep=0.3; ranksep=0.32;
+  node [fontname="TeX Gyre Termes", fontsize=11.5, shape=box, style="rounded,filled", fillcolor="#F6F9FD", color="#003366"];
+  edge [fontname="TeX Gyre Termes", fontsize=10, arrowsize=0.7];
+  s [shape=circle, label="", width=0.2, style=filled, fillcolor=black];
+  e [shape=doublecircle, label="", width=0.16, style=filled, fillcolor=black];
+  a1 [label="ANALYST chọn kịch bản, tốc độ, chế độ chấm điểm"];
+  a2 [label="Hệ thống tạo phiên READY (chỉ split test)"];
+  a3 [label="Play: phát sự kiện theo Δt/tốc độ"];
+  a4 [label="Chấm điểm (ML Service / dự phòng)"];
+  d1 [shape=diamond, label="s ≥ τ_ens?", fillcolor="#FFF7E6"];
+  a5 [label="Tạo/cập nhật cảnh báo, gán mức độ"];
+  a6 [label="Đẩy WebSocket → dashboard cập nhật"];
+  d2 [shape=diamond, label="ANALYST bấm\nChèn tấn công?", fillcolor="#FFF7E6"];
+  a7 [label="Chèn chuỗi sự kiện technique đã chọn\nvào thời điểm mô phỏng hiện tại"];
+  d3 [shape=diamond, label="Hết dữ liệu\nhoặc Stop?", fillcolor="#FFF7E6"];
+  s -> a1 -> a2 -> a3 -> a4 -> d1; d1 -> a5 [label="có"]; d1 -> a6 [label="không"]; a5 -> a6;
+  a6 -> d2; d2 -> a7 [label="có"]; a7 -> a4; d2 -> d3 [label="không"];
+  d3 -> a3 [label="không"]; d3 -> e [label="có"];
+}

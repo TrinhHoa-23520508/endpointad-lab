@@ -1,0 +1,917 @@
+\section{Danh mục bước thủ công}
+
+Bảng~\ref{tab:mansummary} là bảng theo dõi tổng hợp; cột ``Trạng thái'' được cập nhật mỗi tối. Các mục 4.1--4.7 đặc tả chi tiết từng bước theo cùng cấu trúc: người phụ trách, thời điểm, điều kiện trước, lý do phải làm thủ công, các bước, đầu ra, tiêu chí hoàn thành, phương án dự phòng, liên kết SRS và công việc bị chặn.
+
+{\small
+\begin{longtable}{|L{0.128\linewidth}|L{0.275\linewidth}|L{0.092\linewidth}|L{0.128\linewidth}|L{0.147\linewidth}|L{0.055\linewidth}|}
+\caption{Bảng theo dõi bước thủ công}\label{tab:mansummary}\\
+\hline
+\hd{Mã} & \hd{Bước} & \hd{Mức} & \hd{Phụ trách} & \hd{Thời điểm} & \hd{Xong} \\ \hline
+\endfirsthead
+\hline
+\hd{Mã} & \hd{Bước} & \hd{Mức} & \hd{Phụ trách} & \hd{Thời điểm} & \hd{Xong} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+MAN-ACC-001 & Tạo kho mã nguồn và phân quyền & Bắt buộc & TV3 (A: TN) & D1 08:00--09:00 & \cbox \\ \hline
+MAN-ACC-002 & Tài khoản Kaggle và API token & Bắt buộc & TV1 & D1 08:00--09:00 & \cbox \\ \hline
+MAN-ACC-003 & Khóa API LLM và chốt nhà cung cấp (TBD-02) & Bắt buộc & TV2 (A: TN) & D1 tạo khóa; chốt trước D2 12:00 & \cbox \\ \hline
+MAN-ACC-004 & Tạo và phân phối tệp .env & Bắt buộc & TV3 & D1 trước 12:00 & \cbox \\ \hline
+MAN-ACC-005 & Cài Docker và cấp tài nguyên & Bắt buộc & Mọi thành viên & D1 trước 12:00 & \cbox \\ \hline
+MAN-ACC-006 & Chuẩn bị Google Colab cho mô hình học sâu & Khuyến nghị & TV2 & D2 & \cbox \\ \hline
+MAN-DATA-001 & Tải BETH & Bắt buộc & TV1 & D1 09:00--11:00 & \cbox \\ \hline
+MAN-DATA-002 & Xác định, tải và kiểm tra LMD-2023 (chốt TBD-01) & Bắt buộc & TV1 (A: TN) & D1 09:00 -- hạn chót 18:00 & \cbox \\ \hline
+MAN-DATA-003 & Kích hoạt phương án dự phòng ATLASv2 & Có điều kiện & TV1 (A: TN) & D1 18:00 -- D2 12:00 (chỉ khi TBD-01 chọn ATLASv2) & \cbox \\ \hline
+MAN-DATA-004 & Lấy EVTX-ATTACK-SAMPLES & Bắt buộc & TV1 & D1 09:00--11:00 & \cbox \\ \hline
+MAN-DATA-005 & Ghi checksum và nguồn gốc dữ liệu & Bắt buộc & TV1 & D1 trước 18:00 & \cbox \\ \hline
+MAN-DATA-006 & Lưu trữ và chia sẻ dữ liệu thô nội bộ & Khuyến nghị & TV1 & D1 & \cbox \\ \hline
+MAN-REV-001 & Rà soát ánh xạ schema từng nguồn & Bắt buộc & TV1 (C: TV2) & D2 sáng & \cbox \\ \hline
+MAN-REV-002 & Duyệt bảng ánh xạ ATT\&CK & Bắt buộc & TV2 (A: TN) & D2 tối -- D3 sáng & \cbox \\ \hline
+MAN-REV-003 & Chốt danh sách technique cho T3 (TBD-03) & Bắt buộc & TV2 (A: TN) & D2 22:00 & \cbox \\ \hline
+MAN-REV-004 & Kiểm tra nhãn ngẫu nhiên & Khuyến nghị & TV1 & D2 & \cbox \\ \hline
+MAN-REV-005 & Quyết định theo kết quả kiểm tra rò rỉ & Bắt buộc & TN (C: TV1, TV2) & D3 & \cbox \\ \hline
+MAN-REV-006 & Duyệt chính sách chia tập & Bắt buộc & TV1 (A: TN) & D2 & \cbox \\ \hline
+MAN-EXP-001 & Chốt cấu hình thực nghiệm & Bắt buộc & TV2 (A: TN) & D2 12:00 & \cbox \\ \hline
+MAN-EXP-002 & Giám sát huấn luyện mô hình chuỗi & Bắt buộc & TV2 & D3 & \cbox \\ \hline
+MAN-EXP-003 & Kiểm tra tính hợp lý của kết quả & Bắt buộc & TN (C: TV2) & D4 & \cbox \\ \hline
+MAN-EXP-004 & Kiểm chứng diễn giải LLM bằng người đọc & Bắt buộc & TV2 + TV4 & D4--D5 & \cbox \\ \hline
+MAN-EXP-005 & Chốt mốc phân mức độ (TBD-05) & Bắt buộc & TN (C: TV2, TV4) & D4 22:00 & \cbox \\ \hline
+MAN-EXP-006 & Đóng băng kết quả & Bắt buộc & TN & D5 22:00 (cổng G3) & \cbox \\ \hline
+MAN-EXP-007 & Chọn kịch bản trình diễn & Bắt buộc & TV4 (C: TV2) & D5 & \cbox \\ \hline
+MAN-SYS-001 & Ký duyệt hợp đồng API và artifact & Bắt buộc & TV3 (C: TV2, TV4; A: TN) & D1 12:00 (cổng G0) & \cbox \\ \hline
+MAN-SYS-002 & Đánh giá giao diện bằng người dùng thử & Bắt buộc & TV4 & D6 sáng & \cbox \\ \hline
+MAN-SYS-003 & Kiểm tra trình duyệt và máy chiếu & Bắt buộc & TV4 & D6 & \cbox \\ \hline
+MAN-SYS-004 & Chạy thử trên máy sạch & Bắt buộc & TV3 & D6 chiều & \cbox \\ \hline
+MAN-SYS-005 & Rà soát bí mật và dữ liệu trước khi phát hành & Bắt buộc & TV3 (A: TN) & D6 21:00 và ngay trước khi nộp & \cbox \\ \hline
+MAN-SYS-006 & Review chéo phần mã trọng yếu & Khuyến nghị & Theo cặp (TV1$\leftrightarrow$TV2, TV3$\leftrightarrow$TV4) & D3--D5, trong từng pull request & \cbox \\ \hline
+MAN-ADV-001 & Đặt lịch demo với giảng viên & Bắt buộc & TN & D1 (gửi email); demo dự kiến D2--D3 & \cbox \\ \hline
+MAN-ADV-002 & Trình bày demo và ghi biên bản góp ý & Bắt buộc & TN + cả nhóm & Theo lịch MAN-ADV-001 & \cbox \\ \hline
+MAN-ADV-003 & Cập nhật SRS theo góp ý & Bắt buộc & TN & Trong 24 giờ sau MAN-ADV-002 & \cbox \\ \hline
+MAN-ADV-004 & Xác nhận yêu cầu nộp bài & Bắt buộc & TN & D2 & \cbox \\ \hline
+MAN-DOC-001 & Điền thông tin trang bìa (TBD-04) & Bắt buộc & TV4 & D2 & \cbox \\ \hline
+MAN-DOC-002 & Viết và duyệt báo cáo đồ án & Bắt buộc & Cả nhóm (A: TN) & D6 -- D7 sáng & \cbox \\ \hline
+MAN-DOC-003 & Chụp ảnh màn hình dashboard & Bắt buộc & TV4 & D6 & \cbox \\ \hline
+MAN-DOC-004 & Quay video demo dự phòng & Bắt buộc & TV4 (C: TV3) & D6 tối & \cbox \\ \hline
+MAN-DOC-005 & Tổng duyệt trình bày & Bắt buộc & Cả nhóm & D7 sáng (2 lần) & \cbox \\ \hline
+MAN-DOC-006 & Nộp bài và xác nhận & Bắt buộc & TN & D7 trước hạn chót & \cbox \\ \hline
+\end{longtable}
+}
+
+\subsection{Tài khoản, bí mật và môi trường (ACC)}
+Các bước cần danh tính thật của thành viên, chấp nhận điều khoản dịch vụ hoặc tạo/giữ bí mật. Không công cụ tự động nào được phép làm thay vì liên quan tới tài khoản cá nhân và trách nhiệm bảo mật.
+
+\subsubsection{MAN-ACC-001 - Tạo kho mã nguồn và phân quyền}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TV3 (A: TN)}
+\srow{Thời điểm / hạn chót}{D1 08:00--09:00}
+\srow{Điều kiện trước}{Mọi thành viên có tài khoản GitHub.}
+\srow{Vì sao phải thủ công}{Cần quyền sở hữu tài khoản tổ chức/cá nhân và quyết định ai được ghi vào nhánh chính.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Tạo kho \textbf{riêng tư} \code{endpointad-lab} với cấu trúc thư mục \code{pipeline/}, \code{ml-service/}, \code{api/}, \code{web/}, \code{docs/}, \code{tools/}, \code{configs/}.
+\item Mời 3 thành viên với quyền Write; bật bảo vệ nhánh \code{main} (bắt buộc pull request, 1 người duyệt).
+\item Thêm \code{.gitignore} chặn \code{.env}, \code{data/}, \code{artifacts/}, \code{*.parquet}, \code{*.evtx}, \code{*.joblib}, \code{*.pt}.
+\item Đưa hai tài liệu SRS và Planning (mã LaTeX) vào \code{docs/}.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{URL kho, ảnh chụp cài đặt bảo vệ nhánh.}
+\srow{Tiêu chí hoàn thành}{Cả 4 thành viên clone và push được nhánh tính năng; push trực tiếp vào \code{main} bị chặn.}
+\srow{Phương án dự phòng}{Nếu bảo vệ nhánh không dùng được với gói miễn phí cho kho riêng tư: quy ước bằng văn bản ``không push thẳng main'' và TN kiểm tra lịch sử hằng tối.}
+\srow{Liên kết SRS}{NFR-MNT-002, NFR-SEC-002, NFR-DAT-001}
+\srow{Công việc bị chặn}{Mọi công việc mã nguồn}
+\end{spectable}
+
+\subsubsection{MAN-ACC-002 - Tài khoản Kaggle và API token}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TV1}
+\srow{Thời điểm / hạn chót}{D1 08:00--09:00}
+\srow{Điều kiện trước}{Có email cá nhân.}
+\srow{Vì sao phải thủ công}{Tải dữ liệu Kaggle yêu cầu tài khoản cá nhân đã xác minh và token gắn với danh tính.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Đăng nhập \url{https://www.kaggle.com}, xác minh tài khoản nếu được yêu cầu.
+\item Vào \url{https://www.kaggle.com/settings/api}, tạo API token mới.
+\item Lưu token theo một trong hai cách: biến môi trường \code{KAGGLE_API_TOKEN}, hoặc tệp \code{~/.kaggle/kaggle.json} (cách cũ) với quyền \code{chmod 600}.
+\item Kiểm tra bằng \code{kaggle datasets list -s beth}; không chia sẻ token qua kênh chat nhóm.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Lệnh kiểm tra chạy thành công (ảnh chụp không lộ token).}
+\srow{Tiêu chí hoàn thành}{TV1 tải được tệp bất kỳ của BETH bằng CLI hoặc trình duyệt.}
+\srow{Phương án dự phòng}{Tải thủ công bằng nút Download trên trang dataset nếu CLI lỗi.}
+\srow{Liên kết SRS}{FR-DAT-001; MAN-DATA-001}
+\srow{Công việc bị chặn}{MAN-DATA-001}
+\end{spectable}
+
+\subsubsection{MAN-ACC-003 - Khóa API LLM và chốt nhà cung cấp (TBD-02)}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TV2 (A: TN)}
+\srow{Thời điểm / hạn chót}{D1 tạo khóa; chốt trước D2 12:00}
+\srow{Điều kiện trước}{Tài khoản Google (hoặc Groq/OpenRouter).}
+\srow{Vì sao phải thủ công}{Khóa API gắn với tài khoản và điều khoản sử dụng của nhà cung cấp; hạn mức thực tế chỉ xem được trong bảng điều khiển của chính tài khoản đó.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Tạo khóa trong Google AI Studio (Gemini API). Ghi lại tên mô hình chính xác từ bảng điều khiển, không chép từ bài hướng dẫn cũ vì tên mô hình thay đổi thường xuyên.
+\item Mở trang hạn mức (rate limit) của dự án trong AI Studio, ghi lại RPM/RPD hiện hành của mô hình đã chọn vào \code{docs/llm_quota.md}.
+\item Tính nhu cầu: 50 diễn giải $\times$ 3 kịch bản = 150 lời gọi tạo sẵn + dự phòng 100 lời gọi khi demo; xác nhận nằm trong hạn mức ngày.
+\item Tạo khóa dự phòng ở một nhà cung cấp thứ hai (Groq hoặc OpenRouter) và thử một lời gọi.
+\item Ghi quyết định vào Phụ lục F của SRS (TBD-02) và vào \code{.env} (MAN-ACC-004).
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{\code{docs/llm_quota.md}; quyết định TBD-02.}
+\srow{Tiêu chí hoàn thành}{Một lời gọi thử thành công qua ML Service với khóa chính và với khóa dự phòng.}
+\srow{Phương án dự phòng}{Không có khóa nào dùng được: tắt FR-XAI-003 (Medium), giữ SHAP; ghi rõ trong báo cáo.}
+\srow{Liên kết SRS}{FR-XAI-003, FR-XAI-004, NFR-SEC-002, TBD-02}
+\srow{Công việc bị chặn}{FR-XAI-003 (bước \code{llm-precompute})}
+\end{spectable}
+
+\subsubsection{MAN-ACC-004 - Tạo và phân phối tệp .env}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TV3}
+\srow{Thời điểm / hạn chót}{D1 trước 12:00}
+\srow{Điều kiện trước}{MAN-ACC-001 xong.}
+\srow{Vì sao phải thủ công}{Giá trị bí mật phải do con người tạo, giữ và trao tay qua kênh an toàn; không được sinh trong mã hoặc lưu trong kho.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Sao chép \code{.env.example} thành \code{.env} (mẫu tại Phụ lục A.1).
+\item Sinh \code{JWT_SECRET} và \code{ANON_KEY} bằng \code{openssl rand -base64 48}; sinh \code{INGEST_TOKEN} bằng \code{openssl rand -hex 24}.
+\item Đặt mật khẩu cho ba tài khoản khởi tạo (\code{SEED_ADMIN_PASSWORD}, \code{SEED_ANALYST_PASSWORD}, \code{SEED_VIEWER_PASSWORD}) tối thiểu 10 ký tự có chữ và số.
+\item Gửi \code{.env} cho thành viên qua kênh riêng tư (tin nhắn trực tiếp tự hủy hoặc trình quản lý mật khẩu), không gửi vào nhóm chat chung, không commit.
+\item Ghi ngày tạo và người giữ vào \code{docs/secrets_owner.md} (không ghi giá trị).
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{\code{.env} trên máy từng thành viên; \code{docs/secrets_owner.md}.}
+\srow{Tiêu chí hoàn thành}{\code{docker compose config} không báo thiếu biến; \code{git status} không hiển thị \code{.env}.}
+\srow{Phương án dự phòng}{Lộ bí mật: tạo lại toàn bộ giá trị, thu hồi khóa LLM cũ, ghi sự cố.}
+\srow{Liên kết SRS}{FR-AUT-004, FR-DAT-005, FR-ING-002, NFR-SEC-001, NFR-SEC-002}
+\srow{Công việc bị chặn}{Khởi động hệ thống}
+\end{spectable}
+
+\subsubsection{MAN-ACC-005 - Cài Docker và cấp tài nguyên}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{Mọi thành viên}
+\srow{Thời điểm / hạn chót}{D1 trước 12:00}
+\srow{Điều kiện trước}{Quyền quản trị máy cá nhân.}
+\srow{Vì sao phải thủ công}{Cài phần mềm hệ thống cần quyền quản trị và thao tác trên máy của từng người.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Cài Docker Desktop (Windows/macOS) hoặc Docker Engine + Compose plugin (Linux) bản ổn định hiện hành.
+\item Windows: bật WSL2; tạo tệp \code{.wslconfig} trong thư mục người dùng với \code{memory=8GB} trở lên cho máy 16 GiB.
+\item Kiểm tra \code{docker compose version} và chạy \code{docker run hello-world}.
+\item Ghi phiên bản Docker, hệ điều hành, RAM vào bảng môi trường của nhóm.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Bảng môi trường 4 máy.}
+\srow{Tiêu chí hoàn thành}{Mỗi máy chạy được \code{hello-world}; máy demo có $\ge$ 16 GiB RAM.}
+\srow{Phương án dự phòng}{Máy yếu: chỉ chạy \code{web} + \code{api} trỏ tới \code{db}/\code{ml} trên máy demo trong cùng mạng LAN.}
+\srow{Liên kết SRS}{NFR-AVL-001, NFR-PRT-001}
+\srow{Công việc bị chặn}{Chạy hệ thống cục bộ}
+\end{spectable}
+
+\subsubsection{MAN-ACC-006 - Chuẩn bị Google Colab cho mô hình học sâu}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Khuyến nghị}
+\srow{Người phụ trách}{TV2}
+\srow{Thời điểm / hạn chót}{D2}
+\srow{Điều kiện trước}{Tài khoản Google; benchmark đã tạo (cửa sổ).}
+\srow{Vì sao phải thủ công}{Phiên Colab gắn với tài khoản cá nhân, cần đăng nhập, chọn GPU và giữ phiên bằng thao tác người.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Tạo thư mục Drive riêng tư \code{EndpointAD/}; tải \code{windows.parquet}, từ điển key và cấu hình.
+\item Mở notebook \code{pipeline/notebooks/train_sequence.ipynb}, chọn runtime GPU, ghi loại GPU vào \code{manifest.json}.
+\item Chạy thử 1 epoch DeepLog để ước lượng thời gian mỗi seed.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Ước lượng thời gian huấn luyện.}
+\srow{Tiêu chí hoàn thành}{Một epoch chạy xong và lưu checkpoint lên Drive.}
+\srow{Phương án dự phòng}{Không có GPU: giảm số cửa sổ train (lấy mẫu theo host) và ghi lệch cấu hình.}
+\srow{Liên kết SRS}{FR-MDL-003, FR-MDL-007}
+\srow{Công việc bị chặn}{MAN-EXP-002}
+\end{spectable}
+
+\subsection{Thu thập dữ liệu công khai (DATA)}
+Các bộ dữ liệu phải được tải bằng tài khoản của thành viên sau khi đọc và chấp nhận điều kiện sử dụng. Môi trường tự động của nhóm (CI, trợ lý AI) không có quyền và không nên tự chấp nhận giấy phép thay con người.
+
+\subsubsection{MAN-DATA-001 - Tải BETH}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TV1}
+\srow{Thời điểm / hạn chót}{D1 09:00--11:00}
+\srow{Điều kiện trước}{MAN-ACC-002 xong.}
+\srow{Vì sao phải thủ công}{Phải đọc và chấp nhận điều khoản trên trang dataset bằng tài khoản cá nhân.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Mở \url{https://www.kaggle.com/datasets/katehighnam/beth-dataset}, đọc mô tả, giấy phép và yêu cầu trích dẫn; ghi lại vào \code{docs/data_sources.md}.
+\item Tải về (CLI: \code{kaggle datasets download -d katehighnam/beth-dataset -p data/raw/beth --unzip}).
+\item Xác nhận có ba tệp \code{labelled_training_data.csv}, \code{labelled_validation_data.csv}, \code{labelled_testing_data.csv}; ghi số dòng (\code{wc -l}).
+\item Tính SHA-256 và thêm vào \code{data/raw/CHECKSUMS.txt} (MAN-DATA-005).
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Ba tệp trong \code{data/raw/beth/}; số dòng; checksum.}
+\srow{Tiêu chí hoàn thành}{Bước \code{ingest --source beth} chạy qua kiểm tra tồn tại và checksum.}
+\srow{Phương án dự phòng}{Kaggle lỗi: dùng bản do thành viên khác tải và đối chiếu checksum.}
+\srow{Liên kết SRS}{FR-DAT-001, BR-01}
+\srow{Công việc bị chặn}{Track L, kịch bản T2}
+\end{spectable}
+
+\subsubsection{MAN-DATA-002 - Xác định, tải và kiểm tra LMD-2023 (chốt TBD-01)}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TV1 (A: TN)}
+\srow{Thời điểm / hạn chót}{D1 09:00 -- hạn chót 18:00}
+\srow{Điều kiện trước}{Tài khoản GitHub.}
+\srow{Vì sao phải thủ công}{Vị trí tải và điều kiện sử dụng của LMD-2023 chưa được xác minh tự động (chỉ có tham chiếu trong bài báo); cần người đọc README, giấy phép, theo liên kết ngoài và quyết định có dùng được hay không.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Mở kho \url{https://github.com/ChristosSmiliotopoulos/Lateral-Movement-Dataset--LMD_Collections} (tham chiếu [28] trong bài báo IJIS 2023). Đọc README, mục giấy phép và mọi điều kiện (ví dụ yêu cầu trích dẫn, gửi email xin quyền).
+\item Xác định bản \textbf{LMD-2023} dạng CSV đã gán nhãn (và EVTX nếu có). Nếu dữ liệu nằm ở liên kết ngoài (Google Drive, OneDrive, Zenodo, IEEE DataPort...), tải về \code{data/raw/lmd2023/}.
+\item Giải nén; kiểm tra tên cột nhãn và giá trị \code{Normal}/\code{EoRS}/\code{EoHT}; đếm số dòng theo lớp và so với bài báo (Normal 1.611.637; EoRS 110.746; EoHT 30.507).
+\item Ghi kết quả vào \code{docs/data_sources.md}: URL thật, ngày tải, giấy phép, chênh lệch số dòng (nếu có).
+\item Trước 18:00 D1, TN chốt TBD-01: \emph{Dùng LMD-2023} hoặc \emph{Chuyển ATLASv2} (MAN-DATA-003). Cập nhật Phụ lục F của SRS.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Dữ liệu trong \code{data/raw/lmd2023/}; quyết định TBD-01 bằng văn bản.}
+\srow{Tiêu chí hoàn thành}{Bước \code{ingest --source lmd2023} chạy được; số dòng theo lớp lệch $\le$ 1\% hoặc có giải thích.}
+\srow{Phương án dự phòng}{Không tải được hoặc giấy phép không cho phép dùng: chuyển MAN-DATA-003 ngay, không chờ quá 18:00 D1. Có thể gửi email xin dữ liệu cho tác giả song song nhưng không phụ thuộc vào phản hồi.}
+\srow{Liên kết SRS}{FR-DAT-002, TBD-01, Gate G1}
+\srow{Công việc bị chặn}{Track W, kịch bản T1, T3; cổng G1}
+\end{spectable}
+
+\subsubsection{MAN-DATA-003 - Kích hoạt phương án dự phòng ATLASv2}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Có điều kiện}
+\srow{Người phụ trách}{TV1 (A: TN)}
+\srow{Thời điểm / hạn chót}{D1 18:00 -- D2 12:00 (chỉ khi TBD-01 chọn ATLASv2)}
+\srow{Điều kiện trước}{TBD-01 = Chuyển ATLASv2.}
+\srow{Vì sao phải thủ công}{Quyết định thay nguồn dữ liệu ảnh hưởng toàn bộ kịch bản T1/T3 và phải do trưởng nhóm chịu trách nhiệm; tải dữ liệu từ nguồn mới cần đọc điều kiện sử dụng.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Đọc bài ATLASv2 (arXiv:2401.01341) và trang phát hành dữ liệu; chọn \textbf{một} kịch bản single-host (s1--s4).
+\item Chỉ tải phần log Sysmon/Security của kịch bản đó và tệp nhãn (danh sách EventRecordID độc hại).
+\item Báo TV2 cập nhật cấu hình \code{ingest --source atlasv2 --scenario s1}; cập nhật FR-DAT-002 theo Phụ lục I.3 của SRS.
+\item Kiểm tra lại danh sách technique T3 (MAN-REV-003) vì technique ``đã thấy'' sẽ thay đổi.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Dữ liệu ATLASv2 tối thiểu; bản SRS cập nhật.}
+\srow{Tiêu chí hoàn thành}{Hợp đồng đầu ra \code{lmd_raw.parquet} (đổi tên nguồn) được đáp ứng.}
+\srow{Phương án dự phòng}{ATLASv2 cũng không dùng được: thu hẹp track W thành chỉ EVTX-ATTACK-SAMPLES + nền benign tối thiểu, chấp nhận T1 N/A và ghi rõ hạn chế.}
+\srow{Liên kết SRS}{FR-DAT-002, TBD-01, R-11}
+\srow{Công việc bị chặn}{Track W}
+\end{spectable}
+
+\subsubsection{MAN-DATA-004 - Lấy EVTX-ATTACK-SAMPLES}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TV1}
+\srow{Thời điểm / hạn chót}{D1 09:00--11:00}
+\srow{Điều kiện trước}{Có git.}
+\srow{Vì sao phải thủ công}{Cần người đọc và chấp nhận giấy phép GPL-3.0, ghi commit cụ thể để tái lập và quyết định không phân phối lại trong kho của nhóm.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item \code{git clone --depth 1 https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES data/raw/evtx_attack}.
+\item Ghi \code{git rev-parse HEAD} vào \code{docs/data_sources.md}; đọc LICENSE (GPL-3.0).
+\item Liệt kê thư mục theo tactic và tệp \code{.evtx}; xuất danh sách ra \code{configs/evtx_inventory.csv} để dùng cho MAN-REV-002/003.
+\item Xác nhận thư mục \code{data/} nằm trong \code{.gitignore}.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Bản clone; commit hash; \code{evtx_inventory.csv}.}
+\srow{Tiêu chí hoàn thành}{Bước \code{ingest --source evtx_attack} đọc được tối thiểu 1 tệp thuộc mỗi technique ứng viên.}
+\srow{Phương án dự phòng}{Một tệp không đọc được: bỏ tệp đó, chọn tệp khác cùng technique.}
+\srow{Liên kết SRS}{FR-DAT-003, BR-02, NFR-DAT-001}
+\srow{Công việc bị chặn}{MAN-REV-002, MAN-REV-003}
+\end{spectable}
+
+\subsubsection{MAN-DATA-005 - Ghi checksum và nguồn gốc dữ liệu}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TV1}
+\srow{Thời điểm / hạn chót}{D1 trước 18:00}
+\srow{Điều kiện trước}{MAN-DATA-001, 002 (hoặc 003), 004 xong.}
+\srow{Vì sao phải thủ công}{Bằng chứng nguồn gốc (ai tải, từ đâu, khi nào, giấy phép gì) là trách nhiệm học thuật của nhóm.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Chạy \code{sha256sum} cho mọi tệp nguồn, lưu vào \code{data/raw/CHECKSUMS.txt} (tệp này được commit, dữ liệu thì không).
+\item Hoàn thiện \code{docs/data_sources.md}: tên, URL, ngày tải, người tải, giấy phép, yêu cầu trích dẫn, commit (nếu là git).
+\item Gửi CHECKSUMS cho các thành viên để đối chiếu khi họ tải lại.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{\code{CHECKSUMS.txt}; \code{data_sources.md}.}
+\srow{Tiêu chí hoàn thành}{Pipeline kiểm checksum thành công trên 2 máy khác nhau.}
+\srow{Phương án dự phòng}{--}
+\srow{Liên kết SRS}{FR-DAT-011, NFR-REP-001}
+\srow{Công việc bị chặn}{Cổng G1}
+\end{spectable}
+
+\subsubsection{MAN-DATA-006 - Lưu trữ và chia sẻ dữ liệu thô nội bộ}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Khuyến nghị}
+\srow{Người phụ trách}{TV1}
+\srow{Thời điểm / hạn chót}{D1}
+\srow{Điều kiện trước}{MAN-DATA-005 xong.}
+\srow{Vì sao phải thủ công}{Chia sẻ dữ liệu có giấy phép hạn chế phải giữ trong phạm vi nhóm; cần người cấu hình quyền truy cập.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Tạo thư mục Drive riêng tư chỉ chia sẻ cho 4 thành viên; tải lên bản nén dữ liệu thô.
+\item Tắt chia sẻ bằng liên kết công khai; kiểm tra lại bằng trình duyệt ẩn danh.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Thư mục nội bộ.}
+\srow{Tiêu chí hoàn thành}{Người ngoài nhóm không mở được liên kết.}
+\srow{Phương án dự phòng}{Dùng ổ USB nội bộ.}
+\srow{Liên kết SRS}{BR-02, NFR-DAT-001}
+\srow{Công việc bị chặn}{--}
+\end{spectable}
+
+\subsection{Rà soát và quyết định về dữ liệu (REV)}
+Các quyết định cần phán đoán chuyên môn và chịu trách nhiệm học thuật: ánh xạ trường, ánh xạ ATT\&CK, chọn kỹ thuật cho T3, xử lý khi phát hiện rò rỉ. Script chỉ đưa ra bằng chứng; con người ký duyệt.
+
+\subsubsection{MAN-REV-001 - Rà soát ánh xạ schema từng nguồn}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TV1 (C: TV2)}
+\srow{Thời điểm / hạn chót}{D2 sáng}
+\srow{Điều kiện trước}{Bước \code{normalize} chạy xong.}
+\srow{Vì sao phải thủ công}{Chỉ con người mới đánh giá được ánh xạ có đúng ngữ nghĩa hay không (ví dụ \code{target} của EventID 10 là \code{TargetImage}).}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Lấy ngẫu nhiên 20 bản ghi mỗi nguồn (seed 42) bằng \code{tools/sample_events.py}.
+\item Đối chiếu từng trường với bản gốc theo Bảng ``Schema endpoint\_event'' của SRS (Mục 4.6).
+\item Ghi sai lệch vào \code{docs/reviews/schema_review.md}; sửa ánh xạ và chạy lại.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{\code{schema_review.md} có chữ ký (tên, ngày).}
+\srow{Tiêu chí hoàn thành}{0 sai lệch ở trường bắt buộc; sai lệch còn lại được ghi giải thích.}
+\srow{Phương án dự phòng}{--}
+\srow{Liên kết SRS}{FR-DAT-004, Mục 4.6 SRS}
+\srow{Công việc bị chặn}{Huấn luyện chính thức}
+\end{spectable}
+
+\subsubsection{MAN-REV-002 - Duyệt bảng ánh xạ ATT\&CK}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TV2 (A: TN)}
+\srow{Thời điểm / hạn chót}{D2 tối -- D3 sáng}
+\srow{Điều kiện trước}{MAN-DATA-004 xong; bản nháp \code{configs/evtx_technique_map.csv} và \code{configs/attack_rules.yaml}.}
+\srow{Vì sao phải thủ công}{Gán technique là phán đoán chuyên môn bảo mật; sai ánh xạ làm heatmap và kết quả T3 sai nghĩa.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Với mỗi tệp mẫu: mở trang technique tương ứng trên \url{https://attack.mitre.org}, đọc mô tả và mục Detection; xác nhận tệp thể hiện đúng technique (dựa trên tên thư mục/tệp và nội dung sự kiện).
+\item Với mỗi luật heuristic: kiểm tra trên ít nhất 3 sự kiện thật khớp luật; gán mức tin cậy \code{LOW}.
+\item Ghi người duyệt và ngày vào cột \code{reviewed_by}, \code{reviewed_at}; xóa dòng không chắc chắn.
+\item Tải catalog ATT\&CK cục bộ (tên, tactic) cho các technique đã dùng vào \code{configs/attack_catalog.json}.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Hai tệp cấu hình đã duyệt; catalog cục bộ.}
+\srow{Tiêu chí hoàn thành}{100\% dòng có người duyệt; không technique nào thiếu trong catalog.}
+\srow{Phương án dự phòng}{Không chắc về một tệp: loại khỏi thư viện tấn công.}
+\srow{Liên kết SRS}{FR-DAT-003, FR-XAI-002, BR-12}
+\srow{Công việc bị chặn}{FR-DAT-009, FR-ATK-001..002}
+\end{spectable}
+
+\subsubsection{MAN-REV-003 - Chốt danh sách technique cho T3 (TBD-03)}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TV2 (A: TN)}
+\srow{Thời điểm / hạn chót}{D2 22:00}
+\srow{Điều kiện trước}{MAN-REV-002 xong; TBD-01 đã chốt.}
+\srow{Vì sao phải thủ công}{Chọn ``kỹ thuật chưa thấy'' là quyết định thiết kế thí nghiệm, ảnh hưởng trực tiếp tới câu hỏi nghiên cứu RQ3.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Bắt đầu từ danh sách đề xuất: T1003.001, T1059.001, T1053.005, T1218.011, T1047.
+\item Loại technique trùng với nhãn LMD-2023 (T1210, T1550.002, T1550.003) hoặc với nguồn thay thế nếu dùng ATLASv2.
+\item Giữ technique có tệp mẫu chứa sự kiện Sysmon với Event ID xuất hiện trong dữ liệu nền (Bảng ``Ánh xạ Event ID Sysmon'' của SRS).
+\item Chốt 4--6 technique; cập nhật \code{configs/bench.yaml} và Phụ lục F của SRS.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Danh sách T3 chính thức.}
+\srow{Tiêu chí hoàn thành}{Bước \code{inject} không báo \code{INJECTION_TECHNIQUE_SEEN}.}
+\srow{Phương án dự phòng}{Ít hơn 4 technique hợp lệ: chấp nhận 3 và ghi hạn chế.}
+\srow{Liên kết SRS}{FR-DAT-009, FR-ATK-002, TBD-03}
+\srow{Công việc bị chặn}{Kịch bản T3}
+\end{spectable}
+
+\subsubsection{MAN-REV-004 - Kiểm tra nhãn ngẫu nhiên}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Khuyến nghị}
+\srow{Người phụ trách}{TV1}
+\srow{Thời điểm / hạn chót}{D2}
+\srow{Điều kiện trước}{Benchmark đã chuẩn hóa.}
+\srow{Vì sao phải thủ công}{Nhãn công khai có thể nhiễu; cần người đọc sự kiện để nhận biết nhiễu nghiêm trọng.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Mỗi nguồn: lấy 30 sự kiện dương và 30 sự kiện âm ngẫu nhiên.
+\item Đánh giá ``hợp lý / đáng ngờ / không rõ'' cho từng sự kiện; ghi vào \code{docs/reviews/label_review.md}.
+\item Nếu $>$ 20\% sự kiện dương bị đánh giá ``đáng ngờ'', báo TN để ghi hạn chế trong datasheet.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{\code{label_review.md}.}
+\srow{Tiêu chí hoàn thành}{Có kết luận cho mỗi nguồn.}
+\srow{Phương án dự phòng}{--}
+\srow{Liên kết SRS}{FR-DAT-011, Phụ lục H.3 SRS}
+\srow{Công việc bị chặn}{--}
+\end{spectable}
+
+\subsubsection{MAN-REV-005 - Quyết định theo kết quả kiểm tra rò rỉ}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TN (C: TV1, TV2)}
+\srow{Thời điểm / hạn chót}{D3}
+\srow{Điều kiện trước}{Bước \code{leakage-check} chạy xong.}
+\srow{Vì sao phải thủ công}{Khi bộ phân loại nhận ra dữ liệu cấy, cần con người quyết định giảm thiểu, chấp nhận kèm cảnh báo hay bỏ T3 -- đây là quyết định về tính trung thực của kết quả.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Đọc \code{leakage_report.json}: AUC, top đặc trưng phân biệt.
+\item PASS ($\le$ 0,75): ký xác nhận. WARN (0,75--0,90): ghi hạn chế vào datasheet. FAIL ($>$ 0,90): yêu cầu biện pháp giảm thiểu (chuẩn hóa định dạng trường, căn khoảng cách thời gian theo phân bố nền) rồi chạy lại.
+\item Nếu vẫn FAIL: bật \code{leakage_flag=true}, ghi rõ trong báo cáo và trên dashboard; không tuyên bố kết quả T3 là bằng chứng mạnh.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Kết luận có chữ ký trong \code{docs/reviews/leakage_decision.md}.}
+\srow{Tiêu chí hoàn thành}{Kết luận hiển thị đúng trên trang Benchmark.}
+\srow{Phương án dự phòng}{--}
+\srow{Liên kết SRS}{FR-DAT-010, FR-BEN-002, BR-06}
+\srow{Công việc bị chặn}{Đóng băng kết quả T3}
+\end{spectable}
+
+\subsubsection{MAN-REV-006 - Duyệt chính sách chia tập}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TV1 (A: TN)}
+\srow{Thời điểm / hạn chót}{D2}
+\srow{Điều kiện trước}{Bước \code{split} chạy xong (hoặc báo \code{SPLIT_INFEASIBLE}).}
+\srow{Vì sao phải thủ công}{Cách chia tập quyết định tính hợp lệ của toàn bộ thực nghiệm; khi chia theo thời gian không khả thi, cần người chọn phương án.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Đọc \code{split_report.json}: khoảng thời gian, tỷ lệ dương mỗi split, chính sách đã dùng.
+\item Xác nhận không giao nhau thời gian (LMD) và không trùng host (BETH).
+\item Nếu \code{SPLIT_INFEASIBLE}: chọn số khối thời gian khác (ví dụ 20 khối) hoặc chấp nhận validation ít mẫu dương và dùng chính sách P2; ghi quyết định.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Biên bản duyệt split.}
+\srow{Tiêu chí hoàn thành}{Kiểm thử toàn vẹn \code{test_split_disjoint} chạy xanh.}
+\srow{Phương án dự phòng}{--}
+\srow{Liên kết SRS}{FR-DAT-007, BR-05, NFR-REP-002}
+\srow{Công việc bị chặn}{Huấn luyện chính thức}
+\end{spectable}
+
+\subsection{Thực nghiệm và đóng băng kết quả (EXP)}
+Các bước giám sát huấn luyện, kiểm tra tính hợp lý của số liệu, kiểm chứng diễn giải LLM và đóng băng kết quả. Đây là điểm kiểm soát chống ``kết quả đẹp nhưng sai''.
+
+\subsubsection{MAN-EXP-001 - Chốt cấu hình thực nghiệm}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TV2 (A: TN)}
+\srow{Thời điểm / hạn chót}{D2 12:00}
+\srow{Điều kiện trước}{Benchmark v0.}
+\srow{Vì sao phải thủ công}{Ngân sách thời gian và lựa chọn siêu tham số là quyết định của nhóm, phải chốt trước khi xem kết quả test để tránh điều chỉnh theo test.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Rà \code{configs/exp.yaml} so với Bảng ``Mô hình và siêu tham số mặc định'' của SRS.
+\item Chốt ngân sách: $\le$ 30 phút/seed cho mô hình chuỗi; seed \{13, 42, 2026\}.
+\item Commit cấu hình với thông điệp \code{exp: freeze config v1}; mọi thay đổi sau đó phải ghi lý do.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Commit cấu hình.}
+\srow{Tiêu chí hoàn thành}{\code{manifest.json} của các lần chạy chính thức trỏ tới commit này.}
+\srow{Phương án dự phòng}{--}
+\srow{Liên kết SRS}{FR-MDL-002, FR-MDL-003, FR-MDL-007, BR-04}
+\srow{Công việc bị chặn}{Chạy chính thức}
+\end{spectable}
+
+\subsubsection{MAN-EXP-002 - Giám sát huấn luyện mô hình chuỗi}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TV2}
+\srow{Thời điểm / hạn chót}{D3}
+\srow{Điều kiện trước}{MAN-ACC-006, MAN-EXP-001 xong.}
+\srow{Vì sao phải thủ công}{Phiên Colab có thể ngắt; cần người theo dõi, lưu checkpoint và chạy lại seed lỗi.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Chạy lần lượt DeepLog và LSTM có giám sát cho 3 seed; lưu checkpoint sau mỗi epoch lên Drive.
+\item Theo dõi đường loss/AUC-PR validation; ghi seed nào bị \code{TIMEOUT}.
+\item Tải trọng số về \code{artifacts/} và chạy bước \code{evaluate} trên máy chính.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Trọng số 3 seed; nhật ký huấn luyện.}
+\srow{Tiêu chí hoàn thành}{Có kết quả ít nhất 2/3 seed cho mỗi mô hình chuỗi.}
+\srow{Phương án dự phòng}{Hết thời gian: dùng 1 seed và ghi \code{n_seeds=1}.}
+\srow{Liên kết SRS}{FR-MDL-003, FR-MDL-007}
+\srow{Công việc bị chặn}{Ensemble đầy đủ}
+\end{spectable}
+
+\subsubsection{MAN-EXP-003 - Kiểm tra tính hợp lý của kết quả}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TN (C: TV2)}
+\srow{Thời điểm / hạn chót}{D4}
+\srow{Điều kiện trước}{\code{metrics.json} bản đầu.}
+\srow{Vì sao phải thủ công}{Kết quả ``quá đẹp'' thường là dấu hiệu rò rỉ; chỉ con người có thể nghi ngờ và điều tra đúng chỗ.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Nếu bất kỳ mô hình nào có F1 $\ge$ 0,99 hoặc AUC-ROC $\ge$ 0,999: kiểm tra danh sách đặc trưng (BR-03), tỷ lệ trùng (biến thể dedup), split.
+\item So sánh với baseline đơn giản: nếu mô hình học sâu thua Random Forest rõ rệt, kiểm tra cài đặt nhưng không ``chỉnh cho thắng''.
+\item So sánh định tính với số liệu công bố (BETH: AUC tốt nhất 0,850 với Isolation Forest; LMD-2023: Extra Trees F1 99,41\% trên thiết lập khác) và ghi lý do khác biệt.
+\item Chạy \code{tools/verify_metrics.py}; ký xác nhận trong \code{docs/reviews/results_sanity.md}.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{\code{results_sanity.md}.}
+\srow{Tiêu chí hoàn thành}{Mọi bất thường đều có giải thích hoặc đã sửa.}
+\srow{Phương án dự phòng}{--}
+\srow{Liên kết SRS}{FR-MDL-006, NFR-REP-002, CN.04.1}
+\srow{Công việc bị chặn}{MAN-EXP-006}
+\end{spectable}
+
+\subsubsection{MAN-EXP-004 - Kiểm chứng diễn giải LLM bằng người đọc}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TV2 + TV4}
+\srow{Thời điểm / hạn chót}{D4--D5}
+\srow{Điều kiện trước}{Bước \code{llm-precompute} chạy xong.}
+\srow{Vì sao phải thủ công}{LLM có thể diễn giải sai hoặc bịa; trước khi trình diễn, người phải đọc và xác nhận các diễn giải sẽ xuất hiện trên màn hình.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Đọc diễn giải của 10 cảnh báo dự kiến trình diễn và 10 cảnh báo ngẫu nhiên trong top-50.
+\item Với mỗi diễn giải: đánh dấu Đúng / Sai một phần / Sai so với log gốc và SHAP.
+\item Nếu $>$ 30\% Sai: sửa mẫu lời nhắc (tăng \code{prompt_version}) và tạo lại; ghi số liệu vào báo cáo (cùng chỉ số bám sát).
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{\code{docs/reviews/llm_review.md}.}
+\srow{Tiêu chí hoàn thành}{Mọi cảnh báo dùng trong kịch bản demo có diễn giải được đánh giá Đúng.}
+\srow{Phương án dự phòng}{Tắt LLM cho cảnh báo có diễn giải sai; chỉ hiển thị SHAP.}
+\srow{Liên kết SRS}{FR-XAI-003, FR-XAI-004, BR-09}
+\srow{Công việc bị chặn}{Kịch bản demo}
+\end{spectable}
+
+\subsubsection{MAN-EXP-005 - Chốt mốc phân mức độ (TBD-05)}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TN (C: TV2, TV4)}
+\srow{Thời điểm / hạn chót}{D4 22:00}
+\srow{Điều kiện trước}{Có phân bố biên $m$ trên test.}
+\srow{Vì sao phải thủ công}{Mốc mức độ là quyết định trình bày, cần cân nhắc số cảnh báo Critical hợp lý cho người xem.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Xem histogram $m$ theo kịch bản (\code{tools/plot_margin.py}).
+\item Mục tiêu: Critical chiếm khoảng 5--15\% số cảnh báo; nếu lệch, đề xuất mốc mới.
+\item Ghi quyết định vào Phụ lục F (TBD-05) và đặt mặc định trong cấu hình.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Mốc chính thức.}
+\srow{Tiêu chí hoàn thành}{Cảnh báo có phân bố mức độ hợp lý trên trang Tổng quan.}
+\srow{Phương án dự phòng}{Giữ mặc định 0,25/0,5/0,75.}
+\srow{Liên kết SRS}{FR-ING-005, FR-SET-001, TBD-05}
+\srow{Công việc bị chặn}{Nạp artifact cuối}
+\end{spectable}
+
+\subsubsection{MAN-EXP-006 - Đóng băng kết quả}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TN}
+\srow{Thời điểm / hạn chót}{D5 22:00 (cổng G3)}
+\srow{Điều kiện trước}{MAN-EXP-003 ký xác nhận; MAN-REV-005 có kết luận.}
+\srow{Vì sao phải thủ công}{Đóng băng là cam kết của nhóm rằng số liệu báo cáo không bị chỉnh sau đó; cần người chịu trách nhiệm thực hiện.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Chạy \code{make reproduce} lần cuối; chạy \code{tools/validate_artifact.py}.
+\item Tạo tag Git \code{results-v1}; lưu \code{<run_id>.tar.gz} và SHA-256 lên thư mục nội bộ.
+\item Ghi \code{run_id} vào báo cáo, SRS (Lịch sử phiên bản nếu có thay đổi) và trang Giới thiệu.
+\item Nạp artifact vào hệ thống demo (FR-ING-001) và kiểm tra NFR-DAT-002.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Tag \code{results-v1}; artifact đã nạp.}
+\srow{Tiêu chí hoàn thành}{\code{check_dashboard_consistency.py} khớp 100\%.}
+\srow{Phương án dự phòng}{Nếu phát hiện lỗi sau đóng băng: tạo \code{results-v2} kèm ghi chú thay đổi, không sửa đè.}
+\srow{Liên kết SRS}{FR-MDL-009, FR-ING-001, BR-08, NFR-DAT-002}
+\srow{Công việc bị chặn}{Viết chương Thực nghiệm; cổng G3}
+\end{spectable}
+
+\subsubsection{MAN-EXP-007 - Chọn kịch bản trình diễn}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TV4 (C: TV2)}
+\srow{Thời điểm / hạn chót}{D5}
+\srow{Điều kiện trước}{Artifact cuối đã nạp.}
+\srow{Vì sao phải thủ công}{Câu chuyện trình diễn cần người chọn khoảnh khắc dễ hiểu và đáng tin.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Chọn 1 đoạn phát lại T1 có cảnh báo Critical rõ ràng (ghi phần trăm Seek).
+\item Chọn 2 kịch bản chèn tấn công (một được phát hiện, một bị bỏ sót -- để trung thực).
+\item Chọn 3 cảnh báo có SHAP và diễn giải đã kiểm chứng (MAN-EXP-004).
+\item Viết kịch bản lời nói 5 phút gắn với từng thao tác.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{\code{docs/demo_script.md}.}
+\srow{Tiêu chí hoàn thành}{Tổng duyệt theo kịch bản không vấp.}
+\srow{Phương án dự phòng}{--}
+\srow{Liên kết SRS}{FR-RPL-001, FR-RPL-002, CN.07.1}
+\srow{Công việc bị chặn}{MAN-DOC-005}
+\end{spectable}
+
+\subsection{Hệ thống, giao diện và an toàn phát hành (SYS)}
+Các bước chốt hợp đồng giữa các nhóm con, đánh giá giao diện bằng mắt người, chạy thử trên máy sạch và rà soát bí mật trước khi đẩy mã/nộp bài.
+
+\subsubsection{MAN-SYS-001 - Ký duyệt hợp đồng API và artifact}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TV3 (C: TV2, TV4; A: TN)}
+\srow{Thời điểm / hạn chót}{D1 12:00 (cổng G0)}
+\srow{Điều kiện trước}{Bản nháp OpenAPI từ Mục 5.3 SRS.}
+\srow{Vì sao phải thủ công}{Hợp đồng giữa ba nhóm con là thỏa thuận giữa người với người; mỗi bên phải xác nhận đã hiểu và chấp nhận.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item TV3 xuất \code{docs/openapi.yaml} từ Bảng ``Hợp đồng REST'' và ví dụ JSON trong SRS.
+\item TV4 xác nhận đủ dữ liệu cho 11 trang; TV2 xác nhận hợp đồng artifact (Mục 4.8) và \code{/predict}.
+\item Ba người ghi tên vào \code{docs/contracts_signoff.md}; sinh mock server (ví dụ Prism) cho frontend.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{\code{openapi.yaml} đã ký.}
+\srow{Tiêu chí hoàn thành}{Frontend gọi mock được cho trang Tổng quan và Cảnh báo.}
+\srow{Phương án dự phòng}{--}
+\srow{Liên kết SRS}{Mục 4.8, Mục 5.3 SRS}
+\srow{Công việc bị chặn}{Phát triển song song FE/BE/ML}
+\end{spectable}
+
+\subsubsection{MAN-SYS-002 - Đánh giá giao diện bằng người dùng thử}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TV4}
+\srow{Thời điểm / hạn chót}{D6 sáng}
+\srow{Điều kiện trước}{Giao diện hoàn chỉnh với dữ liệu thật.}
+\srow{Vì sao phải thủ công}{Tiêu chí ``dễ dùng, đẹp mắt'' chỉ đánh giá được bằng người thật.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Mời 3 người không tham gia làm giao diện (thành viên khác hoặc bạn cùng lớp).
+\item Giao nhiệm vụ: ``Tìm cảnh báo nghiêm trọng nhất và cho biết vì sao nó bị đánh dấu''; bấm giờ, đếm số lần bấm.
+\item Rà checklist thị giác: căn lề, màu mức độ kèm chữ, trạng thái tải/rỗng/lỗi, chế độ tối/sáng, độ tương phản.
+\item Sửa các lỗi chặn trước 18:00 D6.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{\code{docs/reviews/ux_review.md}.}
+\srow{Tiêu chí hoàn thành}{3/3 người hoàn thành trong $\le$ 60 giây (NFR-USB-001).}
+\srow{Phương án dự phòng}{--}
+\srow{Liên kết SRS}{NFR-USB-001, NFR-USB-002}
+\srow{Công việc bị chặn}{Cổng G4}
+\end{spectable}
+
+\subsubsection{MAN-SYS-003 - Kiểm tra trình duyệt và máy chiếu}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TV4}
+\srow{Thời điểm / hạn chót}{D6}
+\srow{Điều kiện trước}{Giao diện hoàn chỉnh.}
+\srow{Vì sao phải thủ công}{Cần quan sát bằng mắt trên nhiều trình duyệt, độ phân giải và thiết bị trình chiếu thật.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Mở 11 trang trên Chrome, Edge, Firefox ở 1366$\times$768 và 1920$\times$1080.
+\item Thử với máy chiếu/màn hình phòng học nếu có; kiểm tra chế độ tối có đủ tương phản khi chiếu.
+\item Ghi lỗi hiển thị và sửa.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Bảng kiểm tra 3 trình duyệt $\times$ 2 độ phân giải.}
+\srow{Tiêu chí hoàn thành}{Không lỗi chặn.}
+\srow{Phương án dự phòng}{Chiếu bằng chế độ sáng nếu chế độ tối khó nhìn.}
+\srow{Liên kết SRS}{NFR-CMP-001, FR-SET-002}
+\srow{Công việc bị chặn}{Cổng G4}
+\end{spectable}
+
+\subsubsection{MAN-SYS-004 - Chạy thử trên máy sạch}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TV3}
+\srow{Thời điểm / hạn chót}{D6 chiều}
+\srow{Điều kiện trước}{Mã ở trạng thái ứng viên đóng băng.}
+\srow{Vì sao phải thủ công}{Chỉ chạy thật trên máy khác mới phát hiện được phụ thuộc ẩn (tệp cục bộ, biến môi trường quên).}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Trên máy thành viên chưa từng chạy: \code{git clone}, đặt \code{.env}, sao chép artifact vào \code{artifacts/}.
+\item Chạy \code{docker compose up -d --build}; bấm giờ tới khi \code{/actuator/health} báo UP.
+\item Đăng nhập, nạp artifact, chạy kịch bản demo rút gọn; ghi mọi bước phải sửa tay vào README.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Thời gian khởi động; README cập nhật.}
+\srow{Tiêu chí hoàn thành}{Đạt NFR-AVL-001.}
+\srow{Phương án dự phòng}{Dùng máy demo chính và mang theo máy thứ hai đã chạy được làm dự phòng.}
+\srow{Liên kết SRS}{NFR-AVL-001, NFR-PRT-001}
+\srow{Công việc bị chặn}{Cổng G4}
+\end{spectable}
+
+\subsubsection{MAN-SYS-005 - Rà soát bí mật và dữ liệu trước khi phát hành}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TV3 (A: TN)}
+\srow{Thời điểm / hạn chót}{D6 21:00 và ngay trước khi nộp}
+\srow{Điều kiện trước}{Mã ở trạng thái đóng băng.}
+\srow{Vì sao phải thủ công}{Một lần lộ khóa hoặc dữ liệu có giấy phép là sự cố không thể thu hồi; cần người kiểm tra cuối cùng.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Chạy công cụ quét bí mật (ví dụ \code{gitleaks detect --source .}) trên toàn bộ lịch sử Git.
+\item Kiểm tra \code{git ls-files} không có \code{.env}, \code{*.csv} dữ liệu thô, \code{*.evtx}, \code{*.parquet}, \code{*.pt}.
+\item Tìm khóa LLM trong \code{web/dist/}: kết quả phải rỗng.
+\item Xem lại mọi ảnh chụp màn hình trong báo cáo/slide: không lộ token, khóa, đường dẫn cá nhân.
+\item Nếu phát hiện lộ: thu hồi khóa ngay (MAN-ACC-004), xóa khỏi lịch sử, ghi sự cố.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Biên bản rà soát.}
+\srow{Tiêu chí hoàn thành}{0 phát hiện.}
+\srow{Phương án dự phòng}{--}
+\srow{Liên kết SRS}{NFR-SEC-002, NFR-DAT-001, BR-02, BR-13}
+\srow{Công việc bị chặn}{Nộp bài; cổng G4}
+\end{spectable}
+
+\subsubsection{MAN-SYS-006 - Review chéo phần mã trọng yếu}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Khuyến nghị}
+\srow{Người phụ trách}{Theo cặp (TV1$\leftrightarrow$TV2, TV3$\leftrightarrow$TV4)}
+\srow{Thời điểm / hạn chót}{D3--D5, trong từng pull request}
+\srow{Điều kiện trước}{Có pull request.}
+\srow{Vì sao phải thủ công}{Lỗi logic ở tính metric, chuẩn hóa điểm, chia tập hoặc phân quyền khó phát hiện bằng kiểm thử tự động đơn lẻ.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Bắt buộc review: \code{split}, \code{calibrate}, \code{ensemble}, \code{evaluate}, \code{SecurityConfig}, \code{AlertStateMachine}, \code{ReplayService}.
+\item Người review đối chiếu với FR tương ứng trong SRS và ghi mã FR trong nhận xét.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Pull request có duyệt.}
+\srow{Tiêu chí hoàn thành}{Mọi tệp trong danh sách có ít nhất 1 duyệt.}
+\srow{Phương án dự phòng}{--}
+\srow{Liên kết SRS}{NFR-MNT-002, NFR-REP-002}
+\srow{Công việc bị chặn}{Hợp nhất vào main}
+\end{spectable}
+
+\subsection{Làm việc với giảng viên hướng dẫn (ADV)}
+Các bước giao tiếp, trình bày và nhận định hướng. Kết quả buổi làm việc được đưa vào SRS theo quy trình quản lý thay đổi.
+
+\subsubsection{MAN-ADV-001 - Đặt lịch demo với giảng viên}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TN}
+\srow{Thời điểm / hạn chót}{D1 (gửi email); demo dự kiến D2--D3}
+\srow{Điều kiện trước}{--}
+\srow{Vì sao phải thủ công}{Chỉ nhóm mới liên hệ và thống nhất lịch với giảng viên.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Gửi email theo mẫu Phụ lục A.3, đề xuất 2 khung giờ (D2 chiều hoặc D3 sáng) và hình thức (trực tiếp/trực tuyến).
+\item Đính kèm PDF tóm tắt đồ án và SRS (bản baseline).
+\item Xác nhận lại lịch trước 1 ngày.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Lịch demo đã xác nhận.}
+\srow{Tiêu chí hoàn thành}{Có phản hồi đồng ý của giảng viên.}
+\srow{Phương án dự phòng}{Giảng viên bận: gửi video demo ngắn và danh sách câu hỏi cần định hướng qua email.}
+\srow{Liên kết SRS}{R-01, TBD-07}
+\srow{Công việc bị chặn}{MAN-ADV-002}
+\end{spectable}
+
+\subsubsection{MAN-ADV-002 - Trình bày demo và ghi biên bản góp ý}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TN + cả nhóm}
+\srow{Thời điểm / hạn chót}{Theo lịch MAN-ADV-001}
+\srow{Điều kiện trước}{Cổng G2 đạt.}
+\srow{Vì sao phải thủ công}{Nhận định hướng, trả lời câu hỏi và cam kết thay đổi là hoạt động giữa người với người.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Trình bày 10 phút: vấn đề, dữ liệu gộp, mô hình, demo phát lại, câu hỏi định hướng.
+\item Hỏi rõ: (1) ưu tiên Linux hay Windows; (2) có dùng nhãn \code{sus} cho T2 (TBD-06); (3) mức đầu tư LLM; (4) yêu cầu định dạng báo cáo và tiêu chí chấm.
+\item Ghi biên bản theo mẫu Phụ lục A.4; gửi lại giảng viên xác nhận trong ngày.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Biên bản họp.}
+\srow{Tiêu chí hoàn thành}{TBD-06, TBD-07 có quyết định.}
+\srow{Phương án dự phòng}{--}
+\srow{Liên kết SRS}{TBD-06, TBD-07}
+\srow{Công việc bị chặn}{MAN-ADV-003}
+\end{spectable}
+
+\subsubsection{MAN-ADV-003 - Cập nhật SRS theo góp ý}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TN}
+\srow{Thời điểm / hạn chót}{Trong 24 giờ sau MAN-ADV-002}
+\srow{Điều kiện trước}{Biên bản họp.}
+\srow{Vì sao phải thủ công}{Thay đổi yêu cầu phải được người có thẩm quyền phân tích tác động và phê duyệt (Phụ lục I.3 SRS).}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Lập danh sách thay đổi; phân tích tác động bằng ma trận truy vết.
+\item Cập nhật FR/NFR/BR, Phụ lục F; thêm dòng Lịch sử phiên bản; biên dịch lại SRS.
+\item Thông báo nhóm các mã yêu cầu bị đổi.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{SRS phiên bản mới.}
+\srow{Tiêu chí hoàn thành}{Mọi thay đổi có dòng lịch sử phiên bản.}
+\srow{Phương án dự phòng}{--}
+\srow{Liên kết SRS}{Phụ lục I.3 SRS}
+\srow{Công việc bị chặn}{--}
+\end{spectable}
+
+\subsubsection{MAN-ADV-004 - Xác nhận yêu cầu nộp bài}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TN}
+\srow{Thời điểm / hạn chót}{D2}
+\srow{Điều kiện trước}{--}
+\srow{Vì sao phải thủ công}{Hình thức, hạn chót, nơi nộp là thông tin từ giảng viên/môn học, không suy đoán được.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Xác nhận: hạn chót, nơi nộp, định dạng (PDF/Word/LaTeX), có cần mã nguồn/video, giới hạn dung lượng, quy định trích dẫn và dùng công cụ AI.
+\item Ghi vào \code{docs/submission.md}; điều chỉnh lịch D6--D7 nếu cần.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{\code{submission.md}.}
+\srow{Tiêu chí hoàn thành}{Mọi mục có câu trả lời.}
+\srow{Phương án dự phòng}{Không có hướng dẫn: nộp PDF báo cáo, PDF SRS, liên kết kho riêng tư cấp quyền xem cho giảng viên và video.}
+\srow{Liên kết SRS}{MAN-DOC-006}
+\srow{Công việc bị chặn}{MAN-DOC-006}
+\end{spectable}
+
+\subsection{Tài liệu, trình diễn và nộp bài (DOC)}
+Các bước thể hiện quyền tác giả và trách nhiệm của nhóm: điền thông tin, viết và duyệt báo cáo, quay video, tổng duyệt, nộp.
+
+\subsubsection{MAN-DOC-001 - Điền thông tin trang bìa (TBD-04)}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TV4}
+\srow{Thời điểm / hạn chót}{D2}
+\srow{Điều kiện trước}{Thông tin môn học và MSSV.}
+\srow{Vì sao phải thủ công}{Thông tin cá nhân và môn học chỉ thành viên cung cấp được.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Mở \code{srs/main.tex}, \code{planning/main.tex} và tệp báo cáo; sửa các dòng có chú thích \code{TODO}: \code{\FacultyName}, \code{\FacultyShort}, \code{\CourseCode}, \code{\CourseName}, \code{\Lecturer}, \code{\GroupName}, \code{\Members}.
+\item Biên dịch lại bằng XeLaTeX hai lần; kiểm tra bìa và chân trang.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Ba tài liệu có bìa đầy đủ.}
+\srow{Tiêu chí hoàn thành}{Không còn chuỗi ``……'' trên bìa và chân trang.}
+\srow{Phương án dự phòng}{--}
+\srow{Liên kết SRS}{TBD-04}
+\srow{Công việc bị chặn}{MAN-DOC-006}
+\end{spectable}
+
+\subsubsection{MAN-DOC-002 - Viết và duyệt báo cáo đồ án}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{Cả nhóm (A: TN)}
+\srow{Thời điểm / hạn chót}{D6 -- D7 sáng}
+\srow{Điều kiện trước}{Kết quả đã đóng băng.}
+\srow{Vì sao phải thủ công}{Báo cáo thể hiện quyền tác giả, sự hiểu biết và trách nhiệm học thuật của nhóm; công cụ AI chỉ được hỗ trợ theo quy định của môn học.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Phân chương: Dữ liệu (TV1), Phương pháp và Thực nghiệm (TV2), Hệ thống (TV3), Giới thiệu/Kết luận/Hình ảnh (TV4).
+\item Mọi số liệu lấy từ artifact \code{results-v1}; mỗi bảng/hình ghi \code{run_id}.
+\item Trích dẫn đầy đủ nguồn dữ liệu (yêu cầu trích dẫn của BETH, LMD-2023, EVTX-ATTACK-SAMPLES) và bài báo.
+\item TN đọc toàn bộ, đối chiếu từng con số với \code{metrics.json}; ghi rõ hạn chế (Phụ lục H SRS).
+\item Khai báo việc dùng công cụ AI nếu môn học yêu cầu.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Báo cáo PDF.}
+\srow{Tiêu chí hoàn thành}{0 số liệu lệch artifact; đủ trích dẫn.}
+\srow{Phương án dự phòng}{--}
+\srow{Liên kết SRS}{NFR-REP-001, NFR-DAT-002, BR-08}
+\srow{Công việc bị chặn}{MAN-DOC-006}
+\end{spectable}
+
+\subsubsection{MAN-DOC-003 - Chụp ảnh màn hình dashboard}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TV4}
+\srow{Thời điểm / hạn chót}{D6}
+\srow{Điều kiện trước}{Artifact cuối đã nạp; MAN-SYS-005 đạt.}
+\srow{Vì sao phải thủ công}{Chọn khung hình minh họa có ý nghĩa và kiểm tra không lộ thông tin là việc của người.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Chụp 11 trang ở 1920$\times$1080, chế độ sáng cho bản in.
+\item Che hoặc tránh mọi token, đường dẫn cá nhân; đặt tên tệp theo trang.
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Thư mục \code{docs/screenshots/}.}
+\srow{Tiêu chí hoàn thành}{Đủ 11 trang, không lộ bí mật.}
+\srow{Phương án dự phòng}{--}
+\srow{Liên kết SRS}{Mục 5.1 SRS}
+\srow{Công việc bị chặn}{MAN-DOC-002}
+\end{spectable}
+
+\subsubsection{MAN-DOC-004 - Quay video demo dự phòng}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TV4 (C: TV3)}
+\srow{Thời điểm / hạn chót}{D6 tối}
+\srow{Điều kiện trước}{Kịch bản demo (MAN-EXP-007).}
+\srow{Vì sao phải thủ công}{Quay và lồng tiếng cần người thao tác và trình bày.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Quay toàn màn hình 5--7 phút theo \code{demo_script.md}, có giọng thuyết minh.
+\item Xuất MP4 1080p; kiểm tra âm thanh; lưu 2 nơi (Drive nhóm và USB).
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Video MP4.}
+\srow{Tiêu chí hoàn thành}{Video phát được trên máy khác.}
+\srow{Phương án dự phòng}{--}
+\srow{Liên kết SRS}{CN.07.1}
+\srow{Công việc bị chặn}{MAN-DOC-005}
+\end{spectable}
+
+\subsubsection{MAN-DOC-005 - Tổng duyệt trình bày}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{Cả nhóm}
+\srow{Thời điểm / hạn chót}{D7 sáng (2 lần)}
+\srow{Điều kiện trước}{Slide, video, hệ thống chạy ổn.}
+\srow{Vì sao phải thủ công}{Phân vai, canh giờ và luyện trả lời câu hỏi là kỹ năng của người trình bày.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Tổng duyệt 2 lần, bấm giờ; mỗi thành viên trình bày phần mình phụ trách.
+\item Luyện tình huống sự cố: tắt container \code{ml} giữa demo để chứng minh dự phòng (NFR-REL-001); mất mạng thì dùng diễn giải cache.
+\item Chuẩn bị câu trả lời cho câu hỏi dự kiến (Phụ lục C).
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Ghi chú tổng duyệt.}
+\srow{Tiêu chí hoàn thành}{Lần 2 đúng thời lượng, không vấp.}
+\srow{Phương án dự phòng}{Phát video dự phòng.}
+\srow{Liên kết SRS}{CN.07.1}
+\srow{Công việc bị chặn}{MAN-DOC-006}
+\end{spectable}
+
+\subsubsection{MAN-DOC-006 - Nộp bài và xác nhận}
+
+\begin{spectable}
+\srow{Mức bắt buộc}{Bắt buộc}
+\srow{Người phụ trách}{TN}
+\srow{Thời điểm / hạn chót}{D7 trước hạn chót}
+\srow{Điều kiện trước}{MAN-SYS-005, MAN-DOC-001, MAN-DOC-002 đạt.}
+\srow{Vì sao phải thủ công}{Hành vi nộp bài gắn với tài khoản sinh viên và trách nhiệm cá nhân.}
+\srow{Các bước thực hiện}{\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+\item Nộp theo \code{submission.md}: báo cáo PDF, SRS PDF, Planning PDF, liên kết kho (cấp quyền xem cho giảng viên), video.
+\item Tải lại từng tệp từ hệ thống nộp bài và mở thử.
+\item Chụp màn hình xác nhận nộp; gửi email thông báo cho giảng viên (nếu cần).
+\end{enumerate}}
+\srow{Đầu ra / bằng chứng}{Bằng chứng nộp.}
+\srow{Tiêu chí hoàn thành}{Mọi tệp mở được từ hệ thống nộp bài.}
+\srow{Phương án dự phòng}{Hệ thống nộp lỗi: gửi email kèm liên kết Drive trước hạn chót và chụp lại lỗi.}
+\srow{Liên kết SRS}{MAN-ADV-004}
+\srow{Công việc bị chặn}{--}
+\end{spectable}
+
+\clearpage

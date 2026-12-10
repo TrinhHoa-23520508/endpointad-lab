@@ -1,0 +1,33 @@
+digraph G {
+  rankdir=TB; nodesep=0.3; ranksep=0.55;
+  node [fontname="TeX Gyre Termes", fontsize=13, shape=record, style=filled, fillcolor="#F6F9FD", color="#003366"];
+  edge [fontname="TeX Gyre Termes", fontsize=10, arrowhead=none, color="#444444"];
+  User [label="{User|id: UUID\lusername: String\lpassword_hash: Secret\lrole: ADMIN/ANALYST/VIEWER\lenabled: Boolean\l}"];
+  Artifact [label="{ArtifactImport|run_id: String\lsha256: Hash\lcontract_version: String\lactive: Boolean\lstatus: Enum\l}"];
+  Model [label="{ModelRegistry|model_id: String\ltrack: W/L\lfamily: classic/sequence/ensemble\ltau: Float\lthreshold_policy: P1/P2\l}"];
+  Metric [label="{MetricResult|scenario: T1/T2/T3\lvariant: full/dedup\lmetric: String\lmean, std: Float\ln_seeds: Int\lstatus: OK/N_A\l}"];
+  Curve [label="{Curve|scenario, model_id\ltype: ROC/PR/CONF_GRID\lpoints: JSONB\l}"];
+  Event [label="{Event (endpoint_event)|event_uid: Hash\lts: Timestamp\lhost_id, user: String\los_family, log_channel\levent_category, event_code\lprocess_name, parent_process_name\lcommand_line, target, raw_message\llabel, label_source, split\lscenario: T1/T2/T3/LIVE/UPLOAD-*\l}"];
+  Pred [label="{Prediction|event_uid\lmodel_id\lscore_raw, score_norm: Float\lis_anomaly: Boolean\lscore_source: ONLINE/PRECOMPUTED\l}"];
+  Alert [label="{Alert|id: UUID\lhost_id, scenario\lfirst_ts, last_ts\levent_count, max_score\lseverity: Low..Critical\lstatus: NEW..FALSE_POSITIVE\l}"];
+  Expl [label="{Explanation|alert_id / event_uid\lshap_top5: JSONB\lllm_text: JSONB\lprompt_version, llm_model\lfaithfulness: Float\l}"];
+  Tech [label="{AttackTechnique|technique_id: T####(.###)\lname, tactic\l}"];
+  Cand [label="{AttackCandidate|event_uid\ltechnique_id\lconfidence: HIGH/MEDIUM/LOW\lsource\l}"];
+  Replay [label="{ReplaySession|id, owner\lscenario, speed\lscoring_mode\lstate, cursor\l}"];
+  Upload [label="{UploadJob|id, owner\lfile_name, rows\lstate, progress\l}"];
+  Audit [label="{AuditLog|actor, action\ltarget, before/after\lts\l}"];
+  Artifact -> Model [taillabel="1", headlabel="*"];
+  Artifact -> Metric [taillabel="1", headlabel="*"];
+  Model -> Metric [taillabel="1", headlabel="*"];
+  Model -> Curve [taillabel="1", headlabel="*"];
+  Event -> Pred [taillabel="1", headlabel="*"];
+  Model -> Pred [taillabel="1", headlabel="*"];
+  Alert -> Event [taillabel="1", headlabel="1..*"];
+  Alert -> Expl [taillabel="1", headlabel="0..*"];
+  Event -> Cand [taillabel="1", headlabel="0..3"];
+  Tech -> Cand [taillabel="1", headlabel="*"];
+  User -> Replay [taillabel="1", headlabel="*"];
+  User -> Upload [taillabel="1", headlabel="*"];
+  Upload -> Event [taillabel="1", headlabel="*"];
+  User -> Audit [taillabel="1", headlabel="*"];
+}

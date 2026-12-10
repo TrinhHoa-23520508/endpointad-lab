@@ -1,0 +1,213 @@
+\section{Thuộc tính chất lượng}
+NFR áp dụng cùng FR liên quan. Các ngưỡng dưới đây là đề xuất của nhóm cho bản phát hành 1 tuần trên cấu hình máy demo tại Mục 2.4 và là baseline kiểm thử của tài liệu này; ngưỡng được đo trước cổng G4 (Planning) và điều chỉnh theo Phụ lục I.3 nếu cần.
+
+\subsection{Hiệu năng}
+
+\subsubsection{NFR-PERF-001 - Thời gian phản hồi API dashboard}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Với cơ sở dữ liệu chứa tối đa 3 triệu sự kiện trên cấu hình tại Mục 2.4, hệ thống phải bảo đảm 95\% yêu cầu \code{/overview}, \code{/timeline}, \code{/alerts} (trang 50 dòng), \code{/metrics} hoàn thành trong 1,5 giây.}
+\srow{Thước đo/mục tiêu}{p95 $\le$ 1,5 s với 5 người dùng đồng thời.}
+\srow{Xác minh}{Load test (k6 hoặc JMeter)}
+\srow{Căn cứ ngưỡng}{Đề xuất của nhóm cho buổi demo; đo trước cổng G4.}
+\end{spectable}
+
+\subsubsection{NFR-PERF-002 - Độ trễ chấm điểm trực tuyến}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{ML Service phải chấm điểm một lô 50 sự kiện (mô hình bảng và ensemble) trong 200 ms ở p95; vượt thời gian thì áp dụng FR-ING-004.}
+\srow{Thước đo/mục tiêu}{p95 $\le$ 200 ms/lô 50.}
+\srow{Xác minh}{Benchmark script \code{ml-service/bench_predict.py}}
+\srow{Căn cứ ngưỡng}{Ngưỡng chọn để giữ độ trễ cảnh báo $\le$ 2 s (FR-ING-006).}
+\end{spectable}
+
+\subsubsection{NFR-PERF-003 - Thông lượng phát lại}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Ở tốc độ 100$\times$, hệ thống phải xử lý tối thiểu 100 sự kiện/giây liên tục trong 10 phút mà giao diện không đứng (khung hình $\ge$ 30 fps khi cuộn trang Tổng quan).}
+\srow{Thước đo/mục tiêu}{$\ge$ 100 sự kiện/s; không mất sự kiện.}
+\srow{Xác minh}{Demo + đo log}
+\srow{Căn cứ ngưỡng}{Đủ cho kịch bản demo 5 phút.}
+\end{spectable}
+
+\subsubsection{NFR-PERF-004 - Thời gian xử lý upload}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Tệp 200.000 dòng phải xử lý xong trong 5 phút.}
+\srow{Thước đo/mục tiêu}{$\le$ 5 phút.}
+\srow{Xác minh}{Test}
+\srow{Căn cứ ngưỡng}{Giới hạn FR-UPL-001.}
+\end{spectable}
+
+\subsection{Bảo mật}
+
+\subsubsection{NFR-SEC-001 - Xác thực và quản lý phiên}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải lưu mật khẩu bằng BCrypt (cost $\ge$ 10), ký JWT bằng khóa bí mật $\ge$ 256 bit lấy từ biến môi trường, giới hạn access token 60 phút và refresh token 24 giờ, kiểm tra vai trò phía máy chủ cho mọi endpoint.}
+\srow{Thước đo/mục tiêu}{Không có endpoint nghiệp vụ nào truy cập được khi thiếu token; kiểm thử quyền theo Bảng~\ref{tab:perm} đạt 100\%.}
+\srow{Xác minh}{Test}
+\srow{Căn cứ ngưỡng}{Thực hành tiêu chuẩn Spring Security.}
+\end{spectable}
+
+\subsubsection{NFR-SEC-002 - Quản lý bí mật}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Khóa API LLM, mật khẩu cơ sở dữ liệu, khóa JWT, \code{ANON_KEY}, \code{INGEST_TOKEN} chỉ được đặt trong \code{.env} phía máy chủ; \code{.env} nằm trong \code{.gitignore}; bí mật không xuất hiện trong bundle frontend, log, tệp xuất, artifact hay ảnh chụp màn hình báo cáo.}
+\srow{Thước đo/mục tiêu}{Quét kho mã (gitleaks hoặc tương đương) không phát hiện bí mật; tìm kiếm chuỗi khóa trong \code{dist/} trả 0 kết quả.}
+\srow{Xác minh}{Inspection + công cụ quét}
+\srow{Căn cứ ngưỡng}{Rủi ro lộ khóa khi nộp mã (MAN-SYS-005).}
+\end{spectable}
+
+\subsubsection{NFR-SEC-003 - Kiểm tra đầu vào}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải kiểm tra kích thước, kiểu, miền giá trị mọi đầu vào theo Bảng~\ref{tab:inputrules}, dùng truy vấn tham số hóa, thoát CSV injection khi xuất, và không render HTML từ dữ liệu log (hiển thị dạng văn bản).}
+\srow{Thước đo/mục tiêu}{Bộ kiểm thử đầu vào xấu (chuỗi SQL, HTML/script, ô bắt đầu bằng \code{=}) không gây thực thi hay lỗi 500.}
+\srow{Xác minh}{Test}
+\srow{Căn cứ ngưỡng}{OWASP Top 10 mức cơ bản.}
+\end{spectable}
+
+\subsection{Tin cậy}
+
+\subsubsection{NFR-REL-001 - Suy giảm có kiểm soát}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Khi ML Service hoặc LLM không khả dụng, mọi trang dashboard vẫn hoạt động với dữ liệu tính sẵn; luồng phát lại tiếp tục với \code{score_source=PRECOMPUTED}; giao diện hiển thị biểu tượng trạng thái dịch vụ.}
+\srow{Thước đo/mục tiêu}{Tắt container \code{ml}: không trang nào lỗi; bật lại: tự phục hồi trong 30 giây.}
+\srow{Xác minh}{Test (fault injection)}
+\srow{Căn cứ ngưỡng}{CN.07.1.}
+\end{spectable}
+
+\subsubsection{NFR-REL-002 - Idempotent}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Nạp artifact, ingest và chuyển trạng thái phải idempotent theo khóa (\code{sha256}, \code{event_uid}, trạng thái đích).}
+\srow{Thước đo/mục tiêu}{Gửi lặp không tạo bản ghi trùng.}
+\srow{Xác minh}{Test}
+\srow{Căn cứ ngưỡng}{FR-ING-001, FR-ING-002.}
+\end{spectable}
+
+\subsection{Tính sẵn sàng}
+
+\subsubsection{NFR-AVL-001 - Khởi động một lệnh}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Toàn bộ hệ thống phải khởi động bằng \code{docker compose up -d} trên máy sạch đã cài Docker, có healthcheck cho \code{db}, \code{ml}, \code{api}, \code{web} và sẵn sàng trong 10 phút (gồm build) hoặc 2 phút (đã có image).}
+\srow{Thước đo/mục tiêu}{Đạt thời gian trên ở lần thử trên máy thứ hai (MAN-SYS-004).}
+\srow{Xác minh}{Demo}
+\srow{Căn cứ ngưỡng}{CN.07.2.}
+\end{spectable}
+
+\subsection{Dễ sử dụng và tiếp cận}
+
+\subsubsection{NFR-USB-001 - Khả năng sử dụng}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Người dùng mới phải đi từ trang Tổng quan đến chi tiết một cảnh báo Critical trong tối đa 3 lần bấm và hiểu được lý do cảnh báo nhờ SHAP/diễn giải mà không cần hướng dẫn thêm.}
+\srow{Thước đo/mục tiêu}{3/3 người thử (ngoài nhóm phát triển giao diện) hoàn thành trong $\le$ 60 giây.}
+\srow{Xác minh}{Usability test nhanh (MAN-SYS-002)}
+\srow{Căn cứ ngưỡng}{Mục tiêu trình diễn.}
+\end{spectable}
+
+\subsubsection{NFR-USB-002 - Khả năng tiếp cận}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Văn bản có độ tương phản tối thiểu 4,5:1 (WCAG 2.1 AA) ở cả hai chế độ; mức độ không chỉ thể hiện bằng màu; các thành phần tương tác dùng được bằng bàn phím.}
+\srow{Thước đo/mục tiêu}{Công cụ kiểm tra tương phản không báo lỗi ở các trang chính.}
+\srow{Xác minh}{Inspection}
+\srow{Căn cứ ngưỡng}{WCAG 2.1 AA.}
+\end{spectable}
+
+\subsection{Bảo trì}
+
+\subsubsection{NFR-MNT-001 - Mở rộng mô hình bằng cấu hình}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Thêm một mô hình mới chỉ cần thêm tệp mô hình và mục trong \code{model_registry.json}; frontend phải đọc danh sách mô hình từ API, không mã hóa cứng.}
+\srow{Thước đo/mục tiêu}{Thêm mô hình giả lập \code{lof} vào registry hiển thị trên trang So sánh mà không sửa mã frontend.}
+\srow{Xác minh}{Test}
+\srow{Căn cứ ngưỡng}{R-03.}
+\end{spectable}
+
+\subsubsection{NFR-MNT-002 - Chất lượng mã}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Kho mã phải có cấu trúc \code{pipeline/}, \code{ml-service/}, \code{api/}, \code{web/}, \code{docs/}; có linter (ruff, Checkstyle/Spotless, ESLint) và kiểm thử đơn vị cho tính toán metric, chuẩn hóa ECDF, phân mức độ, máy trạng thái.}
+\srow{Thước đo/mục tiêu}{CI cục bộ (\code{make check}) chạy xanh trước cổng G4.}
+\srow{Xác minh}{Inspection}
+\srow{Căn cứ ngưỡng}{Thực hành nhóm.}
+\end{spectable}
+
+\subsection{Khả chuyển và tương thích}
+
+\subsubsection{NFR-PRT-001 - Khả chuyển triển khai}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Hệ thống phải chạy trên Linux, Windows (WSL2) và macOS có Docker; image dùng nền \code{linux/amd64}; ghi chú cho \code{arm64}.}
+\srow{Thước đo/mục tiêu}{Chạy được trên ít nhất hai hệ điều hành của thành viên.}
+\srow{Xác minh}{Demo}
+\srow{Căn cứ ngưỡng}{Máy thành viên khác nhau.}
+\end{spectable}
+
+\subsubsection{NFR-CMP-001 - Tương thích trình duyệt}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Giao diện hoạt động đúng trên Chrome, Edge, Firefox (hai phiên bản ổn định gần nhất) ở độ phân giải từ 1366$\times$768.}
+\srow{Thước đo/mục tiêu}{Checklist hiển thị đạt trên 3 trình duyệt.}
+\srow{Xác minh}{Test (MAN-SYS-003)}
+\srow{Căn cứ ngưỡng}{Mục 2.4.}
+\end{spectable}
+
+\subsection{Tái lập}
+
+\subsubsection{NFR-REP-001 - Tái lập thực nghiệm}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Mọi bảng và hình trong báo cáo phải sinh lại được từ dữ liệu thô bằng \code{make reproduce} với các seed đã ghi; \code{manifest.json} phải ghi commit Git, SHA-256 dữ liệu nguồn, phiên bản thư viện, cấu hình và seed.}
+\srow{Thước đo/mục tiêu}{Chạy lại trên máy khác cho metric mô hình cổ điển trùng tới 4 chữ số; mô hình học sâu lệch $\le$ 0,01 F1.}
+\srow{Xác minh}{Analysis}
+\srow{Căn cứ ngưỡng}{G-02; R-14.}
+\end{spectable}
+
+\subsubsection{NFR-REP-002 - Toàn vẹn đánh giá}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Pipeline phải tuân thủ BR-03, BR-04, BR-05, BR-06 và có kiểm thử tự động xác nhận: không trường cấm trong đặc trưng; bước chọn ngưỡng không đọc test; các split không giao nhau theo thời gian/host; sự kiện cấy chỉ ở test.}
+\srow{Thước đo/mục tiêu}{4/4 kiểm thử toàn vẹn chạy xanh.}
+\srow{Xác minh}{Test}
+\srow{Căn cứ ngưỡng}{R-14, R-15.}
+\end{spectable}
+
+\subsection{Toàn vẹn và tuân thủ dữ liệu}
+
+\subsubsection{NFR-DAT-001 - Tuân thủ giấy phép}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Kho mã và tệp nộp không chứa dữ liệu thô của BETH, LMD-2023, EVTX-ATTACK-SAMPLES; datasheet ghi giấy phép và trích dẫn từng nguồn.}
+\srow{Thước đo/mục tiêu}{Kiểm tra kích thước kho mã và danh sách tệp không có \code{.csv}/\code{.evtx}/\code{.parquet} dữ liệu thô.}
+\srow{Xác minh}{Inspection}
+\srow{Căn cứ ngưỡng}{BR-02.}
+\end{spectable}
+
+\subsubsection{NFR-DAT-002 - Nhất quán số liệu}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{Mọi số liệu metric trên dashboard phải bằng giá trị trong \code{metrics.json} của artifact hoạt động (làm tròn 4 chữ số).}
+\srow{Thước đo/mục tiêu}{Script \code{tools/check_dashboard_consistency.py artifacts/<run_id>} so khớp 100\% ô của trang So sánh với \code{metrics.json} (4 chữ số; N/A phải giữ N/A).}
+\srow{Xác minh}{Test}
+\srow{Căn cứ ngưỡng}{BR-08.}
+\end{spectable}
+
+\subsection{Quan sát và audit}
+
+\subsubsection{NFR-OBS-001 - Nhật ký vận hành}
+
+\begin{spectable}
+\srow{Mệnh đề bắt buộc}{API và ML Service phải ghi log có cấu trúc (JSON) gồm thời điểm, mức, \code{traceId}, endpoint, độ trễ, mã kết quả; không ghi bí mật hay nội dung lời nhắc đầy đủ; có endpoint \code{/actuator/health} và \code{/health}.}
+\srow{Thước đo/mục tiêu}{Truy vết được một yêu cầu ingest qua API và ML Service bằng \code{traceId}.}
+\srow{Xác minh}{Inspection}
+\srow{Căn cứ ngưỡng}{Hỗ trợ gỡ lỗi khi demo.}
+\end{spectable}
+
+\clearpage

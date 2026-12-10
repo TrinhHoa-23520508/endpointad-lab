@@ -1,0 +1,36 @@
+% Sơ đồ triển khai (v1.1) – vẽ bằng TikZ để khớp mã nguồn (cổng, Python 3.12, /reload).
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+    font=\footnotesize,
+    box/.style={draw, rounded corners=2pt, align=center, minimum height=11mm, minimum width=36mm, inner sep=3pt, fill=#1},
+    box/.default={white},
+    lbl/.style={font=\scriptsize, fill=white, inner sep=1pt, align=center},
+    arr/.style={-{Stealth[length=2mm]}, thick}
+  ]
+  % hàng trên: tác nhân ngoài
+  \node[box={orange!8}] (br) at (0, 2.8) {Trình duyệt\\(Chrome/Edge/Firefox)};
+  \node[box={orange!8}] (ls) at (6.2, 2.8) {\code{log_sender.py}\\(Log Sender)};
+  \node[box={gray!15}] (llm) at (12.4, 2.8) {Nhà cung cấp LLM\\(HTTPS, tùy chọn)};
+  % hàng giữa: dịch vụ trong Docker Compose
+  \node[box={white}] (web) at (0, 0) {\textbf{web}\\nginx + React build\\cổng 8080};
+  \node[box={orange!12}] (api) at (6.2, 0) {\textbf{api}\\Spring Boot 3 / Java 21\\REST \code{/api/v1}, STOMP \code{/ws}\\cổng 8081};
+  \node[box={blue!8}] (ml) at (12.4, 0) {\textbf{ml}\\FastAPI / Python 3.12\\\code{/predict} \code{/explain} \code{/reload}\\8000 (nội bộ)};
+  \node[box={violet!8}] (db) at (6.2, -2.6) {\textbf{db}\\PostgreSQL 16};
+  \node[box={gray!10}] (vol) at (12.4, -2.6) {volume \code{./artifacts}\\(chỉ đọc)};
+  \begin{scope}[on background layer]
+    \node[draw, dashed, rounded corners, inner sep=7pt, fit=(web)(api)(ml)(db)(vol),
+          label={[font=\scriptsize, anchor=north west]south west:Docker Compose (máy demo)}] {};
+  \end{scope}
+  % hàng dưới cùng: pipeline ngoại tuyến (ngoài Docker Compose)
+  \node[box={blue!8}] (pipe) at (0, -5.4) {Pipeline ML ngoại tuyến\\CLI / notebook Colab};
+  \draw[arr] (br) -- node[lbl, right] {HTTP} (web);
+  \draw[arr] (ls) -- node[lbl, right] {\code{POST /api/v1/ingest}} (api);
+  \draw[arr] (web) -- node[lbl, above=3pt] {proxy\\\code{/api}, \code{/ws}} (api);
+  \draw[arr] (api) -- node[lbl, above=3pt] {\code{/predict}\\200 ms, $\le$100} (ml);
+  \draw[arr] (api) -- node[lbl, right] {JDBC} (db);
+  \draw[arr] (ml) -- node[lbl, right] {nạp mô hình} (vol);
+  \draw[arr] (api.south east) -- node[lbl, sloped, above] {nạp artifact} (vol.north west);
+  \draw[arr, dashed] (ml) -- node[lbl, right] {diễn giải top-k} (llm);
+  \draw[arr] (pipe.east) -| node[lbl, pos=0.3, below] {\code{<run_id>.tar.gz} $\rightarrow$ \code{scripts/import_artifact.py}} (vol.south);
+\end{tikzpicture}%
+}

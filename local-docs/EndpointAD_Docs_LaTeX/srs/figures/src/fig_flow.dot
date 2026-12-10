@@ -1,0 +1,25 @@
+digraph G {
+  rankdir=TB; nodesep=0.3; ranksep=0.42;
+  node [fontname="TeX Gyre Termes", fontsize=11.5, shape=box, style="rounded,filled", fillcolor="#F6F9FD", color="#003366"];
+  edge [fontname="TeX Gyre Termes", fontsize=10, arrowsize=0.8];
+  subgraph cluster_off { label="Ngoại tuyến (RESEARCHER)"; fontname="TeX Gyre Termes"; style=rounded; color="#003366";
+    A [label="Tải dữ liệu thủ công\nBETH · LMD-2023 · EVTX (MAN-DATA)"];
+    B [label="Nạp & chuẩn hóa → endpoint_event\nẩn danh, UTC (FR-DAT-001..005)"];
+    C [label="Cửa sổ · chia tập · khử trùng\n(FR-DAT-006..008)"];
+    D [label="Cấy tấn công T3 · kiểm tra rò rỉ\n(FR-DAT-009..010)"];
+    E [label="Đặc trưng · 6 mô hình · ngưỡng trên val\n(FR-MDL-001..004)"];
+    F [label="Ensemble · metric · 3 seed · ablation\n(FR-MDL-005..008)"];
+    G [label="SHAP · ATT&CK · LLM top-50\n(FR-XAI-001..004)"];
+    H [label="Xuất artifact có phiên bản\n(FR-MDL-009)"];
+    A -> B -> C -> D -> E -> F -> G -> H;
+  }
+  subgraph cluster_on { label="Trực tuyến (hệ thống)"; fontname="TeX Gyre Termes"; style=rounded; color="#7A4A00";
+    I [label="Nạp artifact vào DB\n(FR-ING-001)", fillcolor="#FFF7E6"];
+    J [label="Sự kiện mới: ingest / phát lại / upload\n(FR-ING-002, FR-RPL-001, FR-UPL-001)", fillcolor="#FFF7E6"];
+    K [label="Chấm điểm ML Service\nhoặc dự phòng điểm tính sẵn (FR-ING-003/004)", fillcolor="#FFF7E6"];
+    L [label="Mức độ · gom cảnh báo\n(FR-ING-005)", fillcolor="#FFF7E6"];
+    M [label="Đẩy WebSocket → Dashboard\n(FR-ING-006, 3.7–3.14)", fillcolor="#FFF7E6"];
+    I -> J -> K -> L -> M;
+  }
+  H -> I [label="  /artifacts", style=dashed];
+}

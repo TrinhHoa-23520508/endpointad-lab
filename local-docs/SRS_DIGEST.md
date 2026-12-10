@@ -1,6 +1,6 @@
 # SRS Digest – EndpointAD Lab
 
-Structured summary of **SRS v1.0** (`SRS_EndpointAD_Lab.pdf`, baseline 24/11/2026) and **Planning v1.0** (`Planning_EndpointAD_Lab (1).pdf`). Purpose: let a later AI session grasp all requirements without rereading 160+ PDF pages. (The source PDFs are in Vietnamese; this digest is an English translation.)
+Structured summary of **SRS v1.0** (`SRS_EndpointAD_Lab.pdf`, baseline 24/11/2026; **v1.1 of 11/12/2026** aligns the SRS with the implemented code – its changes are listed in the SRS version-history table 2 and in `PRODUCT_STATUS.md` §9; where this digest and v1.1 differ, v1.1 wins) and **Planning v1.0** (`Planning_EndpointAD_Lab (1).pdf`). Purpose: let a later AI session grasp all requirements without rereading 160+ PDF pages. (The source PDFs are in Vietnamese; this digest is an English translation.)
 
 > When in doubt, or when exact wording is needed: **the PDF wins**. PDF page numbers are given as `(SRS p. N)` to open the right place. If the digest is found to differ from the PDF, fix the digest immediately.
 

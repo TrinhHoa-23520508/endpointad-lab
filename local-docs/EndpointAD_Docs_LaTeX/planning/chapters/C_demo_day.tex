@@ -1,0 +1,32 @@
+\section{Checklist ngày trình diễn}
+\subsection{Trước giờ trình diễn 60 phút}
+\begin{longtable}{|C{0.06\linewidth}|L{0.84\linewidth}|}
+\caption{Checklist trước trình diễn}\\
+\hline \hd{\cbox} & \hd{Việc cần kiểm}\\ \hline
+\endfirsthead
+\hline \hd{\cbox} & \hd{Việc cần kiểm}\\ \hline
+\endhead
+\cbox & Máy demo cắm sạc; tắt thông báo, cập nhật tự động, ứng dụng chat.\\ \hline
+\cbox & \code{docker compose ps}: \code{db}, \code{ml}, \code{api}, \code{web} đều healthy; artifact \code{results-v1} đang hoạt động.\\ \hline
+\cbox & Đăng nhập sẵn tài khoản ANALYST; tab trình duyệt mở sẵn: Tổng quan, Phát lại, So sánh mô hình, ATT\&CK.\\ \hline
+\cbox & Thử một lời gọi diễn giải LLM; nếu lỗi mạng, xác nhận cảnh báo demo đã có diễn giải cache.\\ \hline
+\cbox & Kiểm tra máy chiếu: độ phân giải, chế độ sáng/tối dễ nhìn.\\ \hline
+\cbox & Video dự phòng mở sẵn ở cửa sổ khác; USB chứa video và PDF.\\ \hline
+\cbox & \code{log_sender.py} sẵn sàng với tệp mẫu và token ingest.\\ \hline
+\end{longtable}
+
+\subsection{Câu hỏi dự kiến và ý trả lời}
+\begin{longtable}{|L{0.36\linewidth}|L{0.54\linewidth}|}
+\caption{Câu hỏi dự kiến}\\
+\hline \hd{Câu hỏi} & \hd{Ý trả lời (căn cứ SRS)}\\ \hline
+\endfirsthead
+\hline \hd{Câu hỏi} & \hd{Ý trả lời (căn cứ SRS)}\\ \hline
+\endhead
+Nhóm có tự thu log không? Đóng góp của nhóm ở đâu? & Không (BR-01). Đóng góp: benchmark gộp có kiểm soát rò rỉ, giao thức đánh giá chặt, ensemble khác loại, lớp giải thích và hệ thống trực quan (Mục 1.4).\\ \hline
+Vì sao không dùng HDFS/BGL? & Không phải log endpoint; log OS của Loghub không có nhãn (R-03).\\ \hline
+Kết quả có bị thổi phồng không? & Chia theo thời gian/host, ngưỡng trên validation, dedup, 3 seed, kiểm thử toàn vẹn (BR-03--BR-06, Phụ lục D).\\ \hline
+Dữ liệu cấy có ``dễ'' quá không? & Có kiểm tra adversarial validation; kết luận hiển thị trên trang Benchmark (FR-DAT-010, FR-BEN-002).\\ \hline
+LLM có quyết định cảnh báo không? & Không; chỉ diễn giải, luôn kèm SHAP và chỉ số bám sát (BR-09).\\ \hline
+Chạy ngoài thực tế được không? & Chưa kiểm chứng trên môi trường doanh nghiệp; đây là giới hạn đã nêu (Phụ lục H.3). Hướng phát triển: thu log thật, huấn luyện lại theo môi trường.\\ \hline
+Nếu dịch vụ mô hình chết thì sao? & Dự phòng điểm tính sẵn (FR-ING-004); có thể trình diễn trực tiếp bằng cách tắt container.\\ \hline
+\end{longtable}

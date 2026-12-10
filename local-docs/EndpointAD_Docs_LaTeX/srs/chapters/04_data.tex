@@ -1,0 +1,215 @@
+\section{Yêu cầu dữ liệu}
+
+\subsection{Mô hình dữ liệu logic}
+Mô hình logic tách ba nhóm dữ liệu: (i) dữ liệu benchmark và kết quả thực nghiệm đến từ artifact bất biến (Event của các kịch bản T1--T3, Prediction tính sẵn, ModelRegistry, MetricResult, Curve, Explanation, AttackCandidate); (ii) dữ liệu phát sinh khi vận hành (Event LIVE/UPLOAD, Prediction trực tuyến, Alert, ReplaySession, UploadJob); (iii) dữ liệu quản trị (User, Setting, AuditLog, ArtifactImport). Đây là mô hình khái niệm; lược đồ vật lý PostgreSQL được hiện thực bằng Flyway migration và phải giữ đúng tên trường tại Mục 4.2.
+
+\begin{longtable}{|L{0.2\linewidth}|L{0.33\linewidth}|L{0.37\linewidth}|}
+\caption{Thực thể và quan hệ logic}\label{tab:entities}\\
+\hline
+\hd{Thực thể} & \hd{Vai trò} & \hd{Quan hệ chính} \\ \hline
+\endfirsthead
+\hline
+\hd{Thực thể} & \hd{Vai trò} & \hd{Quan hệ chính} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+User & Tài khoản và vai trò & 1 User tạo nhiều ReplaySession, UploadJob; có nhiều AuditLog \\ \hline
+ArtifactImport & Một lần nạp artifact có phiên bản & 1 ArtifactImport có nhiều ModelRegistry, MetricResult, Event (kịch bản T1--T3) \\ \hline
+ModelRegistry & Mô hình khả dụng theo track, ngưỡng, chính sách & 1 Model có nhiều Prediction, MetricResult, Curve \\ \hline
+Event & Một sự kiện log theo schema \code{endpoint_event} & 1 Event có nhiều Prediction; 0..3 AttackCandidate; thuộc 0..1 Alert \\ \hline
+Prediction & Điểm của một mô hình cho một sự kiện & N--1 Event; N--1 ModelRegistry \\ \hline
+Alert & Nhóm sự kiện bất thường liên tiếp cùng host & 1 Alert gồm 1..* Event; 0..* Explanation \\ \hline
+Explanation & SHAP top-5 và diễn giải LLM & N--1 Alert hoặc Event \\ \hline
+AttackTechnique & Catalog technique ATT\&CK cục bộ & 1 Technique có nhiều AttackCandidate \\ \hline
+MetricResult, Curve & Metric tổng hợp và đường cong theo kịch bản/mô hình & N--1 ModelRegistry \\ \hline
+ReplaySession, UploadJob & Đối tượng có vòng đời (Mục 3.16) & N--1 User; UploadJob có nhiều Event \\ \hline
+Setting, AuditLog & Cài đặt và nhật ký kiểm toán & AuditLog N--1 User \\ \hline
+\end{longtable}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{fig_class.pdf}
+\caption{Sơ đồ lớp mô hình dữ liệu logic giữa các thực thể cốt lõi (Class Diagram)}\label{fig:class}
+\end{figure}
+
+\subsection{Từ điển dữ liệu}
+Các kiểu dưới đây là kiểu logic. \code{event_uid} là SHA-256 dạng hex (64 ký tự) của chuỗi \code{source_dataset|source_file|row_or_record_id}. Thời gian lưu kiểu \code{timestamptz} (UTC). Điểm số lưu \code{double precision}.
+
+\begin{longtable}{|L{0.275\linewidth}|L{0.133\linewidth}|L{0.076\linewidth}|L{0.133\linewidth}|L{0.237\linewidth}|}
+\caption{Trường dữ liệu cốt lõi}\label{tab:dict}\\
+\hline
+\hd{Trường} & \hd{Kiểu logic} & \hd{Bắt buộc} & \hd{Nguồn} & \hd{Ràng buộc/ý nghĩa} \\ \hline
+\endfirsthead
+\hline
+\hd{Trường} & \hd{Kiểu logic} & \hd{Bắt buộc} & \hd{Nguồn} & \hd{Ràng buộc/ý nghĩa} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+\code{Event.event_uid} & Hash & Có & Pipeline/API & Duy nhất; khóa chính \\ \hline
+\code{Event.ts} & Timestamp UTC (ms) & Có & Nguồn & Không quá 24 giờ trong tương lai (ingest) \\ \hline
+\code{Event.host_id} & String & Có & Nguồn (đã ẩn danh) & Dạng \code{h_xxxxxxxx} \\ \hline
+\code{Event.os_family} & Enum & Có & Pipeline & \code{windows}, \code{linux} \\ \hline
+\code{Event.log_channel} & Enum & Có & Pipeline & \code{sysmon}, \code{security}, \code{ebpf} \\ \hline
+\code{Event.event_category} & Enum & Có & Pipeline & \code{process}, \code{network}, \code{file}, \code{registry}, \code{dns}, \code{auth}, \code{system} \\ \hline
+\code{Event.event_code} & String & Có & Nguồn & Event ID (Sysmon) hoặc \code{eventName} (BETH) \\ \hline
+\code{Event.label} & 0/1 hoặc null & Không & Nguồn/cấy & Null với LIVE/UPLOAD; không bao giờ là đặc trưng \\ \hline
+\code{Event.label_source} & Enum & Không & Pipeline/API & \code{original}, \code{injected}, \code{injected_live} \\ \hline
+\code{Event.split} & Enum & Không & Pipeline & \code{train}, \code{val}, \code{test}; null với LIVE/UPLOAD \\ \hline
+\code{Event.scenario} & String & Có & API & \code{T1}, \code{T2}, \code{T3}, \code{LIVE}, \code{UPLOAD-<jobId>} \\ \hline
+\code{Event.score_status} & Enum & Có & API & \code{SCORED}, \code{PENDING}, \code{UNSCORED} \\ \hline
+\code{Prediction.score_norm} & Float [0,1] & Có & Pipeline/ML & ECDF theo validation (FR-MDL-004) \\ \hline
+\code{Prediction.score_source} & Enum & Có & API & \code{ONLINE}, \code{PRECOMPUTED} \\ \hline
+\code{ModelRegistry.tau} & Float [0,1] & Có & Pipeline & Ngưỡng trên thang chuẩn hóa \\ \hline
+\code{Alert.severity} & Enum & Có & API & \code{LOW}, \code{MEDIUM}, \code{HIGH}, \code{CRITICAL} \\ \hline
+\code{Alert.status} & Enum & Có & API/ANALYST & Theo Mục 3.16 \\ \hline
+\code{Explanation.shap_top5} & JSON & Không & Pipeline/ML & Mảng 5 phần tử \{\code{feature}, \code{label_vi}, \code{value}, \code{contribution}\} \\ \hline
+\code{Explanation.llm_text} & JSON & Không & ML/LLM & \{\code{summary}, \code{reasons}, \code{suggested_actions}, \code{cited_features}\} \\ \hline
+\code{Explanation.faithfulness} & Float [0,1] & Không & ML & FR-XAI-004 \\ \hline
+\code{AttackCandidate.confidence} & Enum & Có & Pipeline/ML & \code{HIGH}, \code{MEDIUM}, \code{LOW} \\ \hline
+\code{User.password_hash} & Secret digest & Có & API & BCrypt cost $\ge$ 10; không lưu mật khẩu rõ \\ \hline
+\code{ArtifactImport.sha256} & Hash & Có & API & Duy nhất (FR-ING-001) \\ \hline
+\end{longtable}
+
+\subsection{Kiểm tra dữ liệu}
+Hệ thống kiểm tra dữ liệu ở ba cấp: (1) cấp tệp/lô -- định dạng, mã hóa, kích thước, cột bắt buộc, checksum; (2) cấp bản ghi -- kiểu, miền giá trị, trường bắt buộc, thời gian hợp lệ; (3) cấp tập dữ liệu -- không giao nhau giữa các split, không trùng \code{event_uid}, tỷ lệ nhãn dương mỗi split, kết quả adversarial validation. Lỗi được ghi kèm vị trí (tệp, dòng hoặc chỉ số trong lô), loại lỗi và hướng khắc phục. Bản ghi không hợp lệ bị loại nhưng không làm hỏng bản ghi hợp lệ khác, trừ khi tỷ lệ lỗi vượt ngưỡng của chức năng tương ứng.
+
+\subsection{Toàn vẹn dữ liệu}
+Mỗi điểm số, metric và cảnh báo phải truy vết được về \code{run_id} của artifact, phiên bản mô hình, seed và hash dữ liệu nguồn. Artifact đã nạp là bất biến; nạp phiên bản mới tạo bộ bản ghi mới và chuyển cờ \code{active}. Số liệu hiển thị trên dashboard phải bằng số liệu trong artifact (NFR-DAT-002); không có thao tác sửa tay số liệu (BR-08). Mọi ghi nhiều bảng (nạp artifact, cập nhật cảnh báo) thực hiện trong giao dịch cơ sở dữ liệu.
+
+\subsection{Lưu giữ dữ liệu}
+Dữ liệu thô chỉ lưu trên máy của thành viên và không đưa vào kho mã nguồn hoặc tệp nộp (BR-02). Artifact được giữ trong suốt thời gian đồ án. Sự kiện LIVE được giữ 7 ngày; dữ liệu upload được giữ 7 ngày hoặc tới khi bị xóa; phiên phát lại tự hủy sau 2 giờ kể từ khi dừng; nhật ký audit giữ 30 ngày; nhật ký vận hành giữ 7 ngày. Khóa API và mật khẩu không bao giờ được lưu trong cơ sở dữ liệu, log hoặc tệp xuất.
+
+\subsection{Schema chuẩn hóa endpoint\_event (DR-01)}
+Schema \code{endpoint_event} là hợp đồng dữ liệu trung tâm, dùng chung cho pipeline, API ingest, upload và cơ sở dữ liệu. Thiết kế dựa trên khái niệm của OSSEM (R-19). Cột ``Đặc trưng?'' cho biết trường có được phép dùng (sau biến đổi) làm đặc trưng mô hình hay không (BR-03).
+
+{\footnotesize
+\begin{longtable}{|L{0.174\linewidth}|L{0.110\linewidth}|L{0.156\linewidth}|L{0.184\linewidth}|L{0.110\linewidth}|L{0.092\linewidth}|}
+\caption{Schema endpoint\_event và ánh xạ theo nguồn}\label{tab:schema}\\
+\hline
+\hd{Trường} & \hd{Ý nghĩa} & \hd{BETH} & \hd{LMD-2023 (Sysmon)} & \hd{EVTX mẫu} & \hd{Đặc trưng?} \\ \hline
+\endfirsthead
+\hline
+\hd{Trường} & \hd{Ý nghĩa} & \hd{BETH} & \hd{LMD-2023 (Sysmon)} & \hd{EVTX mẫu} & \hd{Đặc trưng?} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+\code{event_uid} & Định danh xác định & sinh & sinh & sinh & Không \\ \hline
+\code{ts} & Thời điểm UTC & \code{timestamp} (giây tương đối) + mốc ghi trong datasheet & \code{UtcTime}, \code{SystemTime} & \code{TimeCreated} & Chỉ dẫn xuất (giờ, khoảng cách) \\ \hline
+\code{host_id} & Máy & \code{hostName} & \code{Computer} & Host test được chọn & Không \\ \hline
+\code{os_family} & Hệ điều hành & \code{linux} & \code{windows} & \code{windows} & Không (dùng để chọn track) \\ \hline
+\code{log_channel} & Kênh log & \code{ebpf} & \code{sysmon} & \code{sysmon} & Không \\ \hline
+\code{event_category} & Loại sự kiện & Suy từ \code{eventName} & Suy từ EventID (Bảng~\ref{tab:sysmonmap}) & Như LMD & Có \\ \hline
+\code{event_code} & Log key gốc & \code{eventName} & \code{EventID} & \code{EventID} & Có \\ \hline
+\code{user} & Người dùng & \code{userId} & \code{User} & User test được chọn & Chỉ dẫn xuất (đặc quyền) \\ \hline
+\code{process_name} & Tiến trình & \code{processName} & basename của \code{Image} & basename của \code{Image} & Có (tần suất, top-200) \\ \hline
+\code{parent_process_name} & Tiến trình cha & tra theo \code{parentProcessId} (nếu có) & basename của \code{ParentImage} & như LMD & Có (độ hiếm cặp) \\ \hline
+\code{command_line} & Tham số & \code{args} & \code{CommandLine} & \code{CommandLine} & Có (TF-IDF, độ dài, entropy) \\ \hline
+\code{target} & Đích & \code{args} (tên tệp/địa chỉ) & \code{TargetFilename}, \code{DestinationIp:Port}, \code{TargetImage}, \code{QueryName} & như LMD & Có (cổng, đường dẫn hệ thống) \\ \hline
+\code{outcome} & Kết quả & dấu của \code{returnValue} & -- & -- & Có \\ \hline
+\code{num_args} & Số tham số & \code{argsNum} & số token \code{CommandLine} & như LMD & Có \\ \hline
+\code{raw_message} & Bản gốc rút gọn & dòng CSV & JSON các trường gốc & XML/JSON & Không \\ \hline
+\code{label} & Nhãn & \code{evil} & lớp $\neq$ Normal & 1 & \textbf{Cấm} \\ \hline
+\code{label_class} & Nhãn chi tiết & \code{sus}/\code{evil} & Normal/EoRS/EoHT & technique & \textbf{Cấm} \\ \hline
+\code{label_source} & Nguồn nhãn & \code{original} & \code{original} & \code{injected} & \textbf{Cấm} \\ \hline
+\code{attack_technique}, \code{attack_tactic} & ATT\&CK & -- & ánh xạ (FR-XAI-002) & bảng ánh xạ & \textbf{Cấm} \\ \hline
+\code{source_dataset}, \code{split}, \code{scenario} & Metadata & \code{beth} & \code{lmd2023} & \code{evtx_attack} & \textbf{Cấm} \\ \hline
+\end{longtable}
+}
+
+Ngoài các trường \textbf{Cấm} ở trên, các định danh kỹ thuật sau tuyệt đối không được làm đặc trưng vì mang thông tin thứ tự hoặc định danh, gây rò rỉ: \code{EventRecordID}, \code{ProcessId}, \code{ProcessGuid}, \code{ParentProcessId}, \code{ParentProcessGuid}, \code{ThreadID}, \code{LogonId}, \code{LogonGuid}, \code{processId}, \code{threadId}, \code{stackAddresses}, \code{event_uid}, \code{host_id} (BR-03). Riêng BETH, các cờ dẫn xuất đã được tác giả dataset khuyến nghị được phép dùng: \code{processId} $\in \{0,1,2\}$, \code{parentProcessId} $\in \{0,1,2\}$, \code{userId} $<$ 1000, \code{mountNamespace} $=$ 4026531840.
+
+\begin{longtable}{|L{0.14\linewidth}|L{0.5\linewidth}|L{0.26\linewidth}|}
+\caption{Ánh xạ Event ID Sysmon xuất hiện trong LMD-2023 sang event\_category}\label{tab:sysmonmap}\\
+\hline
+\hd{Event ID} & \hd{Ý nghĩa (R-13)} & \hd{event\_category} \\ \hline
+\endfirsthead
+\hline
+\hd{Event ID} & \hd{Ý nghĩa (R-13)} & \hd{event\_category} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+1 & Process Create & \code{process} \\ \hline
+2 & File creation time changed & \code{file} \\ \hline
+3 & Network connection & \code{network} \\ \hline
+4 & Sysmon service state changed & \code{system} \\ \hline
+5 & Process terminated & \code{process} \\ \hline
+7 & Image loaded & \code{process} \\ \hline
+10 & Process access & \code{process} \\ \hline
+11 & File create & \code{file} \\ \hline
+12, 13 & Registry object create/delete, value set & \code{registry} \\ \hline
+16 & Sysmon config change & \code{system} \\ \hline
+17, 18 & Pipe created, pipe connected & \code{process} \\ \hline
+22 & DNS query & \code{dns} \\ \hline
+23 & File delete & \code{file} \\ \hline
+255 & Error & \code{system} \\ \hline
+\end{longtable}
+
+\subsection{Hợp đồng CSV upload (DR-02)}
+Tệp upload là CSV UTF-8 (có hoặc không có BOM), dấu phân cách phẩy, dòng đầu là tên cột trùng tên trường của \code{endpoint_event}. Cột bắt buộc: \code{ts} (ISO 8601 có múi giờ hoặc epoch mili giây), \code{host_id}, \code{os_family}, \code{log_channel}, \code{event_code}. Cột khuyến nghị: \code{event_category}, \code{user}, \code{process_name}, \code{parent_process_name}, \code{command_line}, \code{target}, \code{num_args}. Cột \code{label} được chấp nhận chỉ để hiển thị đối chiếu, không dùng cho chấm điểm. Cột lạ bị bỏ qua và liệt kê trong báo cáo. \code{event_uid} được sinh lại phía máy chủ.
+
+{\small
+\begin{longtable}{|L{0.178\linewidth}|L{0.089\linewidth}|L{0.080\linewidth}|L{0.071\linewidth}|L{0.071\linewidth}|L{0.115\linewidth}|L{0.195\linewidth}|}
+\caption{Ví dụ CSV upload minh họa (không phải dữ liệu thật)}\label{tab:uploadsample}\\
+\hline
+\hd{ts} & \hd{host\_id} & \hd{os\_family} & \hd{log\_channel} & \hd{event\_code} & \hd{process\_name} & \hd{command\_line} \\ \hline
+\endfirsthead
+\hline
+\hd{ts} & \hd{host\_id} & \hd{os\_family} & \hd{log\_channel} & \hd{event\_code} & \hd{process\_name} & \hd{command\_line} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+\code{2026-11-20T09:14:03Z} & \code{h_a91f02c4} & windows & sysmon & 1 & powershell.exe & powershell -nop -w hidden -enc JAB... \\ \hline
+\code{2026-11-20T09:14:05Z} & \code{h_a91f02c4} & windows & sysmon & 3 & powershell.exe & -- \\ \hline
+\code{2026-11-20T09:15:10Z} & \code{h_77b0e1d2} & linux & ebpf & execve & bash & /tmp/x.sh \\ \hline
+\end{longtable}
+}
+
+\subsection{Hợp đồng artifact học máy (DR-03)}
+Artifact là thư mục \code{artifacts/<run_id>/} với \code{run_id} dạng \code{yyyyMMdd-HHmm-<gitShort>}, phiên bản hợp đồng \code{1.0}. Mọi tệp bảng dùng Parquet (nén zstd), tệp nhỏ dùng JSON/CSV UTF-8. Script \code{tools/validate_artifact.py} kiểm tra sự tồn tại, schema và tính nhất quán chéo.
+
+\begin{Verbatim}[fontsize=\small,frame=single,framesep=6pt]
+artifacts/<run_id>/
+  manifest.json            run_id, contract_version, created_at, git_commit,
+                           data_sha256{}, seeds[], online_seed, libs{},
+                           features[], policies{}, deviations[], xai{}, config{}
+  model_registry.json      [{model_id, track, family, tau, policy, weights?, files[]}]
+  models/<track>/          feature_pipeline.joblib, iforest.joblib, pca.joblib,
+                           rf.joblib, xgb.joblib, deeplog.pt, lstm_sup.pt,
+                           key_vocab.json, ecdf.json, ensemble.json
+  events/<scenario>.parquet        sự kiện test theo schema endpoint_event
+  predictions/<scenario>.parquet   event_uid, model_id, seed, score_raw,
+                                   score_norm, is_anomaly
+  metrics.json             per (scenario, variant, model, seed) + aggregate
+                           + per_technique (T3)
+  curves/<scenario>_<model>_{roc,pr}.csv ; confusion_grid.csv
+  ablation.json ; shap_topk.parquet ; attack_candidates.parquet
+  llm_explanations.jsonl   top-50 / kịch bản, kèm prompt_version, faithfulness
+  bench_stats.json ; leakage_report.json ; split_report.json ; datasheet.md
+  attack_library.json      chuỗi sự kiện cấy dùng cho FR-RPL-002
+  attack_catalog.json      danh mục technique (id, tên, tactic, URL)
+\end{Verbatim}
+Chi tiết từng trường: \code{docs/contracts/ARTIFACT_CONTRACT.md}. Mô hình được nạp và chấm điểm bằng đúng mã \code{pipeline.models.runtime.TrackScorer} ở cả pipeline lẫn ML Service; ma trận đặc trưng lưu kiểu float32. Artifact được nạp vào hệ thống bằng \code{scripts/import_artifact.py} (kiểm SHA-256, \code{validate_artifact}, \code{verify_metrics}, nạp và kích hoạt qua API).
+
+\subsection{Đặc tả báo cáo và xuất dữ liệu}
+
+\begin{longtable}{|L{0.24\linewidth}|L{0.4\linewidth}|L{0.26\linewidth}|}
+\caption{Báo cáo kết quả và xuất dữ liệu}\label{tab:reports}\\
+\hline
+\hd{Đầu ra} & \hd{Nội dung} & \hd{Nguồn/FR} \\ \hline
+\endfirsthead
+\hline
+\hd{Đầu ra} & \hd{Nội dung} & \hd{Nguồn/FR} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+CSV cảnh báo & \code{alert_id, scenario, host_id, first_ts, last_ts, event_count, max_score, severity, status, techniques, score_source, note} & FR-ALT-004 \\ \hline
+Bảng so sánh mô hình (báo cáo) & Mean $\pm$ std các metric tại Phụ lục D cho T1, T2, T3; biến thể full/dedup & \code{metrics.json}; FR-MDL-006 \\ \hline
+Hình ROC/PR, ma trận nhầm lẫn & Sinh bằng \code{tools/make_figures.py} từ \code{curves/} & FR-MDL-006 \\ \hline
+Bảng ablation & Từng mô hình, ensemble đều, ensemble tối ưu, leave-one-out & FR-MDL-008 \\ \hline
+Heatmap T3 & Recall theo technique, cờ rò rỉ & FR-ATK-002 \\ \hline
+Datasheet & Nguồn, giấy phép, thống kê, chính sách, giới hạn & FR-DAT-011 \\ \hline
+\end{longtable}
+
+\subsection{Dữ liệu audit và truy vết}
+Hệ thống ghi \code{AuditLog} cho: đăng nhập thành công/thất bại, khóa tài khoản, thao tác quản lý tài khoản, nạp artifact, đổi cài đặt, đổi trạng thái cảnh báo, từ chối quyền (403), tạo/xóa job upload, tạo phiên phát lại và lệnh chèn tấn công. Mỗi bản ghi gồm thời điểm, người thực hiện, hành động, đối tượng, giá trị trước/sau (nếu có), địa chỉ IP và \code{traceId}. Pipeline ghi toàn bộ tham số lần chạy vào \code{manifest.json}; mỗi bảng/hình trong báo cáo đồ án phải ghi \code{run_id} sinh ra nó.
+\clearpage

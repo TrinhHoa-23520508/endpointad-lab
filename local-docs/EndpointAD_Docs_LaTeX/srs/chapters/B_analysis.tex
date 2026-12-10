@@ -1,0 +1,29 @@
+\section{Mô hình phân tích}
+Hình~\ref{fig:flow} mô tả luồng hệ thống ở mức yêu cầu: khối ngoại tuyến tạo artifact bất biến; khối trực tuyến nạp artifact và xử lý sự kiện mới. Ranh giới giữa hai khối là thư mục \code{/artifacts} theo hợp đồng DR-03.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{fig_flow.pdf}
+\caption{Luồng hệ thống ở mức yêu cầu}\label{fig:flow}
+\end{figure}
+
+\begin{longtable}{|L{0.256\linewidth}|L{0.142\linewidth}|L{0.170\linewidth}|L{0.142\linewidth}|L{0.142\linewidth}|}
+\caption{Điều kiện áp dụng mô hình và metric theo kịch bản}\label{tab:elig}\\
+\hline
+\hd{Thành phần} & \hd{T1} & \hd{T2} & \hd{T3} & \hd{Ghi chú} \\ \hline
+\endfirsthead
+\hline
+\hd{Thành phần} & \hd{T1} & \hd{T2} & \hd{T3} & \hd{Ghi chú} \\ \hline
+\endhead
+\endfoot
+\endlastfoot
+Mô hình không giám sát (IForest, PCA) & Có & Có (P2) & Có (dùng $\tau$ T1) & Không cần nhãn train \\ \hline
+Mô hình có giám sát (RF, XGBoost, LSTM) & Có & N/A -- \code{NO_POSITIVE_IN_TRAIN} & Có & Cần nhãn dương trong train \\ \hline
+DeepLog & Có & Có (P2) & Có & Train chỉ cửa sổ nhãn 0 \\ \hline
+Ensemble & Có (lưới trọng số) & Có (trọng số đều) & Có (trọng số T1) & Gồm mô hình khả dụng \\ \hline
+SHAP & XGBoost & Isolation Forest & XGBoost & TreeSHAP \\ \hline
+Recall theo technique & N/A & N/A & Có & Chỉ sự kiện có technique nhãn thật \\ \hline
+Diễn giải LLM & Top-50 & Top-50 & Top-50 & Cảnh báo điểm cao nhất \\ \hline
+\end{longtable}
+
+\clearpage
