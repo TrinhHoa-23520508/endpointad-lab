@@ -221,7 +221,8 @@ def sh(cmd, cwd=None, check=True, log=None):
     # Run a command, stream its output (and append it to a log file).
     shown = cmd if isinstance(cmd, str) else " ".join(map(str, cmd))
     print("$", shown, flush=True)
-    env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
+    # MPLBACKEND: Jupyter sets an inline backend that the pipeline interpreter does not have → plain file output
+    env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8", "MPLBACKEND": "Agg"}
     proc = subprocess.Popen(cmd, cwd=cwd or REPO, env=env, shell=isinstance(cmd, str), stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
     with open(log or os.devnull, "a", encoding="utf-8") as sink:
@@ -513,8 +514,24 @@ config_path.write_text(yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False),
 print(json.dumps({k: cfg[k] for k in ("data_dir", "seeds", "online_seed", "notes")}, indent=1))
 
 t0 = time.time()
-sh([PY, "-m", "pipeline.models", "run", "--config", str(config_path)], log=LOG)
-print(f"Training finished in {(time.time() - t0) / 60:.1f} minutes")
+code_ = sh([PY, "-m", "pipeline.models", "run", "--config", str(config_path)], check=False, log=LOG)
+if code_ in (-9, 137) and PROFILE == "full":
+    # Killed by the OS (out of memory): an unattended overnight run falls back to 'fast' instead of ending empty.
+    print("⚠️ Out of memory with profile 'full' – retrying with 'fast' (1 seed, 3 epochs, neg_stride 4).")
+    p = PROFILES["fast"]
+    cfg.update(seeds=p["seeds"])
+    for model in ("deeplog", "lstm_sup"):
+        cfg["models"][model].update(max_epochs=p["epochs"], timeout_minutes=p["timeout"])
+    cfg["models"]["lstm_sup"]["neg_stride"] = p["neg_stride"]
+    cfg["notes"] = [f"Notebook profile 'fast' after 'full' ran out of memory (seeds {p['seeds']}, sequence "
+                    f"max_epochs {p['epochs']})."]
+    config_path.write_text(yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    PROFILE = "fast"
+    shutil.rmtree(REPO / "data" / "work", ignore_errors=True)
+    code_ = sh([PY, "-m", "pipeline.models", "run", "--config", str(config_path)], check=False, log=LOG)
+if code_ != 0:
+    raise RuntimeError(f"Training failed (exit {code_}) – see the end of {LOG}")
+print(f"Training finished in {(time.time() - t0) / 60:.1f} minutes (profile {PROFILE})")
 """),
     md("## 8. Export the artifact, check it, and compare the models"),
     code(r"""
