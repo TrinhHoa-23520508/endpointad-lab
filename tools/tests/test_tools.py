@@ -65,3 +65,39 @@ def test_demo_artifact_if_present() -> None:
 
 def test_make_figures(artifact: Path, tmp_path: Path) -> None:
     assert make_figures.main([str(artifact), "--out", str(tmp_path)]) == 0
+
+
+def _rewrite_ensemble_row(root: Path, change) -> None:
+    import pandas as pd
+
+    registry = json.loads((root / "model_registry.json").read_text(encoding="utf-8"))
+    entries = registry if isinstance(registry, list) else registry.get("models", registry)
+    tau = next(e["tau"] for e in entries if e["track"] == "W" and e["model_id"] == "ensemble")
+    path = root / "predictions" / "T1.parquet"
+    pred = pd.read_parquet(path)
+    row = pred.index[(pred["model_id"] == "ensemble") & (pred["seed"] == 42)][0]
+    change(pred, row, tau)
+    pred.to_parquet(path, index=False)
+
+
+def test_validate_artifact_tolerates_float_rounding_at_tau(artifact: Path, tmp_path: Path) -> None:
+    # norm nhỏ hơn τ chỉ ~1e-16 (làm tròn số thực): is_anomaly False hay True đều hợp lệ.
+    def just_below(pred, row, tau):
+        pred.loc[row, "score_norm"] = tau - 2e-16
+        pred.loc[row, "is_anomaly"] = not pred.loc[row, "is_anomaly"]
+
+    edge = tmp_path / "edge" / artifact.name
+    shutil.copytree(artifact, edge)
+    _rewrite_ensemble_row(edge, just_below)
+    assert validate_artifact.main([str(edge)]) == 0
+
+    def clearly_wrong(pred, row, tau):
+        far = pred.index[
+            (pred["model_id"] == "ensemble") & (pred["seed"] == 42) & ((pred["score_norm"] - tau).abs() > 1e-6)
+        ]
+        pred.loc[far[0], "is_anomaly"] = not bool(pred.loc[far[0], "score_norm"] >= tau)
+
+    wrong = tmp_path / "wrong" / artifact.name
+    shutil.copytree(artifact, wrong)
+    _rewrite_ensemble_row(wrong, clearly_wrong)
+    assert validate_artifact.main([str(wrong)]) == 1
