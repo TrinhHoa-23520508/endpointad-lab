@@ -23,6 +23,7 @@ SOURCE = "lmd2023"
 LABEL_ALIASES = ("label", "labels", "class", "category", "attacktype", "tag")
 PUBLISHED_COUNTS: dict[str, int] = {"Normal": 1_611_637, "EoRS": 110_746, "EoHT": 30_507}
 PUBLISHED_TOLERANCE = 0.01
+CSV_CHUNK_ROWS = 250_000
 # Bản CSV thật điền "0"/"-" vào trường không thuộc loại sự kiện (vd. CommandLine của Event 3). Không bỏ
 # các giá trị này thì sự kiện cấy từ EVTX (trường thật sự rỗng) bị phân biệt chỉ nhờ mẫu rỗng
 # → rò rỉ (adversarial AUC 1,0).
@@ -88,7 +89,8 @@ def read_lmd_csv(path: Path) -> pd.DataFrame:
     header = list(pd.read_csv(path, nrows=0).columns)
     label = find_label_column(header)
     wanted = [c for c in header if c == label or is_sysmon_column(c)]
-    return pd.read_csv(path, dtype=str, usecols=wanted, low_memory=False)
+    chunks = pd.read_csv(path, dtype=str, usecols=wanted, chunksize=CSV_CHUNK_ROWS)  # tách theo khúc: đỉnh RAM thấp
+    return pd.concat(chunks, ignore_index=True)
 
 
 def load_lmd(raw_dir: Path, patterns: list[str], anonymizer: Anonymizer) -> tuple[pd.DataFrame, dict[str, int]]:
