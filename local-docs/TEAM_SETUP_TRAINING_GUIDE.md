@@ -101,8 +101,16 @@ One-time: a Kaggle account with a **verified phone number** (needed for Internet
 What the notebook does differently on Kaggle: it clones the repo into `/tmp`, creates a separate **Python 3.12**
 environment with `uv` (the models must be trained with 3.12, like ml-service) so Kaggle's preinstalled packages are
 untouched, copies BETH from `/kaggle/input`, and writes only the results to `/kaggle/working/endpoint_data` (the Output).
-Expected time with `full` on 4 CPUs: about 6–10 hours (the sequence models are capped at 30 minutes per seed); if a
-committed run hits the 12-hour limit, run again with `PROFILE = "fast"` (about 2–3 hours, 1 seed – state it in the report).
+Expected time with `full` on 4 CPUs: about 6–10 hours (the sequence models are capped at 30 minutes per seed).
+Kaggle stops a session after 12 hours and then keeps **no** output, so the notebook protects the overnight run:
+
+- `full` may train until 8.5 h after the notebook started; if it is not done by then (or runs out of memory), it is
+  stopped and the notebook trains with `fast` instead (1 seed, about 2–3 hours), then exports as usual. The artifact's
+  `deviations` and the model report then say "profile 'fast' after 'full' ran out of time/memory" – state it in the
+  report, or run again later with more time.
+- The combined benchmark (`processed-*.tar`, license-restricted data) is kept in `/tmp`, not in the Output; only the
+  dataset package (documentation, no raw data) and the results are saved.
+- Keep the notebook **private** on Kaggle (default). The artifact contains anonymized test events.
 
 ## 2. Option A: the same notebook on Google Colab (full run needs Colab Pro High-RAM)
 
