@@ -126,7 +126,7 @@ At minimum: `ruff check` + `ruff format --check` + `pytest` (pipeline, ml-servic
 | `tools/verify_metrics.py` | Recompute metrics independently from `predictions.parquet`, error < 1e-6 | FR-MDL-006 |
 | `tools/validate_artifact.py` | Check existence, schema, cross-consistency of the artifact | FR-MDL-009 |
 | `tools/model_report.py` | Model comparison table + best model per scenario + "too good" warning | FR-MDL-007 |
-| `tools/check_dashboard_consistency.py` (planned) | Match 100% of Comparison page cells with `metrics.json` (4 digits) | NFR-DAT-002 |
+| `tools/check_dashboard_consistency.py` | Match 100% of Comparison page cells with `metrics.json` (4 digits) | NFR-DAT-002 |
 | `ml-service/bench_predict.py` | `/predict` p95 for batch 50 ≤ 200 ms | NFR-PERF-002 |
 | `tools/make_figures.py` | ROC/PR figures from `curves/` | Section 4.9 |
 

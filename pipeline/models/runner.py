@@ -58,7 +58,7 @@ def _default_catalog() -> list[dict[str, str]]:
 
 
 def _deviations(cfg: ExpConfig, runs: dict[str, TrackRun]) -> list[str]:
-    notes = list(STANDARD_DEVIATIONS)
+    notes = list(STANDARD_DEVIATIONS) + list(cfg.notes)
     if not seq.TORCH_AVAILABLE:
         notes.append("torch không có: deeplog/lstm_sup N/A (TORCH_UNAVAILABLE).")
     if cfg.xai.include_draft_rules:

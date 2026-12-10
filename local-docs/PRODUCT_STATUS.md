@@ -2,7 +2,7 @@
 
 > Living file. **Every AI session/team member updates it at the end of the session**: FR table, decisions, risks, next steps, session log. Never delete log history; add new rows at the top.
 
-- Last updated: **2026-12-01** (real-data pipeline runs end to end; automated Colab notebook; pushed to GitHub; docs translated to English)
+- Last updated: **2026-12-10** (full-pipeline notebook rewritten and tested end to end locally on real LMD-2023 + EVTX; dashboard consistency checker; ATT&CK URL fix)
 - Requirements version: SRS v1.0 (24/11/2026), Planning v1.0
 - Active artifact (`run_id`): `20261201-0617-demo000` (**synthetic data**, `synthetic: true`, regenerated 01/12 after the float32 feature change) – SHA-256 `566612685072e174fc07945c7d1ea2faf6e52d0955e45ec84e34d57871cd622f`
 - Results tag: none yet (`results-v1` is created by the team lead in MAN-EXP-006, only after running on real data)
@@ -105,7 +105,7 @@ Total (preliminary): High 33/37 ✅ (4 🟨: DAT-001..003 need real-data sign-of
 | NFR-PRT-001, NFR-CMP-001 | 🟨 | Windows 11 + Docker Desktop works |
 | NFR-REP-001 | 🟨 | Demo reproducible in ~3–6 minutes; full real-data run not done yet |
 | NFR-REP-002 | ✅ | 4 integrity tests green |
-| NFR-DAT-001..002 | 🟨 | Dashboard = metrics.json (checked by hand); no `check_dashboard_consistency.py` yet |
+| NFR-DAT-001..002 | 🟨 | `tools/check_dashboard_consistency.py`: 360/360 Model comparison cells = metrics.json (10/12, quick-test artifact); NFR-DAT-001 needs the final gitleaks/`git ls-files` sweep |
 | NFR-OBS-001 | ✅ | traceId on every request, `/actuator/health` |
 
 ## 4. TBD decisions
@@ -142,9 +142,9 @@ Remaining MAN steps (humans): MAN-DATA-001..005 (download data + licenses, `loca
 
 1. Humans: run the Colab notebook on real data (needs KAGGLE_USERNAME/KAGGLE_KEY + ANON_KEY) – the first full run has not been done (the 16 GB dev machine cannot hold the full LMD); set the real `.env`; review the ATT&CK rules + `evtx_technique_map.csv`.
 2. Team lead reviews §9 #11 (`interleaved_blocks` split) and the "too good" T1 results (§8) before writing the report.
-3. The notebook has not been run on real Colab yet (the same command chain was run locally). Real BETH not downloaded yet.
+3. The notebook ran end to end locally on 10/12 (profile `quick`, real LMD-2023 + EVTX, stand-in BETH because there is no Kaggle token on the dev machine); it has not been run on real Colab yet, and real BETH has not been downloaded yet.
 4. (Optional) Save RF with `n_jobs=1` and regenerate artifacts (`/predict` RF 39 → 22 ms).
-5. Browser check of the remaining pages: Replay/Upload/Admin via the UI, light theme. Minor bug: `/attack?mode=coverage` in the URL does not preselect the mode.
+5. Browser check of the remaining pages: Replay/Upload/Admin via the UI, light theme (the `/attack?mode=coverage` bug is fixed).
 
 ## 8. Risks / open issues
 
@@ -191,6 +191,7 @@ Remaining MAN steps (humans): MAN-DATA-001..005 (download data + licenses, `loca
 
 | Date | Who | Done | FR | Open |
 |---|---|---|---|---|
+| 2026-12-10 | Claude Code | Rewrote `pipeline/notebooks/EndpointAD_full_pipeline.ipynb` (Colab + local; profiles auto/full/fast/quick; raw-data verification; benchmark cache; best-seed training; export + checks; save/download; apply to the running dashboard); `tools/check_dashboard_consistency.py` (NFR-DAT-002) + `tools/sample_processed.py` + tests; experiment-config `notes` → manifest.deviations; ATT&CK `?mode=` URL fix + test. Headless notebook run: 6 min, download 46 s, build 87 s, training 2.7 min, validate/verify PASS, import + 360/360 consistency PASS; demo artifact re-activated afterwards | MDL-009, ING-001, ATK-002, NFR-DAT-002 | Full Colab run with real BETH; team-lead reviews (§9 #11–13) |
 | 2026-12-01 | Claude Code | Removed AI co-author trailers from history (force-push), added the rule to CLAUDE.md/CODING_RULES; architecture diagram in README; translated all published docs and the notebook text to English | – | – |
 | 2026-12-01 | Claude Code | Checked real data: LMD-2023 (author's Drive) + real EVTX; fixed loaders (numeric labels, time column, "0" placeholders), added the `interleaved_blocks` split, fixed `evtx_technique_map.csv`; `online_seed: auto`; float32 features; `scripts/fetch_datasets.py`, `scripts/import_artifact.py`, `tools/model_report.py`, automated Colab notebook, `TEAM_SETUP_TRAINING_GUIDE.md`; full LMD build 90 s, 1/5-data run 5.6 minutes PASS; regenerated the demo artifact; commit + push to GitHub | DAT-002, DAT-003, DAT-007, MDL-007/009 | Full notebook run on Colab; real BETH; review §9 #11–13; "too good" results |
 | 2026-11-30 | Claude Code (lead + 6 agents) | Contracts, api skeleton, compose; 6 agents built pipeline-data, pipeline-models, ml-service, api-core, api-realtime, web; demo artifact; ran the Docker stack and tested end to end | Most FRs (see §2) | 2 realtime bugs, `/predict` latency, browser check, real data, commit |

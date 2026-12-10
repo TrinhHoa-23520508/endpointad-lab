@@ -57,6 +57,7 @@ class ExpConfig:
     ensemble_grid: tuple[float, ...] = (0.0, 0.25, 0.5, 0.75, 1.0)
     models: dict[str, dict[str, Any]] = field(default_factory=dict)
     xai: XaiConfig = field(default_factory=XaiConfig)
+    notes: tuple[str, ...] = ()  # free-text deviations copied into manifest.deviations (e.g. a sampled quick test)
 
     def model_params(self, model_id: str) -> dict[str, Any]:
         params = dict(self.models.get(model_id, {}))
@@ -104,4 +105,5 @@ def _build(raw: dict[str, Any]) -> ExpConfig:
         ensemble_grid=tuple(float(w) for w in raw.get("ensemble", {}).get("grid", (0.0, 0.25, 0.5, 0.75, 1.0))),
         models={k: dict(v or {}) for k, v in raw.get("models", {}).items()},
         xai=XaiConfig(**raw.get("xai", {})),
+        notes=tuple(str(n) for n in raw.get("notes", []) or ()),
     )

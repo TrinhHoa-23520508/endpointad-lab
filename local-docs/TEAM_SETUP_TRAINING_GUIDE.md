@@ -89,18 +89,25 @@ Open http://localhost:8080 and log in as `admin` / the `SEED_ADMIN_PASSWORD` fro
    | `LLM_PROVIDER` (gemini/groq/openrouter), `LLM_MODEL`, `LLM_API_KEY` | no – empty means template explanations |
 
 3. *Runtime → Change runtime type*: **CPU**, enable **High-RAM** if available (Colab Pro). No GPU needed (sequence models run on CPU).
-4. First config cell: keep `PROFILE = "full"` (per SRS) or use `"fast"` on free Colab.
+4. First settings cell: keep `PROFILE = "auto"` (picks `full` with ≥ 24 GB RAM, otherwise `fast`), or choose one yourself.
 5. **Runtime → Run all**. Allow Colab to access Google Drive when asked.
-6. At the end: the artifact is in Drive `endpoint_data/artifacts/<run_id>.tar.gz` (+ `.sha256`, `-model_report.md`, ROC/PR figures) and is downloaded to your computer.
+6. At the end: the artifact is in Drive `endpoint_data/artifacts/<run_id>.tar.gz` (+ `.sha256`, `-model_report.md`, ROC/PR figures, the run log) and is downloaded to your computer.
+7. Apply it on your machine: `scripts\ead.ps1 up`, then `.venv\Scripts\python.exe scripts\import_artifact.py <path>\<run_id>.tar.gz`, then `.venv\Scripts\python.exe tools\check_dashboard_consistency.py artifacts\<run_id>`.
+
+What the notebook does, cell by cell: settings → secrets → code + work folder → libraries and a RAM/disk check → download the 3 datasets → verify the raw data (LMD label counts vs. the published numbers, BETH files, EVTX samples) → combine into the benchmark (`pipeline.data build`) + benchmark/leakage report → train all models and pick the best seed on validation → export, `validate_artifact`, `verify_metrics`, model comparison table + figures → save/download → apply to the project.
 
 The notebook is **resumable**: if Colab disconnects, press *Run all* again – the data archives (`raw_cache/`) and the benchmark (`processed/processed-<code>.tar`) are restored from Drive, not downloaded/rebuilt.
 
-| Profile | Seeds | Sequence models | Estimated time | RAM |
-|---|---|---|---|---|
-| `full` | 13, 42, 2026 | ≤10 epochs, limit 30 minutes/seed/model | 3–6 hours (High-RAM, 8 CPUs) | ≥ 25 GB recommended |
-| `fast` | 42 | 3 epochs, limit 15 minutes | ~1–1.5 hours | 12 GB (free Colab) – not yet measured on Colab, see §6 if RAM runs out |
+| Profile | Seeds | Sequence models | Data | Estimated time | RAM |
+|---|---|---|---|---|---|
+| `full` | 13, 42, 2026 | ≤10 epochs, limit 30 minutes/seed/model | all | 3–6 hours (High-RAM, 8 CPUs) | ≥ 24 GB |
+| `fast` | 42 | 3 epochs, limit 15 minutes | all | ~1–1.5 hours | ~12–16 GB (free Colab: not yet measured, see §6 if RAM runs out) |
+| `quick` | 42 | 1 epoch | 1/5 of the rows | ~10 minutes | ~8 GB – **smoke test only, never for the report** (recorded in `manifest.deviations`) |
+| `auto` (default) | `full` if RAM ≥ 24 GB, otherwise `fast` | | | | |
 
-Real timings on the team machine (16 threads, 1/5 of LMD-2023, 2 seeds): see the 2026-12-01 session log in `PRODUCT_STATUS.md`.
+**Running the same notebook locally** (Jupyter / VS Code, from inside the repo with the `.venv` kernel): it detects that it is not on Colab, uses the repo itself and `data/notebook_work/` as the work folder, reads `ANON_KEY` from `.env`, and in the last step imports the artifact straight into the running `docker compose` stack and checks the dashboard numbers. Every setting can also be given as an environment variable `EAD_<NAME>` (for example `EAD_PROFILE=quick`).
+
+Tested 2026-12-10 headlessly on the team machine with `quick`: real LMD-2023 + real EVTX-ATTACK-SAMPLES + a stand-in BETH (no Kaggle token on that machine) – see `PRODUCT_STATUS.md` for timings.
 
 ---
 

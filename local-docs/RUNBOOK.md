@@ -1,6 +1,6 @@
 # Operations and demo runbook – EndpointAD Lab
 
-Sources: SRS (FR-ING, FR-RPL, NFR-REL/AVL/SEC/OBS, Appendix I), Planning (MAN-EXP-006/007, MAN-SYS-004/005, MAN-DOC-004/005, Appendix C). Commands marked **(planned)** depend on code that does not exist yet – update them once implemented.
+Sources: SRS (FR-ING, FR-RPL, NFR-REL/AVL/SEC/OBS, Appendix I), Planning (MAN-EXP-006/007, MAN-SYS-004/005, MAN-DOC-004/005, Appendix C). All commands below exist in the repo.
 
 ## 1. Start / stop
 
@@ -22,7 +22,7 @@ Manual:
 2. Run `python tools/validate_artifact.py artifacts/<run_id>` → PASS.
 3. Log in as ADMIN → `/admin` → Import artifact → choose `run_id` (calls `POST /api/v1/admin/imports`).
 4. Follow the job status; on success the artifact is `active=true` and the ML Service reloads its models.
-5. Check: `python tools/check_dashboard_consistency.py` (planned) matches the Model comparison page 100% (NFR-DAT-002).
+5. Check: `python tools/check_dashboard_consistency.py artifacts/<run_id>` matches the Model comparison page 100% (NFR-DAT-002).
 
 Errors: `IMPORT_DUPLICATE` (409) → already imported, use "Activate" (`POST /admin/imports/{id}/activate`); `IMPORT_VERSION_MISMATCH` (422) → re-export the artifact with a pipeline that follows contract 1.0; failure midway → rolled back, the old artifact stays active.
 

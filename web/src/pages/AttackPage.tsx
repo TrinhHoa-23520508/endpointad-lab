@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Flag } from 'lucide-react';
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { attackApi } from '@/api/endpoints';
 import type { Heatmap, HeatmapCell } from '@/api/types';
 import { useChartTheme } from '@/components/charts/EChart';
@@ -134,7 +133,17 @@ function Legend({ mode, max }: { mode: Heatmap['mode']; max: number }) {
 export default function AttackPage() {
   const { scope } = useScope();
   const navigate = useNavigate();
-  const [mode, setMode] = useState<Heatmap['mode']>('count');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const mode: Heatmap['mode'] = searchParams.get('mode') === 'coverage' ? 'coverage' : 'count';
+  const setMode = (next: Heatmap['mode']) =>
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev);
+        params.set('mode', next);
+        return params;
+      },
+      { replace: true },
+    );
   const q = useQuery({ queryKey: ['heatmap', mode, scope], queryFn: () => attackApi.heatmap(mode, scope) });
   const data = q.data;
   const tactics = data ? orderTactics(data.tactics.length ? data.tactics : [...new Set(data.cells.map((c) => c.tactic))]) : [];

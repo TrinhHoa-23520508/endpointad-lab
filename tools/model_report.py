@@ -66,7 +66,7 @@ def build_report(artifact: Path) -> str:
     if suspicious:
         best_lines += [
             "",
-            f"> ⚠️ Kết quả \"quá đẹp\" (F1 ≥ {TOO_GOOD_F1} hoặc AUC-ROC ≥ {TOO_GOOD_AUC}) ở: {', '.join(suspicious)}.",
+            f'> ⚠️ Kết quả "quá đẹp" (F1 ≥ {TOO_GOOD_F1} hoặc AUC-ROC ≥ {TOO_GOOD_AUC}) ở: {", ".join(suspicious)}.',
             "> Theo SRS phải kiểm rò rỉ trước khi báo cáo: `leakage_report.json`, biến thể `dedup`, chính sách chia",
             "> (`split_report.json`) – xem TEAM_SETUP_TRAINING_GUIDE §6.",
         ]
