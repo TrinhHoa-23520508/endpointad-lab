@@ -114,13 +114,16 @@ for _name in ("USE_DRIVE", "FORCE_REBUILD_DATA", "DOWNLOAD_TO_COMPUTER", "APPLY_
 NB_START = time.time()  # Kaggle stops a session after 12 h – the training step plans around it
 PLATFORM = os.environ.get("EAD_PLATFORM", "")  # colab | kaggle | local (auto-detected when empty)
 if not PLATFORM:
-    try:
-        import google.colab  # noqa: F401
+    # Kaggle first: the Kaggle image can import google.colab too, so that import alone does not mean Colab.
+    if os.environ.get("KAGGLE_KERNEL_RUN_TYPE") or pathlib.Path("/kaggle/working").is_dir():
+        PLATFORM = "kaggle"
+    else:
+        try:
+            import google.colab  # noqa: F401
 
-        PLATFORM = "colab"
-    except ImportError:
-        on_kaggle = os.environ.get("KAGGLE_KERNEL_RUN_TYPE") or pathlib.Path("/kaggle/working").is_dir()
-        PLATFORM = "kaggle" if on_kaggle else "local"
+            PLATFORM = "colab"
+        except ImportError:
+            PLATFORM = "local"
 IN_COLAB = PLATFORM == "colab"
 IN_KAGGLE = PLATFORM == "kaggle"
 KAGGLE_ROOT = pathlib.Path(os.environ.get("EAD_KAGGLE_ROOT", "/kaggle"))
