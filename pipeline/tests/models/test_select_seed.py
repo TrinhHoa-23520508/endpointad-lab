@@ -35,3 +35,17 @@ def test_config_accepts_auto() -> None:
     cfg = _build({"data_dir": "d", "work_dir": "w", "online_seed": "auto"})
     assert cfg.online_seed is None
     assert _build({"data_dir": "d", "work_dir": "w"}).online_seed == 42
+
+
+def test_spilled_candidates_round_trip(tmp_path) -> None:
+    from pipeline.models.train import TrackRun
+
+    run = TrackRun("W", "P1", None, None, np.zeros(1), {})
+    run.keep(13).classic["iforest"] = {"seed": 13}
+    run.spill(13, tmp_path)
+    run.keep(42).classic["iforest"] = {"seed": 42}
+    run.spill(42, tmp_path)
+    assert run.candidates == {} and len(list(tmp_path.iterdir())) == 2
+    run.use_online_seed(13)
+    assert run.online.classic["iforest"] == {"seed": 13}
+    assert list(tmp_path.iterdir()) == []

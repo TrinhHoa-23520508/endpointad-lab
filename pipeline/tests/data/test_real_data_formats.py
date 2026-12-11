@@ -51,3 +51,29 @@ def test_interleaved_blocks_gives_every_split_positives() -> None:
     assert result.report["policy"] == INTERLEAVED_BLOCKS
     sizes = result.frame["split"].value_counts(normalize=True)
     assert sizes["train"] == pytest.approx(0.6, abs=0.05)
+
+
+def test_chunked_lmd_read_matches_single_pass(tmp_path) -> None:
+    # Đọc theo khúc (để Kaggle/Colab không hết RAM) phải cho đúng các dòng, row_id và event_uid như đọc một lần.
+    from pipeline.data.anonymize import Anonymizer
+    from pipeline.data.lmd import map_lmd_file, map_lmd_frame
+
+    rows = 23
+    raw = pd.DataFrame(
+        {
+            "SystemTime": [f"2022-10-10 10:{i:02d}:00.000000" for i in range(rows)],
+            "EventID": ["1", "3"] * 11 + ["1"],
+            "Computer": ["WIN10"] * rows,
+            "Image": [f"C:\p{i}.exe" for i in range(rows)],
+            "Unused": ["x"] * rows,
+            "Label": ["0", "1", "2", "9"] * 5 + ["0", "0", "1"],
+        }
+    )
+    path = tmp_path / "lmd.csv"
+    raw.to_csv(path, index=False)
+    anonymizer = Anonymizer("test-key")
+    whole, unknown_whole = map_lmd_frame(pd.read_csv(path, dtype=str), path.name, anonymizer)
+    chunked, unknown_chunked = map_lmd_file(path, anonymizer, chunk_rows=5)
+    assert unknown_chunked == unknown_whole == 5
+    pd.testing.assert_frame_equal(chunked.reset_index(drop=True), whole.reset_index(drop=True), check_dtype=False)
+    assert chunked["event_uid"].is_unique

@@ -75,7 +75,44 @@ Open http://localhost:8080 and log in as `admin` / the `SEED_ADMIN_PASSWORD` fro
 
 ---
 
-## 2. Option A (recommended): one notebook does everything on Google Colab
+## 2a. Recommended for the full run: the same notebook on Kaggle (free, 30 GB RAM, runs overnight)
+
+Free Colab has ~12.7 GB RAM, which is not enough for the full LMD-2023 + BETH run (the process is killed with
+`exit -9`). Kaggle notebooks give 30 GB RAM and 4 CPUs for free, and a *committed* run keeps going on Kaggle's servers
+for up to 12 hours with the browser closed.
+
+One-time: a Kaggle account with a **verified phone number** (needed for Internet access in notebooks).
+
+1. kaggle.com → *Create → New Notebook* → *File → Import Notebook* → *GitHub* (or *Link*) →
+   `https://github.com/TrinhHoa-23520508/endpointad-lab/blob/main/pipeline/notebooks/EndpointAD_full_pipeline.ipynb`.
+2. Right panel → *Session options*: **Accelerator: None** (CPU; the code does not use a GPU), **Internet: On**.
+3. Right panel → *Add Input* → search **beth-dataset** (author katehighnam) → *Add*. The notebook copies BETH from
+   there, so **no Kaggle API token is needed**.
+4. *Add-ons → Secrets* → add **`ANON_KEY`** (the team's shared value) → tick *Attached* for this notebook.
+5. Leave the settings cell as it is (`PROFILE = "auto"` picks `full` on 30 GB, `DATA_ONLY = False`).
+6. Optional quick check: *Run all* interactively and stop it once the "Benchmark report" cell has printed.
+7. **Save Version → Save & Run All (Commit) → Save.** Close the browser if you like. Kaggle emails you when it finishes.
+8. Open the notebook → *Output* (or the version's *Data* tab) → download from `endpoint_data/`:
+   `artifacts/<run_id>.tar.gz`, `.tar.gz.sha256`, `<run_id>-model_report.md`, `<run_id>-figures/`,
+   `<run_id>-notebook.log`, and `processed/dataset_package-<code>.zip` (the dataset submission package).
+9. On your machine: `scripts\ead.ps1 up`, then `.venv\Scripts\python.exe scripts\import_artifact.py <path>\<run_id>.tar.gz`,
+   then `.venv\Scripts\python.exe tools\check_dashboard_consistency.py artifacts\<run_id>`.
+
+What the notebook does differently on Kaggle: it clones the repo into `/tmp`, creates a separate **Python 3.12**
+environment with `uv` (the models must be trained with 3.12, like ml-service) so Kaggle's preinstalled packages are
+untouched, copies BETH from `/kaggle/input`, and writes only the results to `/kaggle/working/endpoint_data` (the Output).
+Expected time with `full` on 4 CPUs: about 6–10 hours (the sequence models are capped at 30 minutes per seed).
+Kaggle stops a session after 12 hours and then keeps **no** output, so the notebook protects the overnight run:
+
+- `full` may train until 8.5 h after the notebook started; if it is not done by then (or runs out of memory), it is
+  stopped and the notebook trains with `fast` instead (1 seed, about 2–3 hours), then exports as usual. The artifact's
+  `deviations` and the model report then say "profile 'fast' after 'full' ran out of time/memory" – state it in the
+  report, or run again later with more time.
+- The combined benchmark (`processed-*.tar`, license-restricted data) is kept in `/tmp`, not in the Output; only the
+  dataset package (documentation, no raw data) and the results are saved.
+- Keep the notebook **private** on Kaggle (default). The artifact contains anonymized test events.
+
+## 2. Option A: the same notebook on Google Colab (full run needs Colab Pro High-RAM)
 
 1. Open the notebook in Colab with one click: <https://colab.research.google.com/github/TrinhHoa-23520508/endpointad-lab/blob/main/pipeline/notebooks/EndpointAD_full_pipeline.ipynb>
    (the repo is public, so no `GITHUB_TOKEN` is needed). *File → Save a copy in Drive* if you want to keep edits.

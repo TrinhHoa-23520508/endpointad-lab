@@ -14,7 +14,7 @@ from pipeline.models.config import ExpConfig
 from pipeline.models.data_io import load_tracks
 from pipeline.models.export import build_artifact, git_short, make_run_id
 from pipeline.models.select import apply_online_seed
-from pipeline.models.train import TrackRun, train_track
+from pipeline.models.train import TrackRun, remove_spill_dirs, train_track
 from pipeline.xai.attack import AttackMapper, load_rules_file
 from pipeline.xai.precompute import precompute
 
@@ -39,6 +39,7 @@ def run_experiment(cfg: ExpConfig, now: datetime) -> Path:
         seed, note = apply_online_seed(runs, cfg.seeds)
         cfg = replace(cfg, online_seed=seed)
         selection_notes.append(note)
+    remove_spill_dirs(cfg.work_dir)
     catalog_path = cfg.data_dir / "bench" / "attack_catalog.json"
     rules = load_rules_file(Path(cfg.xai.attack_rules), cfg.xai.include_draft_rules)
     catalog = json.loads(catalog_path.read_text(encoding="utf-8")) if catalog_path.is_file() else _default_catalog()

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Iterator
 from pathlib import Path
 
 import pandas as pd
@@ -15,7 +16,8 @@ import pandas as pd
 from pipeline.common.errors import DATA_SCHEMA_MISMATCH, DATA_SOURCE_MISSING, PipelineError
 from pipeline.data.anonymize import Anonymizer
 from pipeline.data.attack import LMD_LABEL_TECHNIQUE, tactic_of
-from pipeline.data.sysmon import blank_placeholders, map_sysmon
+from pipeline.data.events import event_uids
+from pipeline.data.sysmon import blank_placeholders, is_sysmon_column, map_sysmon
 
 log = logging.getLogger(__name__)
 
@@ -23,8 +25,10 @@ SOURCE = "lmd2023"
 LABEL_ALIASES = ("label", "labels", "class", "category", "attacktype", "tag")
 PUBLISHED_COUNTS: dict[str, int] = {"Normal": 1_611_637, "EoRS": 110_746, "EoHT": 30_507}
 PUBLISHED_TOLERANCE = 0.01
+CSV_CHUNK_ROWS = 250_000
 # Bản CSV thật điền "0"/"-" vào trường không thuộc loại sự kiện (vd. CommandLine của Event 3). Không bỏ
-# các giá trị này thì sự kiện cấy từ EVTX (trường thật sự rỗng) bị phân biệt chỉ nhờ mẫu rỗng → rò rỉ (adversarial AUC 1,0).
+# các giá trị này thì sự kiện cấy từ EVTX (trường thật sự rỗng) bị phân biệt chỉ nhờ mẫu rỗng
+# → rò rỉ (adversarial AUC 1,0).
 PLACEHOLDERS: frozenset[str] = frozenset({"0", "0.0", "-", ""})
 
 
@@ -82,6 +86,28 @@ def map_lmd_frame(raw: pd.DataFrame, source_file: str, anonymizer: Anonymizer) -
     return label_lmd(mapped, labels[known]), unknown
 
 
+def read_lmd_chunks(path: Path, chunk_rows: int = CSV_CHUNK_ROWS) -> Iterator[pd.DataFrame]:
+    """Đọc theo khúc, chỉ cột nhãn và các cột Sysmon được ánh xạ (20/94 cột của LMD-2023): đỉnh RAM thấp."""
+    header = list(pd.read_csv(path, nrows=0).columns)
+    label = find_label_column(header)
+    wanted = [c for c in header if c == label or is_sysmon_column(c)]
+    yield from pd.read_csv(path, dtype=str, usecols=wanted, chunksize=chunk_rows)
+
+
+def map_lmd_file(path: Path, anonymizer: Anonymizer, chunk_rows: int = CSV_CHUNK_ROWS) -> tuple[pd.DataFrame, int]:
+    """Ánh xạ từng khúc; row_id/event_uid tính theo vị trí dòng trong cả tệp nên giống hệt khi đọc một lần."""
+    frames, unknown, offset = [], 0, 0
+    for chunk in read_lmd_chunks(path, chunk_rows):
+        mapped, chunk_unknown = map_lmd_frame(chunk.reset_index(drop=True), path.name, anonymizer)
+        if offset:
+            mapped["row_id"] = mapped["row_id"] + offset
+            mapped["event_uid"] = event_uids(mapped["source_dataset"], mapped["source_file"], mapped["row_id"])
+        offset += len(chunk)
+        unknown += chunk_unknown
+        frames.append(mapped)
+    return pd.concat(frames, ignore_index=True), unknown
+
+
 def load_lmd(raw_dir: Path, patterns: list[str], anonymizer: Anonymizer) -> tuple[pd.DataFrame, dict[str, int]]:
     files = sorted({p for pattern in patterns for p in raw_dir.glob(pattern) if p.is_file()})
     if not files:
@@ -93,7 +119,7 @@ def load_lmd(raw_dir: Path, patterns: list[str], anonymizer: Anonymizer) -> tupl
     frames, rejected = [], {"unknown_label": 0}
     for path in files:
         log.info("Đọc LMD-2023 %s", path.name)
-        mapped, unknown = map_lmd_frame(pd.read_csv(path, dtype=str, low_memory=False), path.name, anonymizer)
+        mapped, unknown = map_lmd_file(path, anonymizer)
         frames.append(mapped)
         rejected["unknown_label"] += unknown
     return pd.concat(frames, ignore_index=True), rejected

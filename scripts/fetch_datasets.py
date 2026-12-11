@@ -159,10 +159,35 @@ def fetch_lmd(raw: Path, cache: Path, force: bool) -> None:
 
 
 # ---------------------------------------------------------------- BETH
-def fetch_beth(raw: Path, cache: Path, force: bool) -> None:
+def find_local_beth(folder: Path) -> dict[str, Path]:
+    """Tìm 3 tệp labelled_* trong một thư mục có sẵn (vd. dataset BETH gắn vào notebook Kaggle: /kaggle/input/...)."""
+    found: dict[str, Path] = {}
+    for name in BETH_FILES:
+        matches = sorted(folder.rglob(name))
+        if matches:
+            found[name] = matches[0]
+    return found
+
+
+def copy_local_beth(raw: Path, folder: Path) -> bool:
+    found = find_local_beth(folder)
+    if len(found) != len(BETH_FILES):
+        log(f"không thấy đủ 3 tệp BETH trong {folder} (thấy {sorted(found)}) – chuyển sang tải bằng Kaggle API")
+        return False
+    dest = raw / "beth"
+    dest.mkdir(parents=True, exist_ok=True)
+    for name, path in found.items():
+        shutil.copy2(path, dest / name)
+    log(f"BETH lấy từ {folder} ({', '.join(str(p) for p in found.values())})")
+    return True
+
+
+def fetch_beth(raw: Path, cache: Path, force: bool, local_dir: Path | None = None) -> None:
     dest = raw / "beth"
     if all((dest / f).is_file() for f in BETH_FILES) and not force:
         log("BETH đã có đủ 3 tệp labelled_* – bỏ qua")
+        return
+    if local_dir is not None and local_dir.is_dir() and copy_local_beth(raw, local_dir):
         return
     if (
         not (os.environ.get("KAGGLE_USERNAME") and os.environ.get("KAGGLE_KEY"))
@@ -228,6 +253,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--cache-dir", type=Path, default=ROOT / "data" / "cache", help="giữ tệp nén đã tải")
     parser.add_argument("--only", nargs="+", choices=SOURCES, default=list(SOURCES))
     parser.add_argument("--force", action="store_true", help="tải lại kể cả khi đã có")
+    parser.add_argument("--beth-dir", type=Path, help="thư mục có sẵn 3 tệp BETH (vd. /kaggle/input), khỏi cần token")
     args = parser.parse_args(argv)
     raw: Path = args.raw_dir.resolve()
     raw.mkdir(parents=True, exist_ok=True)
@@ -236,7 +262,7 @@ def main(argv: list[str] | None = None) -> int:
     if "lmd2023" in args.only:
         fetch_lmd(raw, args.cache_dir.resolve(), args.force)
     if "beth" in args.only:
-        fetch_beth(raw, args.cache_dir.resolve(), args.force)
+        fetch_beth(raw, args.cache_dir.resolve(), args.force, args.beth_dir)
     write_checksums(raw)
     log("xong. Bước tiếp: python -m pipeline.data build --config configs/bench.yaml")
     return 0

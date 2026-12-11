@@ -264,8 +264,11 @@ class Validator:
             for model_id, part in seed42.groupby("model_id"):
                 tau = taus.get((SCENARIO_TRACK[scenario], model_id))
                 _require(tau is not None, f"{scenario}: dự đoán của mô hình không OK {model_id}")
-                expected = part["score_norm"] >= tau - TAU_TOLERANCE
-                _require(bool((expected == part["is_anomaly"]).all()), f"{scenario}/{model_id}: is_anomaly ≠ norm ≥ τ")
+                # Trong dải ±TAU_TOLERANCE quanh τ, sai số làm tròn số thực có thể cho cả hai kết quả.
+                clear = (part["score_norm"] - tau).abs() > TAU_TOLERANCE
+                expected = part["score_norm"] >= tau
+                ok = (expected == part["is_anomaly"]) | ~clear
+                _require(bool(ok.all()), f"{scenario}/{model_id}: is_anomaly ≠ norm ≥ τ")
 
     def check_shap(self) -> None:
         frame = pq.read_table(self.root / "shap_topk.parquet").to_pandas()

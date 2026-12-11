@@ -62,6 +62,12 @@ _DATE_PATTERN = r"\d{4}-\d{1,2}-\d{1,2}|\d{1,2}/\d{1,2}/\d{4}"
 _TIME_SAMPLE = 2000
 
 
+def is_sysmon_column(name: str) -> bool:
+    """Cột nguồn có được ánh xạ dùng không (để chỉ đọc các cột cần thiết từ CSV lớn)."""
+    lookup = {alias for canon, aliases in CANONICAL_ALIASES.items() for alias in (_norm(canon), *aliases)}
+    return _norm(name) in lookup
+
+
 def canonicalize_columns(raw: pd.DataFrame) -> pd.DataFrame:
     """Đổi tên cột biến thể về tên Sysmon chuẩn; cột không nhận ra giữ nguyên.
 
